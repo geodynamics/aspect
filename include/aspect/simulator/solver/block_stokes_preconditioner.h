@@ -16,10 +16,10 @@
 #ifndef _aspect_block_stokes_preconditioner_h
 #define _aspect_block_stokes_preconditioner_h
 
+#include <aspect/utilities.h>
+
 #include <deal.II/lac/solver_bicgstab.h>
 #include <deal.II/lac/solver_cg.h>
-
-
 #include <deal.II/lac/la_parallel_vector.h>
 #include <deal.II/lac/la_parallel_block_vector.h>
 
@@ -28,18 +28,19 @@ namespace aspect
 
   namespace internal
   {
+
     /**
-     * This class is used in the implementation of the right preconditioner
-     * as an approximation for the inverse of the velocity (A) block.
-     * This operator can either just apply the preconditioner (AMG)
-     * or perform an inner CG / BiCGStab solve with the same preconditioner.
-     */
+      * This class is used in the implementation of the right preconditioner
+      * as an approximation for the inverse of the velocity (A) block.
+      * This operator can either just apply the preconditioner (AMG)
+      * or perform an inner CG / BiCGStab solve with the same preconditioner.
+      */
     template <class PreconditionerA, class VectorType, class ABlockType>
     class InverseVelocityBlock
     {
       public:
         /**
-         * Constructor.
+         * @brief Constructor.
          * @param matrix The matrix that contains A (from the system matrix)
          * @param preconditioner The preconditioner to be used
          * @param do_solve_A A flag indicating whether we should actually solve with
@@ -141,6 +142,7 @@ namespace aspect
         }
       else
         {
+          dst=0.0;
           preconditioner.vmult (dst, src);
           n_iterations_ += 1;
         }
@@ -153,82 +155,96 @@ namespace aspect
     {
       return n_iterations_;
     }
+    /**
+    * Base class for Schur Complement operators.
+    */
+    template<class VectorType>
+    class SchurComplementOperator
+    {
+      public:
+        virtual ~SchurComplementOperator() = default;
+
+        virtual void vmult(VectorType &dst,
+                           const VectorType &src) const=0;
+        virtual unsigned int n_iterations() const=0;
+
+    };
+
 
     /**
-     * Implement the block Schur preconditioner
-     * (A B^T; 0 S)^{-1}.
+     *  Implements the block Schur preconditioner of form
+     *  [A B^T
+     *   0 S]^{-1}
      */
-    template <class AInvOperator, class SInvOperator, class BTOperator,  class VectorType>
+    template <class AInvOperator, class BTOperator, class VectorType, class PressureVectorType>
     class BlockSchurPreconditioner : public
 #if DEAL_II_VERSION_GTE(9,7,0)
       EnableObserverPointer
 #else
       Subscriptor
 #endif
-
     {
       public:
         /**
-         * @brief Constructor
-         * @param A_inverse_operator Approximation of the inverse of the velocity block.
-         * @param S_inverse_operator Approximation for the inverse Schur complement.
-         * @param BT_operator Operator for the B^T block of the Stokes system.
-         */
-        BlockSchurPreconditioner (
-          const AInvOperator                         &A_inverse_operator,
-          const SInvOperator                         &S_inverse_operator,
-          const BTOperator                           &BT_operator);
+           * @brief Constructor
+           * @param A_inverse_operator Approximation of the inverse of the velocity block.
+           * @param S_inverse_operator Approximation for the inverse Schur complement.
+           * @param BT_operator Operator for the B^T block of the Stokes system.
+           */
+        BlockSchurPreconditioner(
+          const AInvOperator                                  &A_inverse_operator,
+          const SchurComplementOperator<PressureVectorType>   &S_inverse_operator,
+          const BTOperator                                    &BT_operator);
+
 
         /**
          * Matrix vector product with this preconditioner object.
          */
-        void vmult (VectorType       &dst,
-                    const VectorType &src) const;
+        void vmult(VectorType       &dst,
+                   const VectorType &src) const;
 
       private:
         /**
          * References to the various operators this preconditioner works with.
          */
-
-        const AInvOperator                     &A_inverse_operator;
-        const SInvOperator                     &S_inverse_operator;
-        const BTOperator                       &BT_operator;
-        mutable VectorType                      tmp;
+        const AInvOperator                                  &A_inverse_operator;
+        const SchurComplementOperator<PressureVectorType>   &S_inverse_operator;
+        const BTOperator                                    &BT_operator;
+        mutable VectorType                                   tmp;
     };
 
-
-    template <class AInvOperator, class SInvOperator, class BTOperator,  class VectorType>
-    BlockSchurPreconditioner<AInvOperator, SInvOperator, BTOperator, VectorType>::
-    BlockSchurPreconditioner (
-      const AInvOperator                         &A_inverse_operator,
-      const SInvOperator                         &S_inverse_operator,
-      const BTOperator                           &BT_operator)
+    template <class AInvOperator, class BTOperator, class VectorType, class PressureVectorType>
+    BlockSchurPreconditioner<AInvOperator, BTOperator, VectorType, PressureVectorType>::
+    BlockSchurPreconditioner(
+      const AInvOperator                                  &A_inverse_operator,
+      const SchurComplementOperator<PressureVectorType>   &S_inverse_operator,
+      const BTOperator                                    &BT_operator)
       :
-      A_inverse_operator (A_inverse_operator),
-      S_inverse_operator (S_inverse_operator),
-      BT_operator        (BT_operator)
+      A_inverse_operator(A_inverse_operator),
+      S_inverse_operator(S_inverse_operator),
+      BT_operator(BT_operator)
     {}
 
 
 
-    template <class AInvOperator, class SInvOperator, class BTOperator, class VectorType>
+
+
+    template <class AInvOperator, class BTOperator, class VectorType, class PressureVectorType>
     void
-    BlockSchurPreconditioner<AInvOperator, SInvOperator, BTOperator, VectorType>::
-    vmult (VectorType       &dst,
-           const VectorType &src) const
+    BlockSchurPreconditioner<AInvOperator, BTOperator, VectorType, PressureVectorType>::
+    vmult(VectorType       &dst,
+          const VectorType &src) const
     {
       if (tmp.size() == 0)
         tmp.reinit(src);
 
-
-      dst=0.0;
+      dst = 0.0;
 
       // first apply the Schur Complement inverse operator.
       {
-        S_inverse_operator.vmult(dst.block(1),src.block(1));
+        S_inverse_operator.vmult(dst.block(1), src.block(1));
         dst.block(1) *= -1.0;
       }
-
 
       // apply the top right block: B^T or J^{up}
       {
@@ -237,7 +253,6 @@ namespace aspect
         // individual blocks.
         if constexpr (std::is_same_v<VectorType, dealii::LinearAlgebra::distributed::BlockVector<double>>)
           BT_operator.vmult(tmp, dst);
-
         else
           BT_operator.vmult(tmp.block(0), dst.block(1));
 
@@ -248,27 +263,27 @@ namespace aspect
       A_inverse_operator.vmult(dst.block(0), tmp.block(0));
     }
 
-
-
     template<class OperatorType, class StokesMatrixType, class SchurComplementMatrixType, class VectorType>
-    class SchurApproximation
+    class SchurApproximation : public SchurComplementOperator<VectorType>
     {
       public:
         /**
-         * @brief Constructor
-         * @param schur_preconditioner Preconditioner for the Schur Complement.
-         * @param stokes_matrix Stokes system. This is not necessarily a matrix.
-         * @param Schur_complement_block Operator for the Schur complement.
-         * @param do_solve_Schur_complement Flag that determines whether to do a full solve with the Schur complement or a v-cycle.
-         * @param Schur_complement_tolerance Tolerance in case a full solve for the Schur complement is used.
-         */
+          *  @brief Constructor
+          *  @param schur_preconditioner Preconditioner for the Schur complement.
+          *  @param stokes_matrix       The Stokes system, not necessarily
+          *  an assembled matrix.
+          *  @param do_solve_Schur_complement Flag to determine whether
+          *  a full solve is done with the Schur complement or a v-cycle.
+          *  @param Schur_complement_tolerance Tolerance for full Schur complement solve.
+          */
         SchurApproximation(const OperatorType &schur_preconditioner,
                            const StokesMatrixType &stokes_matrix,
                            const SchurComplementMatrixType &Schur_complement_block,
                            const bool do_solve_Schur_complement,
                            const double Schur_complement_tolerance);
-        void vmult( VectorType &dst, const VectorType &src) const;
-        unsigned int n_iterations() const;
+
+        void vmult(VectorType &dst, const VectorType &src) const override;
+        unsigned int n_iterations() const override;
 
       private:
         const OperatorType &schur_preconditioner;
@@ -277,8 +292,6 @@ namespace aspect
         const bool do_solve_Schur_complement;
         const double Schur_complement_tolerance;
         mutable unsigned int n_iterations_Schur_complement_;
-
-
     };
 
 
@@ -344,6 +357,7 @@ namespace aspect
           n_iterations_Schur_complement_ += 1;
         }
     }
+
     template<class OperatorType, class StokesMatrixType, class SchurComplementMatrixType, class VectorType>
     unsigned int SchurApproximation<OperatorType, StokesMatrixType, SchurComplementMatrixType, VectorType>::n_iterations() const
     {
