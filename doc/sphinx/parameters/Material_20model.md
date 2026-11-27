@@ -157,7 +157,7 @@ This model uses the following equations for the density: $ \rho(p,T) = \rho_0 \l
 
 Note that this material model fills the role the &ldquo;simple&rdquo; material model was originally intended to fill, before the latter acquired all sorts of complicated temperature and compositional dependencies.
 
-&lsquo;visco plastic&rsquo;: An implementation of an incompressible visco(elastic)-plastic rheology with options for selecting diffusion creep, dislocation creep, composite, minimum of diffusion and dislocation creep, or Frank-Kamenetskii viscous flow laws. Prior to yielding, one may select to modify the viscosity to account for viscoelastic effects by setting the parameter &lsquo;Enable elasticity&rsquo; in subsection Formulation to true. Plasticity limits viscous stresses through a Drucker Prager yield criterion. The implementation of this material model is based heavily on the &lsquo;DiffusionDislocation&rsquo; (Bob Myhill), &lsquo;DruckerPrager&rsquo; (Anne Glerum), and &lsquo;Viscoelastic&rsquo; (John Naliboff) material models.
+&lsquo;visco plastic&rsquo;: An implementation of an incompressible visco(elastic)-plastic rheology with options for selecting diffusion creep, dislocation creep, composite, minimum of diffusion and dislocation creep, Frank-Kamenetskii, or Goldsby-Kohlstedt viscous flow laws. Prior to yielding, one may select to modify the viscosity to account for viscoelastic effects by setting the parameter &lsquo;Enable elasticity&rsquo; in subsection Formulation to true. Plasticity limits viscous stresses through a Drucker Prager yield criterion. The implementation of this material model is based heavily on the &lsquo;DiffusionDislocation&rsquo; (Bob Myhill), &lsquo;DruckerPrager&rsquo; (Anne Glerum), and &lsquo;Viscoelastic&rsquo; (John Naliboff) material models.
 
  The viscosity for dislocation or diffusion creep is defined as $ \eta = \frac 12 A^{-\frac{1}{n}} d^{\frac{m}{n}} \dot{\varepsilon}_{ii}^{\frac{1-n}{n}} \exp\left(\frac{E + PV}{nRT}\right)$ where $A$ is the prefactor, $n$ is the stress exponent, $\dot{\varepsilon}_{ii}$ is the square root of the deviatoric strain rate tensor second invariant, $d$ is grain size, $m$ is the grain size exponent, $E$ is activation energy, $V$ is activation volume, $P$ is pressure, $R$ is the gas constant and $T$ is temperature. This form of the viscosity equation is commonly used in geodynamic simulations. See, for example, {cite}`billen:hirth:2007`. Significantly, other studies may use slightly different forms of the viscosity equation leading to variations in how specific terms are defined or combined. For example, the grain size exponent should always be positive in the diffusion viscosity equation used here, while other studies place the grain size term in the denominator and invert the sign of the grain size exponent. When examining previous work, one should carefully check how the viscous prefactor and grain size terms are defined.
 
@@ -165,7 +165,9 @@ Note that this material model fills the role the &ldquo;simple&rdquo; material m
 
  Setting &lsquo;Viscous flow law&rsquo; to &lsquo;frank kamenetskii&rsquo; replaces the creep laws above by a Frank-Kamenetskii approximation of a temperature- and pressure-dependent viscosity: $\eta =A \exp\left(\frac{E}{2}\left(1-\frac{T}{T_{\text{ref}}}\right) + F \frac{P-P_{\text{ref}}}{\rho_0 g H}\right)$, where $A$ is the viscosity at the reference temperature and pressure (&lsquo;Prefactors for Frank Kamenetskii&rsquo;), $E$ is a non-dimensional parameter that controls the temperature dependence (&lsquo;Viscosity ratios for Frank Kamenetskii&rsquo;; not an activation energy), $F$ controls the pressure dependence (&lsquo;Pressure prefactors for Frank Kamenetskii&rsquo;), $T_{\text{ref}}$ and $P_{\text{ref}}$ are the reference temperature and pressure (&lsquo;Reference temperatures for Frank Kamenetskii&rsquo; and &lsquo;Reference pressures for Frank Kamenetskii&rsquo;, which default to the adiabatic surface temperature and the surface pressure), $\rho_0$ is the adiabatic reference density at the surface, $g$ is the magnitude of the gravity vector at the surface and $H$ is the maximal depth of the model domain. This form is similar to the first-order Frank-Kamenetskii approximation in eq. 2.10 of {cite}`noack:breuer:2013`, with their parameters $\gamma_T = E/(2T_{\text{ref}})$ and $\gamma_p = F/(\rho_0 g H)$. Unlike the creep laws above, this viscosity does not depend on strain rate or grain size, and $T$ is the temperature without the correction set by &lsquo;Adiabat temperature gradient for viscosity&rsquo;. As for the creep laws, $P$ is the full pressure, or the adiabatic pressure if &lsquo;Use adiabatic pressure in creep viscosity&rsquo; is true. The Frank-Kamenetskii flow law cannot be used in models with adiabatic heating, and requires a positive adiabatic surface temperature.
 
- Optionally, Peierls creep (&lsquo;Include Peierls creep&rsquo;) and grain boundary sliding (&lsquo;Include Grain Boundary Sliding&rsquo;) viscosities can be combined with the viscosity of the selected flow law through a harmonic average. The resulting viscosity is then multiplied by the &lsquo;Constant viscosity prefactors&rsquo;. The diffusion and dislocation creep viscosities can additionally be modified by the &lsquo;Viscosity prefactor scheme&rsquo; (e.g., water fugacity); this scheme is not applied to the Frank-Kamenetskii flow law.
+ Setting &lsquo;Viscous flow law&rsquo; to &lsquo;goldsby kohlstedt&rsquo; replaces the creep laws above by the flow law for ice I of {cite}`goldsby:kohlstedt:2001` (their eq. 3), with parameters in the subsection &lsquo;Goldsby Kohlstedt&rsquo;: $\dot{\varepsilon} = \dot{\varepsilon}_{\text{diff}} + \left(\frac{1}{\dot{\varepsilon}_{\text{basal}}} + \frac{1}{\dot{\varepsilon}_{\text{gbs}}}\right)^{-1} + \dot{\varepsilon}_{\text{disl}}$, where all mechanisms are evaluated at the same stress. Dislocation creep, grain boundary sliding and basal slip follow $\dot{\varepsilon}_i = A_i \sigma^{n_i} d^{-p_i} \exp\left(-\frac{Q_i + PV}{RT}\right)$, and the parameters of dislocation creep and grain boundary sliding change above a transition temperature (\SI{258}{\kelvin} and \SI{255}{\kelvin} by default), at which the viscosity is discontinuous. Diffusional flow combines volume and grain boundary diffusion following eq. 4 of {cite}`goldsby:kohlstedt:2001`, $\dot{\varepsilon}_{\text{diff}} = \frac{42 \sigma V_m}{RTd^2} \left(D_v + \frac{\pi\delta}{d} D_b\right)\exp\left(-\frac{PV}{RT}\right)$. Here $\sigma$ and $\dot{\varepsilon}$ are the differential stress and axial strain rate of the uniaxial experiments, which are converted to the square roots of the second invariants of the deviatoric stress and strain rate as $\sigma = \sqrt{3}\tau_{ii}$ and $\dot{\varepsilon} = \frac{2}{\sqrt{3}}\dot{\varepsilon}_{ii}$. Unlike for the other creep laws, the stress is therefore computed exactly for the given strain rate by solving the equation above iteratively, and the viscosity is $\eta = \tau_{ii}/(2\dot{\varepsilon}_{ii})$. The default parameters are those of {cite}`goldsby:kohlstedt:2001` converted to SI units, and the default grain size gives a diffusional flow viscosity of \SI{1e14}{\pascal\second} at \SI{273}{\kelvin}. As for the creep laws above, $T$ includes the correction set by &lsquo;Adiabat temperature gradient for viscosity&rsquo; and $P$ is the full or adiabatic pressure.
+
+ Optionally, Peierls creep (&lsquo;Include Peierls creep&rsquo;) and grain boundary sliding (&lsquo;Include Grain Boundary Sliding&rsquo;) viscosities can be combined with the viscosity of the selected flow law through a harmonic average. The resulting viscosity is then multiplied by the &lsquo;Constant viscosity prefactors&rsquo;. The diffusion and dislocation creep viscosities can additionally be modified by the &lsquo;Viscosity prefactor scheme&rsquo; (e.g., water fugacity); this scheme is not applied to the Frank-Kamenetskii and Goldsby-Kohlstedt flow laws.
 
  The viscous (pre-yield) viscosity can be weakened with a factor between 0 and 1 with options set by &lsquo;Strain weakening mechanism&rsquo;.
 
@@ -5684,9 +5686,9 @@ If a compositional field named &lsquo;noninitial\_plastic\_strain&rsquo; is incl
 :name: parameters:Material_20model/Visco_20Plastic/Viscous_20flow_20law
 **Default value:** composite
 
-**Pattern:** [Selection diffusion|dislocation|frank kamenetskii|composite|minimum diffusion dislocation ]
+**Pattern:** [Selection diffusion|dislocation|frank kamenetskii|composite|minimum diffusion dislocation|goldsby kohlstedt ]
 
-**Documentation:** Select what type of viscosity law to use between the options diffusion, dislocation, frank kamenetskii, composite and the minimum of diffusion and dislocation. The selected flow law is used for all compositions. When the full strain rate is used to compute each viscosity instead of the properly partitioned diffusion and dislocation creep strain rates, it is recommended to take the minimum of the creep viscosities instead of their composite.
+**Documentation:** Select what type of viscosity law to use between the options diffusion, dislocation, frank kamenetskii, composite, the minimum of diffusion and dislocation, and the flow law for ice of Goldsby and Kohlstedt (2001). The selected flow law is used for all compositions. When the full strain rate is used to compute each viscosity instead of the properly partitioned diffusion and dislocation creep strain rates, it is recommended to take the minimum of the creep viscosities instead of their composite.
 ::::
 
 ::::{dropdown} __Parameter:__ {ref}`Water fugacity exponents for diffusion creep<parameters:Material_20model/Visco_20Plastic/Water_20fugacity_20exponents_20for_20diffusion_20creep>`
@@ -5756,6 +5758,224 @@ If the function you are describing represents a vector-valued function with mult
 **Pattern:** [Anything]
 
 **Documentation:** The names of the variables as they will be used in the function, separated by commas. By default, the names of variables at which the function will be evaluated are &lsquo;x&rsquo; (in 1d), &lsquo;x,y&rsquo; (in 2d) or &lsquo;x,y,z&rsquo; (in 3d) for spatial coordinates and &lsquo;t&rsquo; for time. You can then use these variable names in your function expression and they will be replaced by the values of these variables at which the function is currently evaluated. However, you can also choose a different set of names for the independent variables at which to evaluate your function expression. For example, if you work in spherical coordinates, you may wish to set this input parameter to &lsquo;r,phi,theta,t&rsquo; and then use these variable names in your function expression.
+::::
+
+(parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt)=
+## **Subsection:** Material model / Visco Plastic / Goldsby Kohlstedt
+::::{dropdown} __Parameter:__ {ref}`Activation energies for basal slip<parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Activation_20energies_20for_20basal_20slip>`
+:name: parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Activation_20energies_20for_20basal_20slip
+**Default value:** 60e3
+
+**Pattern:** [List of <[Double 0...MAX_DOUBLE (inclusive)]> of length 0...4294967295 (inclusive)]
+
+**Documentation:** The activation energy $Q$ of basal slip. List of values for background material and compositional fields, for a total of N+1 values, where N is the number of all compositional fields or only those corresponding to chemical compositions. If only one value is given, then all use the same value. Units: \si{\joule\per\mole}.
+::::
+
+::::{dropdown} __Parameter:__ {ref}`Activation energies for dislocation creep<parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Activation_20energies_20for_20dislocation_20creep>`
+:name: parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Activation_20energies_20for_20dislocation_20creep
+**Default value:** 60e3
+
+**Pattern:** [List of <[Double 0...MAX_DOUBLE (inclusive)]> of length 0...4294967295 (inclusive)]
+
+**Documentation:** The activation energy $Q$ of dislocation creep below the transition temperature. List of values for background material and compositional fields, for a total of N+1 values, where N is the number of all compositional fields or only those corresponding to chemical compositions. If only one value is given, then all use the same value. Units: \si{\joule\per\mole}.
+::::
+
+::::{dropdown} __Parameter:__ {ref}`Activation energies for dislocation creep above transition temperature<parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Activation_20energies_20for_20dislocation_20creep_20above_20transition_20temperature>`
+:name: parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Activation_20energies_20for_20dislocation_20creep_20above_20transition_20temperature
+**Default value:** 180e3
+
+**Pattern:** [List of <[Double 0...MAX_DOUBLE (inclusive)]> of length 0...4294967295 (inclusive)]
+
+**Documentation:** The activation energy $Q$ of dislocation creep above the transition temperature. Table 5 of Goldsby and Kohlstedt (2001) lists 18 kJ/mol, but their text and Figure 6 give about 180 kJ/mol. List of values for background material and compositional fields, for a total of N+1 values, where N is the number of all compositional fields or only those corresponding to chemical compositions. If only one value is given, then all use the same value. Units: \si{\joule\per\mole}.
+::::
+
+::::{dropdown} __Parameter:__ {ref}`Activation energies for grain boundary sliding<parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Activation_20energies_20for_20grain_20boundary_20sliding>`
+:name: parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Activation_20energies_20for_20grain_20boundary_20sliding
+**Default value:** 49e3
+
+**Pattern:** [List of <[Double 0...MAX_DOUBLE (inclusive)]> of length 0...4294967295 (inclusive)]
+
+**Documentation:** The activation energy $Q$ of grain boundary sliding below the transition temperature. List of values for background material and compositional fields, for a total of N+1 values, where N is the number of all compositional fields or only those corresponding to chemical compositions. If only one value is given, then all use the same value. Units: \si{\joule\per\mole}.
+::::
+
+::::{dropdown} __Parameter:__ {ref}`Activation energies for grain boundary sliding above transition temperature<parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Activation_20energies_20for_20grain_20boundary_20sliding_20above_20transition_20temperature>`
+:name: parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Activation_20energies_20for_20grain_20boundary_20sliding_20above_20transition_20temperature
+**Default value:** 192e3
+
+**Pattern:** [List of <[Double 0...MAX_DOUBLE (inclusive)]> of length 0...4294967295 (inclusive)]
+
+**Documentation:** The activation energy $Q$ of grain boundary sliding above the transition temperature. List of values for background material and compositional fields, for a total of N+1 values, where N is the number of all compositional fields or only those corresponding to chemical compositions. If only one value is given, then all use the same value. Units: \si{\joule\per\mole}.
+::::
+
+::::{dropdown} __Parameter:__ {ref}`Activation volumes<parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Activation_20volumes>`
+:name: parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Activation_20volumes
+**Default value:** 0
+
+**Pattern:** [List of <[Double -MAX_DOUBLE...MAX_DOUBLE (inclusive)]> of length 0...4294967295 (inclusive)]
+
+**Documentation:** The activation volume $V$, used for all four mechanisms. Goldsby and Kohlstedt (2001) do not give values, so the default is zero. List of values for background material and compositional fields, for a total of N+1 values, where N is the number of all compositional fields or only those corresponding to chemical compositions. If only one value is given, then all use the same value. Units: \si{\meter\cubed\per\mole}.
+::::
+
+::::{dropdown} __Parameter:__ {ref}`Grain boundary diffusion activation energies<parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Grain_20boundary_20diffusion_20activation_20energies>`
+:name: parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Grain_20boundary_20diffusion_20activation_20energies
+**Default value:** 49e3
+
+**Pattern:** [List of <[Double 0...MAX_DOUBLE (inclusive)]> of length 0...4294967295 (inclusive)]
+
+**Documentation:** The activation energy $Q_b$ of the grain boundary diffusion coefficient. List of values for background material and compositional fields, for a total of N+1 values, where N is the number of all compositional fields or only those corresponding to chemical compositions. If only one value is given, then all use the same value. Units: \si{\joule\per\mole}.
+::::
+
+::::{dropdown} __Parameter:__ {ref}`Grain boundary diffusion prefactors<parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Grain_20boundary_20diffusion_20prefactors>`
+:name: parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Grain_20boundary_20diffusion_20prefactors
+**Default value:** 6e-4
+
+**Pattern:** [List of <[Double 0...MAX_DOUBLE (inclusive)]> of length 0...4294967295 (inclusive)]
+
+**Documentation:** The prefactor $D_{0,b}$ of the grain boundary diffusion coefficient. Goldsby and Kohlstedt (2001) estimate upper bounds of \SI{5.8e-4}{\meter\squared\per\second} and \SI{8.4e-4}{\meter\squared\per\second} from their experiments, and use \SI{6e-4}{\meter\squared\per\second}. List of values for background material and compositional fields, for a total of N+1 values, where N is the number of all compositional fields or only those corresponding to chemical compositions. If only one value is given, then all use the same value. Units: \si{\meter\squared\per\second}.
+::::
+
+::::{dropdown} __Parameter:__ {ref}`Grain boundary widths<parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Grain_20boundary_20widths>`
+:name: parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Grain_20boundary_20widths
+**Default value:** 9.04e-10
+
+**Pattern:** [List of <[Double 0...MAX_DOUBLE (inclusive)]> of length 0...4294967295 (inclusive)]
+
+**Documentation:** The grain boundary width $\delta$. List of values for background material and compositional fields, for a total of N+1 values, where N is the number of all compositional fields or only those corresponding to chemical compositions. If only one value is given, then all use the same value. Units: \si{\meter}.
+::::
+
+::::{dropdown} __Parameter:__ {ref}`Grain size exponents for grain boundary sliding<parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Grain_20size_20exponents_20for_20grain_20boundary_20sliding>`
+:name: parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Grain_20size_20exponents_20for_20grain_20boundary_20sliding
+**Default value:** 1.4
+
+**Pattern:** [List of <[Double 0...MAX_DOUBLE (inclusive)]> of length 0...4294967295 (inclusive)]
+
+**Documentation:** The grain size exponent $p$ of grain boundary sliding. List of values for background material and compositional fields, for a total of N+1 values, where N is the number of all compositional fields or only those corresponding to chemical compositions. If only one value is given, then all use the same value. Units: None.
+::::
+
+::::{dropdown} __Parameter:__ {ref}`Grain sizes<parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Grain_20sizes>`
+:name: parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Grain_20sizes
+**Default value:** 6.55e-4
+
+**Pattern:** [List of <[Double 0...MAX_DOUBLE (inclusive)]> of length 0...4294967295 (inclusive)]
+
+**Documentation:** The grain size $d$. List of values for background material and compositional fields, for a total of N+1 values, where N is the number of all compositional fields or only those corresponding to chemical compositions. If only one value is given, then all use the same value. The default value gives a diffusional flow viscosity of \SI{1e14}{\pascal\second} at \SI{273}{\kelvin} and zero pressure with the default parameters. Units: \si{\meter}.
+::::
+
+::::{dropdown} __Parameter:__ {ref}`Molar volumes<parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Molar_20volumes>`
+:name: parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Molar_20volumes
+**Default value:** 1.97e-5
+
+**Pattern:** [List of <[Double 0...MAX_DOUBLE (inclusive)]> of length 0...4294967295 (inclusive)]
+
+**Documentation:** The molar volume $V_m$ in the diffusional flow law. List of values for background material and compositional fields, for a total of N+1 values, where N is the number of all compositional fields or only those corresponding to chemical compositions. If only one value is given, then all use the same value. Units: \si{\meter\cubed\per\mole}.
+::::
+
+::::{dropdown} __Parameter:__ {ref}`Prefactors for basal slip<parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Prefactors_20for_20basal_20slip>`
+:name: parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Prefactors_20for_20basal_20slip
+**Default value:** 2.19e-7
+
+**Pattern:** [List of <[Double 0...MAX_DOUBLE (inclusive)]> of length 0...4294967295 (inclusive)]
+
+**Documentation:** The prefactor $A$ of basal slip. The default value is \SI{5.5e7}{\mega\pascal}$^{-2.4}$ \si{\per\second} converted to units of \si{\pascal}. List of values for background material and compositional fields, for a total of N+1 values, where N is the number of all compositional fields or only those corresponding to chemical compositions. If only one value is given, then all use the same value. Units: \si{\pascal}$^{-n}$ \si{\per\second}.
+::::
+
+::::{dropdown} __Parameter:__ {ref}`Prefactors for dislocation creep<parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Prefactors_20for_20dislocation_20creep>`
+:name: parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Prefactors_20for_20dislocation_20creep
+**Default value:** 4e-19
+
+**Pattern:** [List of <[Double 0...MAX_DOUBLE (inclusive)]> of length 0...4294967295 (inclusive)]
+
+**Documentation:** The prefactor $A$ of dislocation creep below the transition temperature. The default value is \SI{4.0e5}{\mega\pascal}$^{-4}$ \si{\per\second} converted to units of \si{\pascal}. List of values for background material and compositional fields, for a total of N+1 values, where N is the number of all compositional fields or only those corresponding to chemical compositions. If only one value is given, then all use the same value. Units: \si{\pascal}$^{-n}$ \si{\per\second}.
+::::
+
+::::{dropdown} __Parameter:__ {ref}`Prefactors for dislocation creep above transition temperature<parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Prefactors_20for_20dislocation_20creep_20above_20transition_20temperature>`
+:name: parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Prefactors_20for_20dislocation_20creep_20above_20transition_20temperature
+**Default value:** 6e4
+
+**Pattern:** [List of <[Double 0...MAX_DOUBLE (inclusive)]> of length 0...4294967295 (inclusive)]
+
+**Documentation:** The prefactor $A$ of dislocation creep above the transition temperature. The default value is \SI{6.0e28}{\mega\pascal}$^{-4}$ \si{\per\second} converted to units of \si{\pascal}. List of values for background material and compositional fields, for a total of N+1 values, where N is the number of all compositional fields or only those corresponding to chemical compositions. If only one value is given, then all use the same value. Units: \si{\pascal}$^{-n}$ \si{\per\second}.
+::::
+
+::::{dropdown} __Parameter:__ {ref}`Prefactors for grain boundary sliding<parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Prefactors_20for_20grain_20boundary_20sliding>`
+:name: parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Prefactors_20for_20grain_20boundary_20sliding
+**Default value:** 6.18e-14
+
+**Pattern:** [List of <[Double 0...MAX_DOUBLE (inclusive)]> of length 0...4294967295 (inclusive)]
+
+**Documentation:** The prefactor $A$ of grain boundary sliding below the transition temperature. The default value is \SI{3.9e-3}{\mega\pascal}$^{-1.8}$ \si{\meter}$^{1.4}$ \si{\per\second} converted to units of \si{\pascal}. List of values for background material and compositional fields, for a total of N+1 values, where N is the number of all compositional fields or only those corresponding to chemical compositions. If only one value is given, then all use the same value. Units: \si{\pascal}$^{-n}$ \si{\meter}$^{p}$ \si{\per\second}.
+::::
+
+::::{dropdown} __Parameter:__ {ref}`Prefactors for grain boundary sliding above transition temperature<parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Prefactors_20for_20grain_20boundary_20sliding_20above_20transition_20temperature>`
+:name: parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Prefactors_20for_20grain_20boundary_20sliding_20above_20transition_20temperature
+**Default value:** 4.75e15
+
+**Pattern:** [List of <[Double 0...MAX_DOUBLE (inclusive)]> of length 0...4294967295 (inclusive)]
+
+**Documentation:** The prefactor $A$ of grain boundary sliding above the transition temperature. The default value is \SI{3.0e26}{\mega\pascal}$^{-1.8}$ \si{\meter}$^{1.4}$ \si{\per\second} converted to units of \si{\pascal}. List of values for background material and compositional fields, for a total of N+1 values, where N is the number of all compositional fields or only those corresponding to chemical compositions. If only one value is given, then all use the same value. Units: \si{\pascal}$^{-n}$ \si{\meter}$^{p}$ \si{\per\second}.
+::::
+
+::::{dropdown} __Parameter:__ {ref}`Stress exponents for basal slip<parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Stress_20exponents_20for_20basal_20slip>`
+:name: parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Stress_20exponents_20for_20basal_20slip
+**Default value:** 2.4
+
+**Pattern:** [List of <[Double 0...MAX_DOUBLE (inclusive)]> of length 0...4294967295 (inclusive)]
+
+**Documentation:** The stress exponent $n$ of basal slip. List of values for background material and compositional fields, for a total of N+1 values, where N is the number of all compositional fields or only those corresponding to chemical compositions. If only one value is given, then all use the same value. Units: None.
+::::
+
+::::{dropdown} __Parameter:__ {ref}`Stress exponents for dislocation creep<parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Stress_20exponents_20for_20dislocation_20creep>`
+:name: parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Stress_20exponents_20for_20dislocation_20creep
+**Default value:** 4.0
+
+**Pattern:** [List of <[Double 0...MAX_DOUBLE (inclusive)]> of length 0...4294967295 (inclusive)]
+
+**Documentation:** The stress exponent $n$ of dislocation creep. List of values for background material and compositional fields, for a total of N+1 values, where N is the number of all compositional fields or only those corresponding to chemical compositions. If only one value is given, then all use the same value. Units: None.
+::::
+
+::::{dropdown} __Parameter:__ {ref}`Stress exponents for grain boundary sliding<parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Stress_20exponents_20for_20grain_20boundary_20sliding>`
+:name: parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Stress_20exponents_20for_20grain_20boundary_20sliding
+**Default value:** 1.8
+
+**Pattern:** [List of <[Double 0...MAX_DOUBLE (inclusive)]> of length 0...4294967295 (inclusive)]
+
+**Documentation:** The stress exponent $n$ of grain boundary sliding. List of values for background material and compositional fields, for a total of N+1 values, where N is the number of all compositional fields or only those corresponding to chemical compositions. If only one value is given, then all use the same value. Units: None.
+::::
+
+::::{dropdown} __Parameter:__ {ref}`Transition temperatures for dislocation creep<parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Transition_20temperatures_20for_20dislocation_20creep>`
+:name: parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Transition_20temperatures_20for_20dislocation_20creep
+**Default value:** 258
+
+**Pattern:** [List of <[Double 0...MAX_DOUBLE (inclusive)]> of length 0...4294967295 (inclusive)]
+
+**Documentation:** The temperature above which the dislocation creep parameters for high temperatures are used. The viscosity is discontinuous at this temperature. List of values for background material and compositional fields, for a total of N+1 values, where N is the number of all compositional fields or only those corresponding to chemical compositions. If only one value is given, then all use the same value. Units: \si{\kelvin}.
+::::
+
+::::{dropdown} __Parameter:__ {ref}`Transition temperatures for grain boundary sliding<parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Transition_20temperatures_20for_20grain_20boundary_20sliding>`
+:name: parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Transition_20temperatures_20for_20grain_20boundary_20sliding
+**Default value:** 255
+
+**Pattern:** [List of <[Double 0...MAX_DOUBLE (inclusive)]> of length 0...4294967295 (inclusive)]
+
+**Documentation:** The temperature above which the grain boundary sliding parameters for high temperatures are used. The viscosity is discontinuous at this temperature. List of values for background material and compositional fields, for a total of N+1 values, where N is the number of all compositional fields or only those corresponding to chemical compositions. If only one value is given, then all use the same value. Units: \si{\kelvin}.
+::::
+
+::::{dropdown} __Parameter:__ {ref}`Volume diffusion activation energies<parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Volume_20diffusion_20activation_20energies>`
+:name: parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Volume_20diffusion_20activation_20energies
+**Default value:** 59.4e3
+
+**Pattern:** [List of <[Double 0...MAX_DOUBLE (inclusive)]> of length 0...4294967295 (inclusive)]
+
+**Documentation:** The activation energy $Q_v$ of the volume diffusion coefficient. List of values for background material and compositional fields, for a total of N+1 values, where N is the number of all compositional fields or only those corresponding to chemical compositions. If only one value is given, then all use the same value. Units: \si{\joule\per\mole}.
+::::
+
+::::{dropdown} __Parameter:__ {ref}`Volume diffusion prefactors<parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Volume_20diffusion_20prefactors>`
+:name: parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Volume_20diffusion_20prefactors
+**Default value:** 9.10e-4
+
+**Pattern:** [List of <[Double 0...MAX_DOUBLE (inclusive)]> of length 0...4294967295 (inclusive)]
+
+**Documentation:** The prefactor $D_{0,v}$ of the volume diffusion coefficient. List of values for background material and compositional fields, for a total of N+1 values, where N is the number of all compositional fields or only those corresponding to chemical compositions. If only one value is given, then all use the same value. Units: \si{\meter\squared\per\second}.
 ::::
 
 (parameters:Material_20model/Visco_20Plastic/Grain_20boundary_20sliding)=

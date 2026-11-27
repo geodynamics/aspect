@@ -1,0 +1,8 @@
+New: The 'visco plastic' material model has a new viscous flow law
+'goldsby kohlstedt' for ice I, following Goldsby & Kohlstedt (2001).
+It combines diffusional flow, dislocation creep, and grain boundary
+sliding and basal slip acting in sequence, and computes the stress
+for a given strain rate exactly. Its parameters, which default to the
+values of the paper, are set in the subsection 'Goldsby Kohlstedt'.
+<br>
+(Max Rudolph, 2026/11/26)

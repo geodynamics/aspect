@@ -1,0 +1,107 @@
+# This test checks the 'goldsby kohlstedt' viscous flow law of the visco
+# plastic material model, which implements eq. 3 of Goldsby & Kohlstedt
+# (2001) for ice I:
+#
+#   edot = edot_diff + (1/edot_basal + 1/edot_gbs)^(-1) + edot_disl,
+#
+# with the default parameters from their Tables 5 and 6. The differential
+# stress sigma and axial strain rate edot are related to the second
+# invariants by sigma = sqrt(3) tau_ii and edot = 2/sqrt(3) edot_ii, and the
+# viscosity is tau_ii / (2 edot_ii).
+#
+# The model is sheared, and only the first time step is computed, in which
+# the viscosity is evaluated at the 'Reference strain rate' of 1e-15 1/s.
+# The temperature increases linearly from 200 K at the bottom to 270 K at
+# the top, so that both the low- and high-temperature parameters of
+# dislocation creep (transition at 258 K) and grain boundary sliding
+# (transition at 255 K) are used. The viscosities in the graphical output
+# (7.18972e17, 6.09802e16, 5.89799e15, 7.73035e14 and 1.32142e14 Pa s at the
+# five temperatures below) agree with the following Python code to the
+# printed precision:
+#
+# import numpy as np
+# from scipy.optimize import brentq
+# R = 8.3144621
+# def edot_axial(sigma, T, d=6.55e-4):
+#     diff = 42*sigma*1.97e-5/(R*T*d**2) * (9.10e-4*np.exp(-59.4e3/(R*T))
+#            + np.pi*9.04e-10/d * 6e-4*np.exp(-49e3/(R*T)))
+#     disl = (4e-19*np.exp(-60e3/(R*T)) if T < 258 else 6e4*np.exp(-180e3/(R*T))) * sigma**4
+#     gbs = (6.18e-14*np.exp(-49e3/(R*T)) if T < 255 else 4.75e15*np.exp(-192e3/(R*T))) * sigma**1.8 * d**-1.4
+#     basal = 2.19e-7*np.exp(-60e3/(R*T)) * sigma**2.4
+#     return diff + 1/(1/basal + 1/gbs) + disl
+# def viscosity(edot_ii, T):
+#     sigma = np.exp(brentq(lambda x: np.log(edot_axial(np.exp(x), T)) - np.log(2/np.sqrt(3)*edot_ii), -20, 40))
+#     return 0.5 * sigma/np.sqrt(3) / edot_ii
+# for T in [200, 217.5, 235, 252.5, 270]:
+#     print(T, viscosity(1e-15, T))
+
+set Dimension                              = 2
+set End time                               = 0
+set Use years instead of seconds           = false
+set Output directory                       = output-goldsby_kohlstedt
+
+subsection Geometry model
+  set Model name = box
+
+  subsection Box
+    set X extent  = 1.0
+    set Y extent  = 1.0
+    set X periodic = true
+  end
+end
+
+subsection Mesh refinement
+  set Initial global refinement = 2
+end
+
+subsection Boundary velocity model
+  set Prescribed velocity boundary indicators = bottom:function, top:function
+
+  subsection Function
+    set Function expression = if (y < 0.5, -1e-15, 1e-15); 0
+  end
+end
+
+subsection Boundary temperature model
+  set Fixed temperature boundary indicators = bottom, top
+  set List of model names = initial temperature
+end
+
+subsection Initial temperature model
+  set List of model names = function
+
+  subsection Function
+    set Function expression = 200 + 70*y
+  end
+end
+
+subsection Material model
+  set Model name = visco plastic
+
+  subsection Visco Plastic
+    set Viscous flow law = goldsby kohlstedt
+    set Reference strain rate = 1e-15
+    set Minimum strain rate = 1e-20
+    set Minimum viscosity = 1e10
+    set Maximum viscosity = 1e30
+    set Thermal expansivities = 0
+  end
+end
+
+subsection Gravity model
+  set Model name = vertical
+
+  subsection Vertical
+    set Magnitude = 0
+  end
+end
+
+subsection Postprocess
+  set List of postprocessors = visualization, material statistics
+
+  subsection Visualization
+    set Interpolate output = false
+    set List of output variables = material properties, strain rate
+    set Output format = gnuplot
+  end
+end
