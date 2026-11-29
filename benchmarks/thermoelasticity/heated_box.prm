@@ -1,0 +1,103 @@
+# Thermoelastic pressure build-up in a closed, uniformly heated box.
+#
+# A box with free-slip walls (no normal displacement anywhere) is heated
+# uniformly by a constant internal heating rate and has zero thermal
+# conductivity, so the temperature rises uniformly at the rate H/c_p. Because
+# the walls do not move, the volume cannot change, and the
+# `thermoelastic compression' mass conservation equation
+#   div u = -kappa Dp/Dt + alpha DT/Dt = 0
+# gives the thermal pressure
+#   p(t) - p(0) = (alpha / kappa) (T(t) - T(0)).
+#
+# With alpha = 3e-5 1/K, kappa = 1e-11 1/Pa and dT/dt = 1 K/s, the pressure
+# rises at 3e6 Pa/s, so it is 3e7 Pa at the end time of 10 s.
+#
+# Without the thermoelastic term this problem has no solution: the incompressible
+# or advective-only compressible formulations cannot produce a volume change
+# from a local temperature change.
+
+set Dimension                              = 2
+set Start time                             = 0
+set End time                               = 10
+set Use years instead of seconds           = false
+set Maximum time step                      = 1
+set Nonlinear solver scheme                = single Advection, single Stokes
+set Pressure normalization                 = no
+set Output directory                       = output-heated_box
+
+subsection Formulation
+  set Formulation          = custom
+  set Mass conservation    = thermoelastic compression
+  set Temperature equation = real density
+end
+
+subsection Geometry model
+  set Model name = box
+
+  subsection Box
+    set X extent = 1
+    set Y extent = 1
+  end
+end
+
+subsection Mesh refinement
+  set Initial global refinement = 3
+  set Initial adaptive refinement = 0
+end
+
+subsection Boundary velocity model
+  set Tangential velocity boundary indicators = left, right, bottom, top
+end
+
+subsection Boundary temperature model
+  set Fixed temperature boundary indicators =
+end
+
+subsection Initial temperature model
+  set List of model names = function
+
+  subsection Function
+    set Function expression = 1000
+  end
+end
+
+subsection Gravity model
+  set Model name = vertical
+
+  subsection Vertical
+    set Magnitude = 0
+  end
+end
+
+subsection Material model
+  set Model name = simple compressible
+
+  subsection Simple compressible model
+    set Reference density             = 3300
+    set Reference specific heat       = 1250
+    set Reference compressibility     = 1e-11
+    set Thermal expansion coefficient = 3e-5
+    set Thermal conductivity          = 0
+    set Viscosity                     = 1e21
+  end
+end
+
+subsection Heating model
+  set List of model names = constant heating
+
+  subsection Constant heating
+    # dT/dt = H / c_p = 1 K/s
+    set Radiogenic heating rate = 1250
+  end
+end
+
+subsection Solver parameters
+  subsection Stokes solver parameters
+    set Stokes solver type = block AMG
+    set Linear solver tolerance = 1e-10
+  end
+end
+
+subsection Postprocess
+  set List of postprocessors = pressure statistics, temperature statistics, velocity statistics
+end

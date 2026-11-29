@@ -184,6 +184,52 @@ namespace aspect
     };
 
     /**
+     * This class assembles the matrix and right-hand-side terms of the
+     * mass conservation equation for a thermoelastic material, i.e.,
+     * $\nabla \cdot \mathbf{u} = -\kappa \frac{Dp}{Dt} + \alpha \frac{DT}{Dt}$,
+     * where $\kappa = \frac{1}{\rho} \frac{\partial \rho}{\partial p}$ is
+     * the compressibility and
+     * $\alpha = -\frac{1}{\rho}\frac{\partial \rho}{\partial T}$ is the
+     * thermal expansion coefficient, both defined in the material model.
+     *
+     * The material derivatives are split into a local time derivative and
+     * an advective part. The local time derivative of the pressure is
+     * discretized with a backward Euler step and treated implicitly, which
+     * adds the term $-\frac{\kappa}{\Delta t} p$ to the pressure-pressure
+     * block of the Stokes system and gives the pressure an elastic memory
+     * through the pressure of the previous time step. The advective part of
+     * the pressure derivative is approximated as
+     * $\rho \mathbf{g} \cdot \mathbf{u}$, and the temperature terms use the
+     * temperature of the current linearization point and of the previous
+     * time step. All terms are skipped in the first time step, where no time
+     * step size is defined yet.
+     */
+    template <int dim>
+    class StokesThermoelasticCompressionTerm : public Assemblers::Interface<dim>,
+      public SimulatorAccess<dim>
+    {
+      public:
+        void
+        execute(internal::Assembly::Scratch::ScratchBase<dim>   &scratch_base,
+                internal::Assembly::CopyData::CopyDataBase<dim> &data_base) const override;
+    };
+
+    /**
+     * This class assembles the contribution of the thermoelastic
+     * pressure-pressure term $\frac{\kappa}{\Delta t} p$ to the
+     * approximation of the Schur complement in the Stokes preconditioner.
+     */
+    template <int dim>
+    class StokesThermoelasticPreconditioner : public Assemblers::Interface<dim>,
+      public SimulatorAccess<dim>
+    {
+      public:
+        void
+        execute(internal::Assembly::Scratch::ScratchBase<dim>   &scratch_base,
+                internal::Assembly::CopyData::CopyDataBase<dim> &data_base) const override;
+    };
+
+    /**
      * This class assembles the right-hand-side terms that are used to weakly
      * prescribe the boundary tractions.
      */

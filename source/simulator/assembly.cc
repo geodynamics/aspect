@@ -114,6 +114,14 @@ namespace aspect
         assemblers->stokes_system.push_back(
           std::make_unique<aspect::Assemblers::StokesProjectedDensityFieldTerm<dim>>());
       }
+    else if (parameters.formulation_mass_conservation ==
+             Parameters<dim>::Formulation::MassConservation::thermoelastic_compression)
+      {
+        assemblers->stokes_system.push_back(
+          std::make_unique<aspect::Assemblers::StokesThermoelasticCompressionTerm<dim>>());
+        assemblers->stokes_preconditioner.push_back(
+          std::make_unique<aspect::Assemblers::StokesThermoelasticPreconditioner<dim>>());
+      }
     else
       AssertThrow(false,
                   ExcMessage("Unknown mass conservation equation approximation. There is no assembler"
@@ -676,7 +684,8 @@ namespace aspect
         scratch.velocity_values);
     if (assemble_newton_stokes_system)
       scratch.finite_element_values[introspection.extractors.velocities].get_function_divergences(current_linearization_point,scratch.velocity_divergence);
-    if (parameters.formulation_mass_conservation == Parameters<dim>::Formulation::MassConservation::hydrostatic_compression)
+    if (parameters.formulation_mass_conservation == Parameters<dim>::Formulation::MassConservation::hydrostatic_compression
+        || parameters.formulation_mass_conservation == Parameters<dim>::Formulation::MassConservation::thermoelastic_compression)
       scratch.finite_element_values[introspection.extractors.temperature].get_function_gradients(current_linearization_point,
           scratch.temperature_gradients);
 

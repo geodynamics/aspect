@@ -1,0 +1,178 @@
+# Thermal stresses in an elastic hollow sphere (Timoshenko and Goodier, 1970,
+# Theory of Elasticity, section 151).
+#
+# A hollow sphere with inner radius a = 0.5 m and outer radius b = 1 m is
+# initially stress free at the uniform temperature T0 = 1000 K. The outer
+# surface temperature is ramped up by dT = 100 K over 0.5 s while the inner
+# surface is kept at T0. Heat conduction then establishes the steady-state
+# temperature
+#   T(r) - T0 = dT (1/a - 1/r) / (1/a - 1/b).
+# Both surfaces are traction free and there is no gravity. The viscosity is so
+# large that the material behaves elastically, and because inertia is
+# neglected the stresses at any time are the quasi-static thermoelastic
+# stresses for the current temperature field. The script
+# compare_spherical_shell.py compares the stresses at the end time with the
+# analytical solution of Timoshenko and Goodier.
+#
+# Only one octant is modeled; the symmetry planes have free-slip conditions.
+#
+# Elastic parameters: shear modulus G = 3e10 Pa and compressibility
+# kappa = 2e-11 1/Pa (bulk modulus K = 5e10 Pa), so Young's modulus is
+# E = 7.5e10 Pa and Poisson's ratio is nu = 0.25. The volumetric thermal
+# expansion coefficient is alpha = 3e-5 1/K, i.e. the linear coefficient in
+# Timoshenko and Goodier's notation is 1e-5 1/K.
+
+set Dimension                              = 3
+set Start time                             = 0
+set End time                               = 3
+set Use years instead of seconds           = false
+set Maximum time step                      = 0.05
+set Nonlinear solver scheme                = iterated Advection and Stokes
+set Max nonlinear iterations               = 10
+set Nonlinear solver tolerance             = 1e-8
+set Pressure normalization                 = no
+set Use operator splitting                 = true
+set Output directory                       = output-spherical_shell
+
+subsection Solver parameters
+  subsection Operator splitting parameters
+    set Reaction solver type                   = fixed step
+    set Reaction time step                     = 1 # larger than the maximum Stokes time step
+    set Reaction time steps per advection step = 1
+  end
+
+  subsection Stokes solver parameters
+    set Stokes solver type = block AMG
+    set Linear solver tolerance = 1e-9
+    set Number of cheap Stokes solver steps = 2000
+  end
+end
+
+subsection Formulation
+  set Formulation          = custom
+  set Mass conservation    = thermoelastic compression
+  set Temperature equation = real density
+  set Enable elasticity    = true
+end
+
+subsection Geometry model
+  set Model name = spherical shell
+
+  subsection Spherical shell
+    set Inner radius  = 0.5
+    set Outer radius  = 1
+    set Opening angle = 90
+  end
+end
+
+subsection Mesh refinement
+  set Initial global refinement = 2
+  set Initial adaptive refinement = 0
+  set Time steps between mesh refinement = 0
+end
+
+subsection Discretization
+  set Stokes velocity polynomial degree = 2
+  set Temperature polynomial degree     = 2
+  set Composition polynomial degree     = 2
+  set Use discontinuous composition discretization = true
+end
+
+subsection Boundary velocity model
+  set Tangential velocity boundary indicators = east, west, south
+end
+
+subsection Boundary temperature model
+  set Fixed temperature boundary indicators = inner, outer
+  set List of model names = function
+
+  subsection Function
+    set Coordinate system   = spherical
+    set Variable names      = r, phi, theta, t
+    set Function constants  = T0=1000, dT=100, tramp=0.5
+    set Function expression = if(r > 0.75, T0 + dT * min(t/tramp, 1), T0)
+  end
+end
+
+subsection Initial temperature model
+  set List of model names = function
+
+  subsection Function
+    set Function expression = 1000
+  end
+end
+
+subsection Compositional fields
+  set Number of fields = 6
+  set Names of fields  = ve_stress_xx, ve_stress_yy, ve_stress_zz, ve_stress_xy, ve_stress_xz, ve_stress_yz
+  set Types of fields  = stress, stress, stress, stress, stress, stress
+end
+
+subsection Initial composition model
+  set List of model names = function
+
+  subsection Function
+    set Function expression = 0; 0; 0; 0; 0; 0
+  end
+end
+
+subsection Boundary composition model
+  set Fixed composition boundary indicators =
+end
+
+subsection Gravity model
+  set Model name = radial constant
+
+  subsection Radial constant
+    set Magnitude = 0
+  end
+end
+
+subsection Material model
+  # Shear elasticity and viscosity come from the viscoelastic model; density,
+  # compressibility and thermal properties from the simple compressible model.
+  set Model name = compositing
+
+  subsection Compositing
+    set Viscosity                     = viscoelastic
+    set Reaction terms                = viscoelastic
+    set Density                       = simple compressible
+    set Compressibility               = simple compressible
+    set Thermal expansion coefficient = simple compressible
+    set Specific heat                 = simple compressible
+    set Thermal conductivity          = simple compressible
+    set Entropy derivative pressure    = simple compressible
+    set Entropy derivative temperature = simple compressible
+  end
+
+  subsection Viscoelastic
+    set Densities                   = 3300
+    set Viscosities                 = 1e40
+    set Elastic shear moduli        = 3e10
+    set Use fixed elastic time step = false
+    set Fixed elastic time step     = 0.05
+    set Viscosity averaging scheme  = harmonic
+  end
+
+  subsection Simple compressible model
+    set Reference density             = 3300
+    set Reference specific heat       = 1250
+    set Reference compressibility     = 2e-11
+    set Thermal expansion coefficient = 3e-5
+    # thermal diffusivity k / (rho c_p) = 1 m^2/s
+    set Thermal conductivity          = 4.125e6
+    set Viscosity                     = 1e40
+  end
+end
+
+subsection Postprocess
+  set List of postprocessors = temperature statistics, velocity statistics, pressure statistics, point values
+
+  subsection Point values
+    set Time between point values output = 0.5
+    # Points along the ray in direction (1,1,1)/sqrt(3), from r = 0.5 to r = 1.
+    # The end points are moved 1e-6 inside the curved boundaries so that they
+    # are found inside the mesh.
+    set Evaluation points = 0.288675711945,0.288675711945,0.288675711945; 0.303108891325,0.303108891325,0.303108891325; 0.317542648054,0.317542648054,0.317542648054; 0.331976404784,0.331976404784,0.331976404784; 0.346410161514,0.346410161514,0.346410161514; 0.360843918244,0.360843918244,0.360843918244; 0.375277674973,0.375277674973,0.375277674973; 0.389711431703,0.389711431703,0.389711431703; 0.404145188433,0.404145188433,0.404145188433; 0.418578945162,0.418578945162,0.418578945162; 0.433012701892,0.433012701892,0.433012701892; 0.447446458622,0.447446458622,0.447446458622; 0.461880215352,0.461880215352,0.461880215352; 0.476313972081,0.476313972081,0.476313972081; 0.490747728811,0.490747728811,0.490747728811; 0.505181485541,0.505181485541,0.505181485541; 0.519615242271,0.519615242271,0.519615242271; 0.534048999000,0.534048999000,0.534048999000; 0.548482755730,0.548482755730,0.548482755730; 0.562916512460,0.562916512460,0.562916512460; 0.577349691839,0.577349691839,0.577349691839
+  end
+end

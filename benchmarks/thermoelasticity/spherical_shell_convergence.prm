@@ -1,0 +1,24 @@
+# Convergence study for the thermoelastic hollow sphere.
+#
+# This runs the setup of spherical_shell.prm to t = 1 s, by which time the
+# temperature has reached steady state (the thermal diffusion time
+# (b-a)^2 / (pi^2 kappa) is 0.025 s, and the boundary temperature ramp ends
+# at t = 0.5 s). It then computes the L2 errors of the temperature and the
+# stress against the analytical solution with the `thermoelastic shell
+# errors' postprocessor from the plugin in the plugin/ directory. Build the
+# plugin first:
+#   cd plugin && cmake -DAspect_DIR=<path to ASPECT build> . && make
+# and choose the mesh with `Initial global refinement'.
+#
+# Because the stresses are accumulated in increments, the elastic state at
+# steady state does not depend on the time step size.
+
+include $ASPECT_SOURCE_DIR/benchmarks/thermoelasticity/spherical_shell.prm
+
+set Additional shared libraries = ./plugin/libthermoelastic_shell.release.so
+set End time                    = 1
+set Output directory            = output-spherical_shell_convergence
+
+subsection Postprocess
+  set List of postprocessors = temperature statistics, velocity statistics, pressure statistics, thermoelastic shell errors
+end

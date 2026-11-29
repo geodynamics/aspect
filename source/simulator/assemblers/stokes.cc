@@ -846,6 +846,139 @@ namespace aspect
 
     template <int dim>
     void
+    StokesThermoelasticCompressionTerm<dim>::
+    execute (internal::Assembly::Scratch::ScratchBase<dim>   &scratch_base,
+             internal::Assembly::CopyData::CopyDataBase<dim> &data_base) const
+    {
+      internal::Assembly::Scratch::StokesSystem<dim> &scratch = dynamic_cast<internal::Assembly::Scratch::StokesSystem<dim>&> (scratch_base);
+      internal::Assembly::CopyData::StokesSystem<dim> &data = dynamic_cast<internal::Assembly::CopyData::StokesSystem<dim>&> (data_base);
+
+      // assemble the terms of:
+      // $ -\nabla \cdot \mathbf{u} - \frac{\kappa}{\Delta t} p
+      //   = - \frac{\kappa}{\Delta t} p^{n}
+      //     + \kappa \rho \mathbf{g} \cdot \mathbf{u}
+      //     - \alpha \frac{T - T^{n}}{\Delta t}
+      //     - \alpha \nabla T \cdot \mathbf{u} $
+      //
+      // which is the time-discrete form of
+      // $ \nabla \cdot \mathbf{u} = -\kappa \frac{Dp}{Dt} + \alpha \frac{DT}{Dt} $.
+      //
+      // Compared to the manual, these terms seem to have the wrong sign, but
+      // this is because we negate the entire equation to make sure we get
+      // -div(u) as the adjoint operator of grad(p).
+
+      Assert(this->get_parameters().formulation_mass_conservation ==
+             Parameters<dim>::Formulation::MassConservation::thermoelastic_compression,
+             ExcInternalError());
+
+      // In the first time step there is no time step size and no previous
+      // solution to compute time derivatives from.
+      if (this->get_timestep_number() == 0 || this->get_timestep() <= 0.)
+        return;
+
+      const Introspection<dim> &introspection = this->introspection();
+      const unsigned int stokes_dofs_per_cell = data.local_dof_indices.size();
+      const unsigned int n_q_points    = scratch.finite_element_values.n_quadrature_points;
+      const double pressure_scaling = this->get_pressure_scaling();
+      const double one_over_time_step = 1. / this->get_timestep();
+
+      std::vector<double> old_pressures(n_q_points);
+      std::vector<double> old_temperatures(n_q_points);
+      scratch.finite_element_values[introspection.extractors.pressure].get_function_values (this->get_old_solution(),
+          old_pressures);
+      scratch.finite_element_values[introspection.extractors.temperature].get_function_values (this->get_old_solution(),
+          old_temperatures);
+
+      for (unsigned int q=0; q<n_q_points; ++q)
+        {
+          for (unsigned int i_stokes = 0; i_stokes < stokes_dofs_per_cell; ++i_stokes)
+            {
+              const unsigned int i = introspection.stokes_dof_info[i_stokes].local_dof_index;
+              scratch.phi_p[i_stokes] = scratch.finite_element_values[introspection.extractors.pressure].value (i, q);
+            }
+
+          const Tensor<1,dim>
+          gravity = this->get_gravity_model().gravity_vector (scratch.finite_element_values.quadrature_point(q));
+
+          const double compressibility = scratch.material_model_outputs.compressibilities[q];
+          const double thermal_alpha = scratch.material_model_outputs.thermal_expansion_coefficients[q];
+          const double density = scratch.material_model_outputs.densities[q];
+          const double temperature = scratch.material_model_inputs.temperature[q];
+          const double JxW = scratch.finite_element_values.JxW(q);
+
+          const double rhs_value =
+            // implicit local pressure derivative, old time step part:
+            - compressibility * one_over_time_step * old_pressures[q]
+            // advective pressure derivative, approximated as hydrostatic:
+            + compressibility * density * (scratch.velocity_values[q] * gravity)
+            // local temperature derivative:
+            - thermal_alpha * (temperature - old_temperatures[q]) * one_over_time_step
+            // advective temperature derivative:
+            - thermal_alpha * (scratch.velocity_values[q] * scratch.temperature_gradients[q]);
+
+          for (unsigned int i=0; i<stokes_dofs_per_cell; ++i)
+            {
+              data.local_rhs(i) += pressure_scaling * rhs_value * scratch.phi_p[i] * JxW;
+
+              if (scratch.rebuild_stokes_matrix)
+                for (unsigned int j=0; j<stokes_dofs_per_cell; ++j)
+                  data.local_matrix(i,j) += - pressure_scaling * pressure_scaling
+                                            * compressibility * one_over_time_step
+                                            * scratch.phi_p[i] * scratch.phi_p[j]
+                                            * JxW;
+            }
+        }
+    }
+
+
+
+    template <int dim>
+    void
+    StokesThermoelasticPreconditioner<dim>::
+    execute (internal::Assembly::Scratch::ScratchBase<dim>   &scratch_base,
+             internal::Assembly::CopyData::CopyDataBase<dim> &data_base) const
+    {
+      internal::Assembly::Scratch::StokesPreconditioner<dim> &scratch = dynamic_cast<internal::Assembly::Scratch::StokesPreconditioner<dim>&> (scratch_base);
+      internal::Assembly::CopyData::StokesPreconditioner<dim> &data = dynamic_cast<internal::Assembly::CopyData::StokesPreconditioner<dim>&> (data_base);
+
+      Assert(this->get_parameters().formulation_mass_conservation ==
+             Parameters<dim>::Formulation::MassConservation::thermoelastic_compression,
+             ExcInternalError());
+
+      if (this->get_timestep_number() == 0 || this->get_timestep() <= 0.)
+        return;
+
+      const Introspection<dim> &introspection = this->introspection();
+      const unsigned int stokes_dofs_per_cell = data.local_dof_indices.size();
+      const unsigned int n_q_points           = scratch.finite_element_values.n_quadrature_points;
+      const double pressure_scaling = this->get_pressure_scaling();
+      const double one_over_time_step = 1. / this->get_timestep();
+
+      // The thermoelastic term adds kappa/dt times the pressure mass matrix
+      // to the pressure-pressure block, so the Schur complement is
+      // approximated by (1/eta + kappa/dt) times the pressure mass matrix.
+      for (unsigned int q = 0; q < n_q_points; ++q)
+        {
+          for (unsigned int i_stokes = 0; i_stokes < stokes_dofs_per_cell; ++i_stokes)
+            {
+              const unsigned int i = introspection.stokes_dof_info[i_stokes].local_dof_index;
+              scratch.phi_p[i_stokes] = scratch.finite_element_values[introspection.extractors.pressure].value (i, q);
+            }
+
+          const double factor = pressure_scaling * pressure_scaling
+                                * scratch.material_model_outputs.compressibilities[q] * one_over_time_step
+                                * scratch.finite_element_values.JxW(q);
+
+          for (unsigned int i = 0; i < stokes_dofs_per_cell; ++i)
+            for (unsigned int j = 0; j < stokes_dofs_per_cell; ++j)
+              data.local_matrix(i, j) += factor * scratch.phi_p[i] * scratch.phi_p[j];
+        }
+    }
+
+
+
+    template <int dim>
+    void
     StokesPressureRHSCompatibilityModification<dim>::execute (internal::Assembly::Scratch::ScratchBase<dim>   &scratch_base,
                                                               internal::Assembly::CopyData::CopyDataBase<dim> &data_base) const
     {
@@ -964,6 +1097,8 @@ namespace aspect
   template class StokesImplicitReferenceDensityCompressibilityTerm<dim>; \
   template class StokesIsentropicCompressionTerm<dim>; \
   template class StokesHydrostaticCompressionTerm<dim>; \
+  template class StokesThermoelasticCompressionTerm<dim>; \
+  template class StokesThermoelasticPreconditioner<dim>; \
   template class StokesProjectedDensityFieldTerm<dim>; \
   template class StokesPressureRHSCompatibilityModification<dim>; \
   template class StokesPrescribedDilation<dim>; \

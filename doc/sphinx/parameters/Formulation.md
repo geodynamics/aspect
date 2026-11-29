@@ -54,9 +54,11 @@ The &lsquo;anelastic liquid approximation&rsquo; option here can also be used to
 :name: parameters:Formulation/Mass_20conservation
 **Default value:** ask material model
 
-**Pattern:** [Selection incompressible|isentropic compression|hydrostatic compression|reference density profile|implicit reference density profile|projected density field|ask material model ]
+**Pattern:** [Selection incompressible|isentropic compression|hydrostatic compression|reference density profile|implicit reference density profile|projected density field|thermoelastic compression|ask material model ]
 
 **Documentation:** Possible approximations for the density derivatives in the mass conservation equation. Note that this parameter is only evaluated if &lsquo;Formulation&rsquo; is set to &lsquo;custom&rsquo;. Other formulations ignore the value of this parameter.
+
+The &lsquo;thermoelastic compression&rsquo; option solves $\nabla \cdot \mathbf{u} = -\kappa \frac{Dp}{Dt} + \alpha \frac{DT}{Dt}$, where $\kappa$ is the compressibility and $\alpha$ the thermal expansion coefficient provided by the material model. The local time derivative of the pressure is treated implicitly, which gives the pressure an elastic memory: a closed domain that is heated builds up pressure rather than having no solution. The advective part of the pressure derivative is approximated as $\rho \mathbf{g} \cdot \mathbf{u}$. Because the pressure is then uniquely determined, this option requires &lsquo;Pressure normalization&rsquo; to be set to &lsquo;no&rsquo;. It is currently only implemented for the matrix-based (&lsquo;block AMG&rsquo;) and direct Stokes solvers and for nonlinear solvers that do not use defect correction.
 ::::
 
 ::::{dropdown} __Parameter:__ {ref}`Temperature equation<parameters:Formulation/Temperature_20equation>`

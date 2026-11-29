@@ -1,0 +1,10 @@
+New: ASPECT now has a `thermoelastic compression' option for the
+mass conservation equation, which solves
+div u = -kappa Dp/Dt + alpha DT/Dt with an implicit pressure time
+derivative, so that the pressure carries an elastic bulk memory and
+volume changes are coupled to temperature changes. Two new benchmarks in
+benchmarks/thermoelasticity test the formulation against analytical
+solutions for a heated closed box and a hollow elastic sphere heated at
+its surface (Timoshenko and Goodier, 1970).
+<br>
+(Max Rudolph, 2026/11/29)

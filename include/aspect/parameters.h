@@ -280,6 +280,7 @@ namespace aspect
           implicit_reference_density_profile,
           incompressible,
           projected_density_field,
+          thermoelastic_compression,
           ask_material_model
         };
 
@@ -302,6 +303,8 @@ namespace aspect
             return Formulation::MassConservation::incompressible;
           else if (input == "projected density field")
             return Formulation::MassConservation::projected_density_field;
+          else if (input == "thermoelastic compression")
+            return Formulation::MassConservation::thermoelastic_compression;
           else if (input == "ask material model")
             return Formulation::MassConservation::ask_material_model;
           else

@@ -726,12 +726,27 @@ namespace aspect
       prm.declare_entry ("Mass conservation", "ask material model",
                          Patterns::Selection ("incompressible|isentropic compression|hydrostatic compression|"
                                               "reference density profile|implicit reference density profile|"
-                                              "projected density field|"
+                                              "projected density field|thermoelastic compression|"
                                               "ask material model"),
                          "Possible approximations for the density derivatives in the mass "
                          "conservation equation. Note that this parameter is only evaluated "
                          "if `Formulation' is set to `custom'. Other formulations ignore "
-                         "the value of this parameter.");
+                         "the value of this parameter."
+                         "\n\n"
+                         "The `thermoelastic compression' option solves "
+                         "$\\nabla \\cdot \\mathbf{u} = -\\kappa \\frac{Dp}{Dt} + \\alpha \\frac{DT}{Dt}$, "
+                         "where $\\kappa$ is the compressibility and $\\alpha$ the thermal "
+                         "expansion coefficient provided by the material model. The local "
+                         "time derivative of the pressure is treated implicitly, which "
+                         "gives the pressure an elastic memory: a closed domain that is "
+                         "heated builds up pressure rather than having no solution. The "
+                         "advective part of the pressure derivative is approximated as "
+                         "$\\rho \\mathbf{g} \\cdot \\mathbf{u}$. Because the pressure is "
+                         "then uniquely determined, this option requires `Pressure "
+                         "normalization' to be set to `no'. It is currently only "
+                         "implemented for the matrix-based (`block AMG') and direct "
+                         "Stokes solvers and for nonlinear solvers that do not use "
+                         "defect correction.");
       prm.declare_entry ("Temperature equation", "real density",
                          Patterns::Selection ("real density|reference density profile"),
                          "Possible approximations for the density in the temperature equation. "

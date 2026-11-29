@@ -1345,6 +1345,8 @@ namespace aspect
     return (material_model->get_model_dependence().viscosity != MaterialModel::NonlinearDependence::none)
            || (parameters.formulation_mass_conservation ==
                Parameters<dim>::Formulation::MassConservation::implicit_reference_density_profile)
+           || (parameters.formulation_mass_conservation ==
+               Parameters<dim>::Formulation::MassConservation::thermoelastic_compression)
            || parameters.include_melt_transport;
   }
 
@@ -2228,13 +2230,33 @@ namespace aspect
     else if (parameters.formulation_mass_conservation == Parameters<dim>::Formulation::MassConservation::isentropic_compression
              || parameters.formulation_mass_conservation == Parameters<dim>::Formulation::MassConservation::reference_density_profile
              || parameters.formulation_mass_conservation == Parameters<dim>::Formulation::MassConservation::implicit_reference_density_profile
-             || parameters.formulation_mass_conservation == Parameters<dim>::Formulation::MassConservation::projected_density_field)
+             || parameters.formulation_mass_conservation == Parameters<dim>::Formulation::MassConservation::projected_density_field
+             || parameters.formulation_mass_conservation == Parameters<dim>::Formulation::MassConservation::thermoelastic_compression)
       {
         AssertThrow(material_model->is_compressible() == true,
                     ExcMessage("ASPECT detected an inconsistency in the provided input file. "
                                "The mass conservation equation was selected to be compressible, "
                                "but the provided material model reports that it is incompressible. "
                                "Please check the consistency of your material model and selected formulation."));
+      }
+
+    if (parameters.formulation_mass_conservation == Parameters<dim>::Formulation::MassConservation::thermoelastic_compression)
+      {
+        AssertThrow(parameters.pressure_normalization == "no",
+                    ExcMessage("The `thermoelastic compression' formulation of the mass conservation "
+                               "equation determines the pressure uniquely, including its mean value. "
+                               "Please set `Pressure normalization' to `no'."));
+        AssertThrow(parameters.stokes_solver_type != Parameters<dim>::StokesSolverType::block_gmg,
+                    ExcMessage("The `thermoelastic compression' formulation of the mass conservation "
+                               "equation is not implemented for the geometric multigrid Stokes solver. "
+                               "Please use the `block AMG' or `direct solver' Stokes solver type."));
+        AssertThrow(Parameters<dim>::is_defect_correction(parameters.nonlinear_solver) == false,
+                    ExcMessage("The `thermoelastic compression' formulation of the mass conservation "
+                               "equation is not implemented for Newton or defect correction "
+                               "nonlinear solvers."));
+        AssertThrow(parameters.include_melt_transport == false,
+                    ExcMessage("The `thermoelastic compression' formulation of the mass conservation "
+                               "equation is not implemented for models with melt transport."));
       }
 
     // Ensure that the correct heating terms have been selected for the chosen combined formulation
@@ -2908,6 +2930,8 @@ namespace aspect
             parameters.use_locally_conservative_discretization == true ||
             (material_model->is_compressible() == true && parameters.formulation_mass_conservation ==
              Parameters<dim>::Formulation::MassConservation::implicit_reference_density_profile) ||
+            parameters.formulation_mass_conservation ==
+            Parameters<dim>::Formulation::MassConservation::thermoelastic_compression ||
             (geometry_model->get_periodic_boundary_pairs().size()) > 0 ||
             (parameters.stokes_velocity_degree < 2 || parameters.stokes_velocity_degree > 3) ||
             parameters.material_averaging == MaterialModel::MaterialAveraging::none ||
