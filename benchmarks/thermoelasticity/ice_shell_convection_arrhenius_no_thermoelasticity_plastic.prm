@@ -1,0 +1,9 @@
+# The model of ice_shell_convection_arrhenius_no_thermoelasticity.prm (Arrhenius
+# viscosity, without thermoelasticity),
+# with plastic yielding and strain weakening (ice_shell_plasticity.prm).
+# Run this from the directory that contains ice_shell_convection.prm.
+
+include ice_shell_convection_arrhenius_no_thermoelasticity.prm
+include ice_shell_plasticity.prm
+
+set Output directory = output-ice_shell_convection_arrhenius_no_thermoelasticity_plastic

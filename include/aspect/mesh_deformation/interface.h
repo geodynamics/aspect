@@ -348,6 +348,14 @@ namespace aspect
         get_mesh_displacements () const;
 
         /**
+         * Return the velocity of the mesh, interpolated into the velocity
+         * components of the finite element space of the solution (i.e., in
+         * a vector that has the same layout as the solution vector).
+         */
+        const LinearAlgebra::BlockVector &
+        get_mesh_velocity () const;
+
+        /**
          * Return the DoFHandler used to represent the mesh deformation space.
          */
         const DoFHandler<dim> &

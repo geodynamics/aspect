@@ -1,0 +1,8 @@
+# The model of ice_shell_convection.prm (Frank-Kamenetskii viscosity, with thermoelasticity),
+# with plastic yielding and strain weakening (ice_shell_plasticity.prm).
+# Run this from the directory that contains ice_shell_convection.prm.
+
+include ice_shell_convection.prm
+include ice_shell_plasticity.prm
+
+set Output directory = output-ice_shell_convection_plastic

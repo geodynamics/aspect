@@ -2214,6 +2214,15 @@ namespace aspect
 
 
     template <int dim>
+    const LinearAlgebra::BlockVector &
+    MeshDeformationHandler<dim>::get_mesh_velocity () const
+    {
+      return mesh_velocity;
+    }
+
+
+
+    template <int dim>
     const LinearAlgebra::Vector &
     MeshDeformationHandler<dim>::get_initial_topography () const
     {

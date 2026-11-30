@@ -1,0 +1,26 @@
+# The ice shell convection model of ice_shell_convection.prm, but with an
+# Arrhenius (diffusion creep) viscosity instead of the Frank-Kamenetskii
+# approximation. The visco plastic diffusion creep law with a grain size
+# exponent and activation volume of zero is
+#   eta = 0.5 A^-1 exp(Q/(R T)),
+# with Q = 50 kJ/mol and A chosen so that eta(273 K) = 1e14 Pa s, the same
+# basal viscosity as the Frank-Kamenetskii model. With the Arrhenius law the
+# viscosity rises much faster at low temperature and reaches 1e25 Pa s (a
+# Maxwell time of about 90 Myr) at about 125 K. The maximum viscosity is
+# 1e25 Pa s, the surface viscosity of the Frank-Kamenetskii model.
+# Run this from the directory that contains ice_shell_convection.prm.
+
+include ice_shell_convection.prm
+
+set Output directory = output-ice_shell_convection_arrhenius
+
+subsection Material model
+  subsection Visco Plastic
+    set Viscous flow law                         = diffusion
+    set Prefactors for diffusion creep           = 1.8454e-05
+    set Activation energies for diffusion creep  = 50e3
+    set Activation volumes for diffusion creep   = 0
+    set Grain size exponents for diffusion creep = 0
+    set Maximum viscosity                        = 1e25
+  end
+end

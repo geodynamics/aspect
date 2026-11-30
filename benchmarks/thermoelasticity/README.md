@@ -45,3 +45,36 @@ the pressure an elastic (bulk) memory.
   In both shell setups, shear elasticity comes from the `viscoelastic` material model with a very
   large viscosity. The compressibility and thermal expansion come from
   `simple compressible`, combined with the `compositing` material model.
+
+- `cooling_ice_shell.prm`: the thermal contraction effect in a cooling,
+  thickening viscoelastic ice shell on an ocean, after Nimmo (2004),
+  *Stresses generated in cooling viscoelastic ice shells: Application to
+  Europa*, J. Geophys. Res. 109, E12001, Figure 1. The temperature is
+  prescribed by the Stefan solution, and the viscosity
+  `mu_b exp(Q (Tb - T) / (R Tb T))` is the diffusion creep law of the
+  `visco plastic` model. The problem is spherically symmetric, so the model
+  is a thin radial column (a 0.02 x 0.02 degree, 50 km deep `chunk`) with
+  free-slip side walls. The elastic stress fields are `static`, so they are
+  updated by the viscoelastic rheology but not advected: the shell
+  contracts radially by up to kilometers, and advecting the stresses through
+  the fixed mesh would shift them relative to the prescribed temperature.
+  The model runs to 100 Myr in a few minutes on one core.
+
+  `cooling_ice_shell_1d.py` computes an independent reference solution of the
+  same equations for a spherically symmetric shell (linear finite elements
+  for the radial displacement, the same Maxwell discretization as ASPECT).
+  To plot the ASPECT results in the format of Nimmo's Figure 1 together with
+  the reference:
+
+      python3 cooling_ice_shell_1d.py --advection
+      python3 plot_cooling_ice_shell.py --reference cooling_ice_shell_1d.txt output-cooling_ice_shell/point_values.txt
+
+  ASPECT agrees with the reference solution to within 3-5% of the largest
+  stress (the largest differences are at the surface). Both
+  reproduce the subsurface extension of Nimmo's Figure 1 (a maximum of
+  4-6 MPa that moves from 1 to 4 km depth over 100 Myr, and the change from
+  extension to compression at 1 km depth), but they give about twice as much
+  compression at the surface (-44 to -46 MPa instead of -20 MPa after
+  100 Myr), and
+  in this model the near-surface stresses depend on the reference viscosity,
+  which Nimmo reports they do not.

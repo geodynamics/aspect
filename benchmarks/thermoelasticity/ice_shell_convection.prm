@@ -1,0 +1,230 @@
+# Thermal convection in a thermoelastic ice shell.
+#
+# A 2d box, 80 km wide and 40 km deep, representing an ice shell on Europa
+# (g = 1.3 m/s^2). The surface temperature is 80 K and the basal temperature
+# 273 K; the side walls are insulating. The top is a free surface, and the
+# sides and bottom are free slip. The free surface sets the absolute level of
+# the pressure and lets the shell change its volume, which a closed box
+# would accommodate only by changing the pressure.
+#
+# The ice is a Maxwell viscoelastic material with an elastic (thermoelastic)
+# volume change, i.e. the mass conservation equation is
+#   div u = -kappa Dp/Dt + alpha DT/Dt.
+# The viscosity follows the Frank-Kamenetskii approximation of the visco
+# plastic model,
+#   eta = A exp(E/2 (1 - T/T_ref)),
+# with A = 1e14 Pa s and T_ref = 273 K, so that the basal viscosity is
+# 1e14 Pa s. E = 71.65 gives a viscosity contrast of 1e11 across the shell,
+# i.e. a surface viscosity of 1e25 Pa s and a surface Maxwell time of about
+# 90 Myr, so that the cold top of the stagnant lid behaves elastically even
+# on time scales of 10 Myr. This corresponds to linearizing an Arrhenius law
+# with an activation energy of about 81 kJ/mol about 273 K
+# (E/2 = Q/(R T_ref)). Plastic yielding is effectively disabled by a very
+# large cohesion.
+#
+# Ice properties: shear modulus 3.5 GPa, bulk modulus 9 GPa (compressibility
+# 1.11e-10 1/Pa), volumetric thermal expansivity 1.5e-4 1/K, density
+# 920 kg/m^3, specific heat 2000 J/kg/K and thermal conductivity 2.3 W/m/K.
+# The basal Rayleigh number is about 1.8e7, about twice the critical value
+# for stagnant lid convection with this viscosity contrast (20.9 ln(1e11)^4
+# = 8.6e6); with a 30 km thick shell it would be 7.5e6, below critical.
+
+set Dimension                              = 2
+set Start time                             = 0
+set End time                               = 1e7
+set Use years instead of seconds           = true
+set Nonlinear solver scheme                = iterated Advection and Stokes
+set Max nonlinear iterations               = 20
+# The relative Stokes residual levels off between 1e-5 and 3e-4, depending on
+# the model, because of round-off in the direct solver with the large
+# viscosity contrast, while the temperature and stress residuals keep
+# decreasing. A tighter tolerance makes many time steps run to the maximum
+# number of nonlinear iterations without improving the solution.
+set Nonlinear solver tolerance             = 1e-4
+set Pressure normalization                 = no
+set Use operator splitting                 = true
+set Output directory                       = output-ice_shell_convection
+
+# Before convection starts, the CFL time step reaches about 50 kyr. With time
+# steps that long the nonlinear iteration stalls (the elastic lid has an
+# effective viscosity of G dt), so the time step is capped. Once convection
+# starts, the CFL condition gives smaller time steps than the cap.
+set Maximum time step                      = 1e4
+
+subsection Checkpointing
+  set Steps between checkpoint = 500
+end
+
+subsection Solver parameters
+  subsection Operator splitting parameters
+    set Reaction solver type                   = fixed step
+    set Reaction time step                     = 1e9 # larger than any Stokes time step
+    set Reaction time steps per advection step = 1
+  end
+
+  subsection Stokes solver parameters
+    # The Stokes system is small in 2d, and the block AMG solver converges
+    # poorly with the free surface and the large viscosity contrast.
+    set Stokes solver type = direct solver
+  end
+end
+
+subsection Formulation
+  set Formulation          = custom
+  set Mass conservation    = thermoelastic compression
+  set Temperature equation = real density
+  set Enable elasticity    = true
+end
+
+subsection Geometry model
+  set Model name = box
+
+  subsection Box
+    set X extent      = 80e3
+    set Y extent      = 40e3
+    set X repetitions = 2
+  end
+end
+
+subsection Mesh refinement
+  set Initial global refinement          = 5
+  set Initial adaptive refinement        = 0
+  set Time steps between mesh refinement = 0
+end
+
+subsection Discretization
+  set Stokes velocity polynomial degree            = 2
+  set Temperature polynomial degree                = 2
+  set Composition polynomial degree                = 2
+  set Use discontinuous composition discretization = true
+end
+
+subsection Boundary velocity model
+  set Tangential velocity boundary indicators = left, right, bottom
+end
+
+subsection Mesh deformation
+  set Mesh deformation boundary indicators = top: free surface
+
+  subsection Free surface
+    set Surface velocity projection = normal
+    # The surface relaxes to its isostatic topography within about 1 kyr,
+    # much faster than the advective time step (10-30 kyr). With the default
+    # stabilization (theta = 0.5) the topography overshoots and the velocity
+    # and time step oscillate from step to step; full stabilization damps this.
+    set Free surface stabilization theta = 1
+  end
+end
+
+subsection Boundary temperature model
+  set Fixed temperature boundary indicators = bottom, top
+  set List of model names = box
+
+  subsection Box
+    set Bottom temperature = 273
+    set Top temperature    = 80
+  end
+end
+
+subsection Initial temperature model
+  set List of model names = function
+
+  subsection Function
+    set Variable names      = x, y
+    set Function constants  = H=40e3, L=80e3, Ts=80, Tb=273
+    # conductive profile with a small perturbation
+    set Function expression = Ts + (Tb - Ts) * (H - y) / H + 5 * sin(pi * y / H) * cos(pi * x / L)
+  end
+end
+
+# The density of the simple compressible model is referenced to the adiabatic
+# temperature profile, which starts at this temperature and increases by less
+# than 1 K over the depth of the shell.
+set Adiabatic surface temperature = 273
+
+subsection Compositional fields
+  set Number of fields = 3
+  set Names of fields  = ve_stress_xx, ve_stress_yy, ve_stress_xy
+  set Types of fields  = stress, stress, stress
+end
+
+subsection Initial composition model
+  set List of model names = function
+
+  subsection Function
+    set Variable names      = x, y
+    set Function expression = 0; 0; 0
+  end
+end
+
+subsection Boundary composition model
+  set Fixed composition boundary indicators =
+end
+
+subsection Gravity model
+  set Model name = vertical
+
+  subsection Vertical
+    set Magnitude = 1.3
+  end
+end
+
+subsection Material model
+  # The viscoelastic rheology comes from the visco plastic model, and the
+  # density, compressibility and thermal expansion from the simple
+  # compressible model.
+  set Model name = compositing
+
+  subsection Compositing
+    set Viscosity                      = visco plastic
+    set Reaction terms                 = visco plastic
+    set Density                        = simple compressible
+    set Compressibility                = simple compressible
+    set Thermal expansion coefficient  = simple compressible
+    set Specific heat                  = simple compressible
+    set Thermal conductivity           = simple compressible
+    set Entropy derivative pressure    = simple compressible
+    set Entropy derivative temperature = simple compressible
+  end
+
+  subsection Visco Plastic
+    set Viscous flow law                              = frank kamenetskii
+    set Prefactors for Frank Kamenetskii              = 1e14
+    set Viscosity ratios for Frank Kamenetskii        = 71.6545
+    set Reference temperatures for Frank Kamenetskii  = 273
+    set Pressure prefactors for Frank Kamenetskii     = 0
+    set Reference pressures for Frank Kamenetskii     = 0
+    set Minimum viscosity                             = 1e12
+    # above the surface viscosity of 1e25 Pa s, so that it is not cut off
+    set Maximum viscosity                             = 1e26
+    # no plastic yielding for now
+    set Cohesions                                     = 1e30
+    set Angles of internal friction                   = 0
+    set Elastic shear moduli                          = 3.5e9
+    set Use fixed elastic time step                   = false
+    set Fixed elastic time step                       = 1e3
+    set Densities                                     = 920
+  end
+
+  subsection Simple compressible model
+    set Reference density             = 920
+    set Reference specific heat       = 2000
+    set Reference compressibility     = 1.11e-10
+    set Thermal expansion coefficient = 1.5e-4
+    set Thermal conductivity          = 2.3
+  end
+end
+
+subsection Postprocess
+  set List of postprocessors = velocity statistics, temperature statistics, pressure statistics, heat flux statistics, visualization
+
+  subsection Visualization
+    set Time between graphical output = 1e5
+    set List of output variables      = material properties, strain rate
+    set Output format                 = vtu
+
+    subsection Material properties
+      set List of material properties = viscosity, density
+    end
+  end
+end

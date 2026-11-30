@@ -1,0 +1,22 @@
+# The ice shell convection model of ice_shell_convection.prm without the
+# thermoelastic volume change, for comparison. The mass conservation equation
+# is div u = 0, so the elastic (pressure) and thermal volume changes are
+# ignored. For consistency with div u = 0, the compressibility is zero, so the
+# density no longer depends on pressure. Everything else is identical,
+# including the viscoelastic shear rheology, the free surface and the
+# temperature dependent density in the buoyancy term. Run this from the
+# directory that contains ice_shell_convection.prm.
+
+include ice_shell_convection.prm
+
+set Output directory = output-ice_shell_convection_no_thermoelasticity
+
+subsection Formulation
+  set Mass conservation = incompressible
+end
+
+subsection Material model
+  subsection Simple compressible model
+    set Reference compressibility = 0
+  end
+end

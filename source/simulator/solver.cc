@@ -50,7 +50,17 @@ namespace aspect
     if (system_rhs.block(block_idx).l2_norm() <= std::numeric_limits<double>::min())
       {
         pcout << "   Skipping " + field_name + " solve because RHS is zero." << std::endl;
-        solution.block(block_idx) = 0;
+
+        // The solution is zero, except for degrees of freedom with
+        // inhomogeneous constraints, for example from a prescribed
+        // solution that constrains all degrees of freedom of this field.
+        // Their right-hand side entries are zero, so we have to set their
+        // values here.
+        LinearAlgebra::BlockVector distributed_solution (
+          introspection.index_sets.system_partitioning,
+          mpi_communicator);
+        current_constraints.distribute (distributed_solution);
+        solution.block(block_idx) = distributed_solution.block(block_idx);
 
         // signal successful solver and signal residual of zero
         solver_control.check(0, 0.0);

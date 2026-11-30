@@ -1,0 +1,233 @@
+# Stresses in a cooling viscoelastic ice shell: the thermal contraction
+# effect of Nimmo (2004), Stresses generated in cooling viscoelastic ice
+# shells: Application to Europa, J. Geophys. Res. 109, E12001, Figure 1.
+#
+# An ice shell of radius Rs = 1500 km floats on an ocean and thickens by
+# conductive cooling. The temperature is prescribed everywhere by the
+# Stefan solution with lambda_1 = 0.65,
+#   T(y,t) = Ts + (Tb - Ts) erf(y / (2 sqrt(kappa t))) / erf(lambda_1)
+# above the freezing front y_b = 2 lambda_1 sqrt(kappa t), and T = Tb below
+# it, where y is depth, Ts = 100 K and Tb = 270 K. The error function is
+# evaluated with the approximation 7.1.26 of Abramowitz and Stegun (absolute
+# error < 1.5e-7), because the function parser has no erf. The model starts
+# at t0 = 0.108 Myr, when the shell is 2.4 km thick, and is stress free at
+# that time. Times are Stefan times, as in Nimmo's figure.
+#
+# The ice is a Maxwell material with E = 5 GPa and nu = 0.3, i.e. shear
+# modulus G = 1.923 GPa and compressibility 3 (1 - 2 nu) / E = 2.4e-10 1/Pa,
+# and a linear thermal expansivity of 1e-4 1/K (volumetric 3e-4 1/K). The
+# viscosity is mu(T) = mu_b exp(Q (Tb - T) / (R Tb T)) with mu_b = 1e15 Pa s
+# and Q = 40 kJ/mol. This is the diffusion creep law of the visco plastic
+# model with grain size exponent and activation volume 0 and prefactor
+# A = 0.5 exp(Q / (R Tb)) / mu_b. Nimmo relaxes all stresses below the 180 K
+# isotherm instantaneously; here the viscosity at 180 K (7e18 Pa s, Maxwell
+# time ~100 years) does the same. The ocean below the shell is represented
+# by ice at Tb with viscosity mu_b, which cannot sustain deviatoric stress
+# on the time scales considered here. Nimmo neglects gravity and the
+# volume change on freezing (his Figure 2), and so does this model.
+#
+# The problem is spherically symmetric, so we model a thin radial column of
+# the shell (a chunk 0.02 x 0.02 degrees wide and 50 km deep) with free-slip
+# side walls, which is exact for a radial displacement field. Both the
+# surface and the base are traction free.
+
+set Dimension                              = 3
+set Start time                             = 108004.30989470569
+set End time                               = 100e6
+set Use years instead of seconds           = true
+set Nonlinear solver scheme                = iterated Advection and Stokes
+set Max nonlinear iterations               = 10
+set Nonlinear solver tolerance             = 1e-8
+set Pressure normalization                 = no
+set Use operator splitting                 = true
+set Output directory                       = output-cooling_ice_shell
+
+subsection Time stepping
+  set List of model names = function
+
+  subsection Function
+    # time steps grow in proportion to time, up to 0.5 Myr
+    set Function expression = min(0.04 * time, 5e5)
+  end
+end
+
+subsection Solver parameters
+  subsection Operator splitting parameters
+    set Reaction solver type                   = fixed step
+    set Reaction time step                     = 1e9 # larger than the maximum Stokes time step
+    set Reaction time steps per advection step = 1
+  end
+
+  subsection Stokes solver parameters
+    set Stokes solver type = direct solver
+  end
+end
+
+subsection Formulation
+  set Formulation          = custom
+  set Mass conservation    = thermoelastic compression
+  set Temperature equation = real density
+  set Enable elasticity    = true
+end
+
+subsection Geometry model
+  set Model name = chunk
+
+  subsection Chunk
+    set Chunk inner radius      = 1.45e6
+    set Chunk outer radius      = 1.5e6
+    set Chunk minimum longitude = -0.01
+    set Chunk maximum longitude = 0.01
+    set Chunk minimum latitude  = -0.01
+    set Chunk maximum latitude  = 0.01
+    set Radius repetitions      = 500
+    set Longitude repetitions   = 1
+    set Latitude repetitions    = 1
+  end
+end
+
+subsection Mesh refinement
+  set Initial global refinement = 0
+  set Initial adaptive refinement = 0
+  set Time steps between mesh refinement = 0
+end
+
+subsection Discretization
+  set Stokes velocity polynomial degree = 2
+  set Temperature polynomial degree     = 2
+  set Composition polynomial degree     = 2
+  set Use discontinuous composition discretization = true
+end
+
+subsection Boundary velocity model
+  set Tangential velocity boundary indicators = west, east, south, north
+end
+
+# The temperature is prescribed everywhere by the Stefan solution.
+subsection Prescribed solution
+  set List of model names = temperature function
+
+  subsection Temperature function
+    set Coordinate system = spherical
+
+    subsection Function
+      set Variable names      = r, phi, theta, t
+      set Function constants  = Rs=1.5e6, kappa=1e-6, yr=31556926.08, lambda=0.65, Ts=100, Tb=270, erfl=0.6420293711557887, p=0.3275911, a1=0.254829592, a2=-0.284496736, a3=1.421413741, a4=-1.453152027, a5=1.061405429
+      set Function expression = if(((Rs-r)/(2*sqrt(kappa*t*yr))) >= lambda, Tb, Ts + (Tb-Ts)*(1-(1/(1+p*((Rs-r)/(2*sqrt(kappa*t*yr)))))*(a1+(1/(1+p*((Rs-r)/(2*sqrt(kappa*t*yr)))))*(a2+(1/(1+p*((Rs-r)/(2*sqrt(kappa*t*yr)))))*(a3+(1/(1+p*((Rs-r)/(2*sqrt(kappa*t*yr)))))*(a4+(1/(1+p*((Rs-r)/(2*sqrt(kappa*t*yr)))))*a5))))*exp(-((Rs-r)/(2*sqrt(kappa*t*yr)))*((Rs-r)/(2*sqrt(kappa*t*yr)))))/erfl)
+    end
+
+    subsection Indicator function
+      set Variable names      = r, phi, theta, t
+      set Function expression = 1
+    end
+  end
+end
+
+subsection Initial temperature model
+  set List of model names = function
+
+  subsection Function
+    set Coordinate system   = spherical
+    set Variable names      = r, phi, theta
+    set Function constants  = Rs=1.5e6, kappa=1e-6, yr=31556926.08, lambda=0.65, Ts=100, Tb=270, erfl=0.6420293711557887, p=0.3275911, a1=0.254829592, a2=-0.284496736, a3=1.421413741, a4=-1.453152027, a5=1.061405429, t=108004.30989470569
+    set Function expression = if(((Rs-r)/(2*sqrt(kappa*t*yr))) >= lambda, Tb, Ts + (Tb-Ts)*(1-(1/(1+p*((Rs-r)/(2*sqrt(kappa*t*yr)))))*(a1+(1/(1+p*((Rs-r)/(2*sqrt(kappa*t*yr)))))*(a2+(1/(1+p*((Rs-r)/(2*sqrt(kappa*t*yr)))))*(a3+(1/(1+p*((Rs-r)/(2*sqrt(kappa*t*yr)))))*(a4+(1/(1+p*((Rs-r)/(2*sqrt(kappa*t*yr)))))*a5))))*exp(-((Rs-r)/(2*sqrt(kappa*t*yr)))*((Rs-r)/(2*sqrt(kappa*t*yr)))))/erfl)
+  end
+end
+
+subsection Compositional fields
+  set Number of fields = 6
+  set Names of fields  = ve_stress_xx, ve_stress_yy, ve_stress_zz, ve_stress_xy, ve_stress_xz, ve_stress_yz
+  set Types of fields  = stress, stress, stress, stress, stress, stress
+  # The stresses are updated by the reaction terms of the viscoelastic
+  # rheology but not advected, i.e., we use a small-strain (Lagrangian)
+  # description as Nimmo does. As the shell cools, it contracts radially by
+  # hundreds of meters to kilometers, so advecting the stresses through the
+  # fixed mesh while the prescribed temperature stays attached to the
+  # surface would shift the stress profile relative to the temperature.
+  set Compositional field methods = static, static, static, static, static, static
+end
+
+subsection Initial composition model
+  set List of model names = function
+
+  subsection Function
+    set Function expression = 0; 0; 0; 0; 0; 0
+  end
+end
+
+subsection Boundary composition model
+  set Fixed composition boundary indicators =
+end
+
+subsection Gravity model
+  set Model name = radial constant
+
+  subsection Radial constant
+    set Magnitude = 0
+  end
+end
+
+subsection Material model
+  # The viscoelastic rheology comes from the visco plastic model, and the
+  # compressibility and thermal expansion from the simple compressible model.
+  set Model name = compositing
+
+  subsection Compositing
+    set Viscosity                      = visco plastic
+    set Reaction terms                 = visco plastic
+    set Density                        = simple compressible
+    set Compressibility                = simple compressible
+    set Thermal expansion coefficient  = simple compressible
+    set Specific heat                  = simple compressible
+    set Thermal conductivity           = simple compressible
+    set Entropy derivative pressure    = simple compressible
+    set Entropy derivative temperature = simple compressible
+  end
+
+  subsection Visco Plastic
+    set Viscous flow law                          = diffusion
+    set Prefactors for diffusion creep            = 2.7370616429610506e-08
+    set Activation energies for diffusion creep   = 40e3
+    set Activation volumes for diffusion creep    = 0
+    set Grain size exponents for diffusion creep  = 0
+    set Minimum viscosity                         = 1e10
+    set Maximum viscosity                         = 1e32
+    set Cohesions                                 = 1e30
+    set Angles of internal friction               = 0
+    set Elastic shear moduli                      = 1.923076923076923e9
+    set Use fixed elastic time step               = false
+    set Fixed elastic time step                   = 1e3
+    set Densities                                 = 1000
+  end
+
+  subsection Simple compressible model
+    set Reference density             = 1000
+    set Reference specific heat       = 2100
+    set Reference compressibility     = 2.4e-10
+    set Thermal expansion coefficient = 3e-4
+    set Thermal conductivity          = 2.1
+  end
+end
+
+subsection Postprocess
+  set List of postprocessors = temperature statistics, pressure statistics, point values, visualization
+
+  subsection Visualization
+    set Time between graphical output = 5e6
+    set List of output variables      = material properties, strain rate
+    set Output format                 = vtu
+
+    subsection Material properties
+      set List of material properties = viscosity, density
+    end
+  end
+
+  subsection Point values
+    # output at every time step
+    set Time between point values output = 0
+    # Points along the x axis (the center of the column) from the surface
+    # (moved 0.1 m inside) to 20 km depth every 250 m, and deeper points
+    # down to the base of the model.
+    set Evaluation points = 1499999.9,0,0; 1499750.0,0,0; 1499500.0,0,0; 1499250.0,0,0; 1499000.0,0,0; 1498750.0,0,0; 1498500.0,0,0; 1498250.0,0,0; 1498000.0,0,0; 1497750.0,0,0; 1497500.0,0,0; 1497250.0,0,0; 1497000.0,0,0; 1496750.0,0,0; 1496500.0,0,0; 1496250.0,0,0; 1496000.0,0,0; 1495750.0,0,0; 1495500.0,0,0; 1495250.0,0,0; 1495000.0,0,0; 1494750.0,0,0; 1494500.0,0,0; 1494250.0,0,0; 1494000.0,0,0; 1493750.0,0,0; 1493500.0,0,0; 1493250.0,0,0; 1493000.0,0,0; 1492750.0,0,0; 1492500.0,0,0; 1492250.0,0,0; 1492000.0,0,0; 1491750.0,0,0; 1491500.0,0,0; 1491250.0,0,0; 1491000.0,0,0; 1490750.0,0,0; 1490500.0,0,0; 1490250.0,0,0; 1490000.0,0,0; 1489750.0,0,0; 1489500.0,0,0; 1489250.0,0,0; 1489000.0,0,0; 1488750.0,0,0; 1488500.0,0,0; 1488250.0,0,0; 1488000.0,0,0; 1487750.0,0,0; 1487500.0,0,0; 1487250.0,0,0; 1487000.0,0,0; 1486750.0,0,0; 1486500.0,0,0; 1486250.0,0,0; 1486000.0,0,0; 1485750.0,0,0; 1485500.0,0,0; 1485250.0,0,0; 1485000.0,0,0; 1484750.0,0,0; 1484500.0,0,0; 1484250.0,0,0; 1484000.0,0,0; 1483750.0,0,0; 1483500.0,0,0; 1483250.0,0,0; 1483000.0,0,0; 1482750.0,0,0; 1482500.0,0,0; 1482250.0,0,0; 1482000.0,0,0; 1481750.0,0,0; 1481500.0,0,0; 1481250.0,0,0; 1481000.0,0,0; 1480750.0,0,0; 1480500.0,0,0; 1480250.0,0,0; 1480000.0,0,0; 1477500.0,0,0; 1475000.0,0,0; 1470000.0,0,0; 1465000.0,0,0; 1460000.0,0,0; 1455000.0,0,0; 1450000.1,0,0
+  end
+end

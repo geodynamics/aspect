@@ -1,0 +1,43 @@
+# Plastic yielding with strain weakening for the ice shell convection models.
+# Include this file after one of the ice_shell_convection*.prm files.
+#
+# The yield stress follows the Drucker-Prager criterion of the visco plastic
+# model, sigma_y = C cos(phi) + P sin(phi) in 2d, with a cohesion C of 1 MPa
+# and an angle of internal friction phi of 30 degrees (a friction coefficient
+# of about 0.6, as measured for ice). Both weaken linearly with the
+# accumulated plastic strain, to half of their initial values at a plastic
+# strain of 1 (C = 0.5 MPa, phi = 15 degrees). The plastic strain is tracked
+# in the compositional field plastic_strain.
+
+subsection Compositional fields
+  set Number of fields = 4
+  set Names of fields  = ve_stress_xx, ve_stress_yy, ve_stress_xy, plastic_strain
+  set Types of fields  = stress, stress, stress, strain
+end
+
+subsection Initial composition model
+  set List of model names = function
+
+  subsection Function
+    set Variable names      = x, y
+    set Function expression = 0; 0; 0; 0
+  end
+end
+
+subsection Material model
+  subsection Visco Plastic
+    set Cohesions                                    = 1e6
+    set Angles of internal friction                  = 30
+    set Strain weakening mechanism                   = plastic weakening with plastic strain only
+    set Start plasticity strain weakening intervals  = 0
+    set End plasticity strain weakening intervals    = 1
+    set Cohesion strain weakening factors            = 0.5
+    set Friction strain weakening factors            = 0.5
+  end
+end
+
+subsection Postprocess
+  subsection Visualization
+    set List of output variables = material properties, strain rate, named additional outputs
+  end
+end

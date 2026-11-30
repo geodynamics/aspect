@@ -18,6 +18,7 @@
 #include <aspect/prescribed_dilation/interface.h>
 #include <aspect/gravity_model/interface.h>
 #include <aspect/boundary_traction/interface.h>
+#include <aspect/mesh_deformation/interface.h>
 
 
 #include <deal.II/base/signaling_nan.h>
@@ -854,11 +855,12 @@ namespace aspect
       internal::Assembly::CopyData::StokesSystem<dim> &data = dynamic_cast<internal::Assembly::CopyData::StokesSystem<dim>&> (data_base);
 
       // assemble the terms of:
-      // $ -\nabla \cdot \mathbf{u} - \frac{\kappa}{\Delta t} p
+      // $ -\nabla \cdot \mathbf{u}
+      //   - \kappa \rho \mathbf{g} \cdot \mathbf{u}
+      //   + \alpha \nabla T \cdot \mathbf{u}
+      //   - \frac{\kappa}{\Delta t} p
       //   = - \frac{\kappa}{\Delta t} p^{n}
-      //     + \kappa \rho \mathbf{g} \cdot \mathbf{u}
-      //     - \alpha \frac{T - T^{n}}{\Delta t}
-      //     - \alpha \nabla T \cdot \mathbf{u} $
+      //     - \alpha \frac{T - T^{n}}{\Delta t} $
       //
       // which is the time-discrete form of
       // $ \nabla \cdot \mathbf{u} = -\kappa \frac{Dp}{Dt} + \alpha \frac{DT}{Dt} $.
@@ -866,6 +868,12 @@ namespace aspect
       // Compared to the manual, these terms seem to have the wrong sign, but
       // this is because we negate the entire equation to make sure we get
       // -div(u) as the adjoint operator of grad(p).
+      //
+      // The advective terms are treated implicitly. Lagging them in the
+      // nonlinear iteration (i.e., putting them on the right-hand side with
+      // the velocity of the previous iteration) can make the iteration
+      // diverge, for example for the soft uniform radial expansion mode of a
+      // thin spherical shell.
 
       Assert(this->get_parameters().formulation_mass_conservation ==
              Parameters<dim>::Formulation::MassConservation::thermoelastic_compression,
@@ -889,12 +897,24 @@ namespace aspect
       scratch.finite_element_values[introspection.extractors.temperature].get_function_values (this->get_old_solution(),
           old_temperatures);
 
+      // With a deforming mesh, the old pressure and temperature are stored at
+      // the (moving) mesh nodes, so the time difference p - p^n is the time
+      // derivative following the mesh, and the advective terms have to use
+      // the velocity relative to the mesh, u - u_mesh.
+      std::vector<Tensor<1,dim>> mesh_velocities(n_q_points);
+      if (this->get_parameters().mesh_deformation_enabled)
+        scratch.finite_element_values[introspection.extractors.velocities].get_function_values (
+          this->get_mesh_deformation_handler().get_mesh_velocity(),
+          mesh_velocities);
+
       for (unsigned int q=0; q<n_q_points; ++q)
         {
           for (unsigned int i_stokes = 0; i_stokes < stokes_dofs_per_cell; ++i_stokes)
             {
               const unsigned int i = introspection.stokes_dof_info[i_stokes].local_dof_index;
               scratch.phi_p[i_stokes] = scratch.finite_element_values[introspection.extractors.pressure].value (i, q);
+              if (scratch.rebuild_stokes_matrix)
+                scratch.phi_u[i_stokes] = scratch.finite_element_values[introspection.extractors.velocities].value (i, q);
             }
 
           const Tensor<1,dim>
@@ -906,15 +926,20 @@ namespace aspect
           const double temperature = scratch.material_model_inputs.temperature[q];
           const double JxW = scratch.finite_element_values.JxW(q);
 
+          // The advective pressure derivative (approximated as hydrostatic)
+          // and the advective temperature derivative are linear in the
+          // velocity relative to the mesh, with the coefficient vector
+          const Tensor<1,dim> advection_coefficient =
+            - compressibility * density * gravity
+            + thermal_alpha * scratch.temperature_gradients[q];
+
           const double rhs_value =
             // implicit local pressure derivative, old time step part:
             - compressibility * one_over_time_step * old_pressures[q]
-            // advective pressure derivative, approximated as hydrostatic:
-            + compressibility * density * (scratch.velocity_values[q] * gravity)
             // local temperature derivative:
             - thermal_alpha * (temperature - old_temperatures[q]) * one_over_time_step
-            // advective temperature derivative:
-            - thermal_alpha * (scratch.velocity_values[q] * scratch.temperature_gradients[q]);
+            // mesh velocity part of the advective terms (zero without mesh deformation):
+            + advection_coefficient * mesh_velocities[q];
 
           for (unsigned int i=0; i<stokes_dofs_per_cell; ++i)
             {
@@ -922,10 +947,12 @@ namespace aspect
 
               if (scratch.rebuild_stokes_matrix)
                 for (unsigned int j=0; j<stokes_dofs_per_cell; ++j)
-                  data.local_matrix(i,j) += - pressure_scaling * pressure_scaling
-                                            * compressibility * one_over_time_step
-                                            * scratch.phi_p[i] * scratch.phi_p[j]
-                                            * JxW;
+                  data.local_matrix(i,j) += ( - pressure_scaling * pressure_scaling
+                                              * compressibility * one_over_time_step
+                                              * scratch.phi_p[i] * scratch.phi_p[j]
+                                              + pressure_scaling
+                                              * scratch.phi_p[i] * (advection_coefficient * scratch.phi_u[j])
+                                            ) * JxW;
             }
         }
     }
