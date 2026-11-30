@@ -1,0 +1,134 @@
+# Benchmark for the `stefan' mesh deformation plugin: a conductive ice
+# shell that thickens by freezing at its base (the classical one-phase
+# Stefan problem).
+#
+# The surface is held at Ts = 100 K and the base, the ice-ocean
+# interface, at the melting temperature Tm = 273 K. The ocean is at the
+# melting temperature, so it supplies no heat to the base (q_ext = 0).
+# With constant properties the shell thickness grows as
+#
+#   h(t) = 2 lambda sqrt(kappa t),
+#
+# where lambda solves  lambda exp(lambda^2) erf(lambda) = St/sqrt(pi)
+# with the Stefan number St = cp (Tm - Ts)/L, and the temperature is
+#
+#   T(z,t) = Ts + (Tm - Ts) erf(z/(2 sqrt(kappa t)))/erf(lambda),
+#
+# with z the depth below the surface. For k = 2.25 W/m/K, rho = 917 kg/m^3,
+# cp = 2000 J/kg/K and L = 3.34e5 J/kg, kappa = 1.2268e-6 m^2/s,
+# St = 1.0359 and lambda = 0.62872.
+#
+# The model starts at t0 = 0.4 Myr from the analytical solution, when
+# h = 4948.3 m, and runs to 6.4 Myr, when h = 19793 m (four times the
+# initial thickness). There is no flow: only the temperature equation is
+# solved, and the mesh moves with the base. The domain volume divided by
+# the box width is the shell thickness; plot_stefan.py compares it with
+# h(t).
+
+set Dimension                              = 2
+set Start time                             = 4e5
+set End time                               = 6.4e6
+set Use years instead of seconds           = true
+set Maximum time step                      = 1e4
+set Output directory                       = output-stefan_ice_shell
+set Nonlinear solver scheme                = single Advection, no Stokes
+set Pressure normalization                 = no
+
+# The matrix-free (GMG) mesh displacement solver degrades as the domain
+# grows; the matrix-based one is used together with the AMG Stokes solver.
+subsection Solver parameters
+  subsection Stokes solver parameters
+    set Stokes solver type = block AMG
+  end
+end
+
+subsection Prescribed Stokes solution
+  set Model name = function
+
+  subsection Velocity function
+    set Function expression = 0; 0
+  end
+end
+
+subsection Geometry model
+  set Model name = box
+
+  subsection Box
+    set X extent       = 2474.15128368121
+    set Y extent       = 4948.3025673624215
+    set Y repetitions  = 2
+  end
+end
+
+subsection Mesh refinement
+  set Initial global refinement          = 3
+  set Initial adaptive refinement        = 0
+  set Time steps between mesh refinement = 0
+end
+
+subsection Mesh deformation
+  set Mesh deformation boundary indicators = bottom: stefan
+  set Additional tangential mesh velocity boundary indicators = left, right
+
+  subsection Stefan
+    set Latent heat of fusion = 3.34e5
+
+    subsection External heat flux
+      set Function expression = 0
+    end
+  end
+end
+
+subsection Boundary temperature model
+  set Fixed temperature boundary indicators = bottom, top
+  set List of model names = box
+
+  subsection Box
+    set Bottom temperature = 273
+    set Top temperature    = 100
+  end
+end
+
+subsection Initial temperature model
+  set List of model names = function
+
+  subsection Function
+    # The function parser has no erf(), so erf(s) is evaluated with
+    # Abramowitz & Stegun (1964) eq. 7.1.26 (absolute error < 1.5e-7, i.e.
+    # < 3e-5 K here). erf_lambda = erf(lambda).
+    set Variable names      = x, y
+    set Function constants  = Ts=100, Tm=273, erf_lambda=0.6260743421900832, \
+                              kappa=1.2268266085059978e-06, \
+                              t0=1.262278080e13, H=4948.3025673624215, \
+                              p=0.3275911, a1=0.254829592, a2=-0.284496736, \
+                              a3=1.421413741, a4=-1.453152027, a5=1.061405429
+    set Function expression = Ts + (Tm-Ts)/erf_lambda * \
+                              (1 - (1/(1+p*((H-y)/(2*sqrt(kappa*t0)))))*(a1 + (1/(1+p*((H-y)/(2*sqrt(kappa*t0)))))*(a2 + (1/(1+p*((H-y)/(2*sqrt(kappa*t0)))))*(a3 + (1/(1+p*((H-y)/(2*sqrt(kappa*t0)))))*(a4 + (1/(1+p*((H-y)/(2*sqrt(kappa*t0)))))*a5)))) \
+                                   * exp(-((H-y)/(2*sqrt(kappa*t0)))*((H-y)/(2*sqrt(kappa*t0)))))
+  end
+end
+
+subsection Material model
+  set Model name = simple
+
+  subsection Simple model
+    set Reference density             = 917
+    set Reference specific heat       = 2000
+    set Thermal conductivity          = 2.25
+    set Thermal expansion coefficient = 0
+    set Reference temperature         = 273
+    set Viscosity                     = 1e20
+  end
+end
+
+subsection Gravity model
+  set Model name = vertical
+
+  subsection Vertical
+    set Magnitude = 0
+  end
+end
+
+subsection Postprocess
+  set List of postprocessors = domain volume statistics, temperature statistics, heat flux statistics
+end

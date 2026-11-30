@@ -1,0 +1,135 @@
+# Onset of convection in an ice shell that thickens by freezing at its
+# base.
+#
+# The shell is isoviscous (eta = 1e17 Pa s), with no elasticity or
+# plasticity. The base is the ice-ocean interface: it is held at the
+# melting temperature Tm = 273 K and moves with the `stefan' mesh
+# deformation plugin; the ocean supplies no heat (q_ext = 0). The surface is
+# held at Ts = 100 K. All boundaries are free slip.
+#
+# The Rayleigh number of the shell,
+#   Ra = rho g alpha (Tm - Ts) h^3 / (kappa eta),
+# grows as h^3. With rho = 917 kg/m^3, g = 1.3 m/s^2, alpha = 1e-4 1/K,
+# kappa = 1.2268e-6 m^2/s, Ra = 1.68e-10 h^3 (h in m), which reaches the
+# critical value for a layer with two free-slip boundaries,
+# Ra_cr = 27 pi^4/4 = 657.5, at h = 15.8 km. The critical wavelength there is
+# 2 sqrt(2) h = 44.6 km, which is the width of the box.
+#
+# The model starts at t0 = 1.0455 Myr from the conductive Stefan solution
+# for a shell of h0 = 8 km (Ra = 86) (see stefan_ice_shell.prm), plus a
+# 1 K perturbation cos(2 pi x/W) sin(pi z/h0), with z the depth. While the
+# shell conducts, it thickens as h = 2 lambda sqrt(kappa t) and reaches
+# 15.8 km at 4.06 Myr. The model runs to 15 Myr, when a conductive shell
+# would be 30 km thick (Ra = 4500).
+
+set Dimension                              = 2
+set Start time                             = 1045508.267245045
+set End time                               = 15e6
+set Use years instead of seconds           = true
+set Maximum time step                      = 1e4
+set CFL number                             = 0.5
+set Output directory                       = output-stefan_convection_onset
+set Nonlinear solver scheme                = single Advection, single Stokes
+set Pressure normalization                 = surface
+set Surface pressure                       = 0
+
+subsection Solver parameters
+  subsection Stokes solver parameters
+    set Stokes solver type = direct solver
+  end
+end
+
+subsection Geometry model
+  set Model name = box
+
+  subsection Box
+    set X extent       = 44600
+    set Y extent       = 8000
+    set X repetitions  = 18
+    set Y repetitions  = 6
+  end
+end
+
+subsection Mesh refinement
+  set Initial global refinement          = 2
+  set Initial adaptive refinement        = 0
+  set Time steps between mesh refinement = 0
+end
+
+subsection Mesh deformation
+  set Mesh deformation boundary indicators = bottom: stefan
+
+  subsection Stefan
+    set Latent heat of fusion = 3.34e5
+
+    subsection External heat flux
+      set Function expression = 0
+    end
+  end
+end
+
+subsection Boundary velocity model
+  set Tangential velocity boundary indicators = left, right, bottom, top
+end
+
+subsection Boundary temperature model
+  set Fixed temperature boundary indicators = bottom, top
+  set List of model names = box
+
+  subsection Box
+    set Bottom temperature = 273
+    set Top temperature    = 100
+  end
+end
+
+subsection Initial temperature model
+  set List of model names = function
+
+  subsection Function
+    # Conductive Stefan solution at t0 for h0 = 8 km, with erf() from
+    # Abramowitz & Stegun (1964) eq. 7.1.26, plus the perturbation.
+    set Variable names      = x, y
+    set Function constants  = Ts=100, Tm=273, erf_lambda=0.6260743421900832, \
+                              kappa=1.2268266085059978e-06, \
+                              t0=32993054205055.06, H=8000, W=44600, dT=1, \
+                              p=0.3275911, a1=0.254829592, a2=-0.284496736, \
+                              a3=1.421413741, a4=-1.453152027, a5=1.061405429, \
+                              pi=3.141592653589793
+    set Function expression = Ts + (Tm-Ts)/erf_lambda * \
+                              (1 - (1/(1+p*((H-y)/(2*sqrt(kappa*t0)))))*(a1 + (1/(1+p*((H-y)/(2*sqrt(kappa*t0)))))*(a2 + (1/(1+p*((H-y)/(2*sqrt(kappa*t0)))))*(a3 + (1/(1+p*((H-y)/(2*sqrt(kappa*t0)))))*(a4 + (1/(1+p*((H-y)/(2*sqrt(kappa*t0)))))*a5)))) \
+                                   * exp(-((H-y)/(2*sqrt(kappa*t0)))*((H-y)/(2*sqrt(kappa*t0))))) \
+                              + dT*cos(2*pi*x/W)*sin(pi*(H-y)/H)
+  end
+end
+
+subsection Material model
+  set Model name = simple
+
+  subsection Simple model
+    set Reference density             = 917
+    set Reference specific heat       = 2000
+    set Thermal conductivity          = 2.25
+    set Thermal expansion coefficient = 1e-4
+    set Reference temperature         = 273
+    set Viscosity                     = 1e17
+  end
+end
+
+subsection Gravity model
+  set Model name = vertical
+
+  subsection Vertical
+    set Magnitude = 1.3
+  end
+end
+
+subsection Postprocess
+  set List of postprocessors = domain volume statistics, velocity statistics, \
+                               temperature statistics, heat flux statistics, visualization
+
+  subsection Visualization
+    set Time between graphical output = 2.5e5
+    set List of output variables      = heat flux map
+    set Output mesh velocity          = true
+  end
+end

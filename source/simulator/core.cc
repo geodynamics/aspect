@@ -1998,194 +1998,234 @@ namespace aspect
     // The time step size is calculated AFTER the whole solve_timestep() function.  If we call
     // mesh_deformation_execute() after the Stokes solve, it will be before we know what the appropriate
     // time step to take is, and we will timestep the boundary incorrectly.
-    if (parameters.mesh_deformation_enabled)
+    // Some mesh deformation plugins move the boundary based on the solution
+    // at the end of the time step (for example, a melting front). For these,
+    // repeat the mesh deformation and the solve until the boundary motion
+    // and the solution are consistent.
+    const bool iterate_mesh_deformation = parameters.mesh_deformation_enabled
+                                          && mesh_deformation->needs_implicit_coupling();
+    const unsigned int max_coupling_iterations = 100;
+
+    for (unsigned int coupling_iteration = 0; ; ++coupling_iteration)
       {
-        mesh_deformation->execute ();
+        bool time_step_will_be_repeated = false;
 
-        // calculate global volume after deforming mesh
-        global_volume = GridTools::volume (triangulation, *mapping);
-
-        // since the mesh has changed, boundary conditions may have changed as well
-        // so we need to recompute the current constraints
-        compute_current_constraints ();
-
-        // GMG boundary conditions are currently handled as part of setup_dofs()
-        if (is_stokes_matrix_free())
-          dynamic_cast<StokesMatrixFreeHandler<dim>*>(stokes_solver.get())->setup_dofs();
-
-        // if compute_current_constraints() changed which DoFs are constrained,
-        // we need to rebuild the system matrices
-        if (rebuild_sparsity_and_matrices)
+        if (parameters.mesh_deformation_enabled)
           {
-            computing_timer.enter_subsection("Setup matrices");
+            if (coupling_iteration == 0)
+              mesh_deformation->execute ();
+            else
+              mesh_deformation->repeat_execute ();
 
-            rebuild_sparsity_and_matrices = false;
-            setup_system_matrix (introspection.index_sets.system_partitioning);
-            setup_system_preconditioner (introspection.index_sets.system_partitioning);
-            rebuild_stokes_matrix = rebuild_stokes_preconditioner = true;
+            // calculate global volume after deforming mesh
+            global_volume = GridTools::volume (triangulation, *mapping);
 
-            computing_timer.leave_subsection("Setup matrices");
+            // since the mesh has changed, boundary conditions may have changed as well
+            // so we need to recompute the current constraints
+            compute_current_constraints ();
+
+            // GMG boundary conditions are currently handled as part of setup_dofs()
+            if (is_stokes_matrix_free())
+              dynamic_cast<StokesMatrixFreeHandler<dim>*>(stokes_solver.get())->setup_dofs();
+
+            // if compute_current_constraints() changed which DoFs are constrained,
+            // we need to rebuild the system matrices
+            if (rebuild_sparsity_and_matrices)
+              {
+                computing_timer.enter_subsection("Setup matrices");
+
+                rebuild_sparsity_and_matrices = false;
+                setup_system_matrix (introspection.index_sets.system_partitioning);
+                setup_system_preconditioner (introspection.index_sets.system_partitioning);
+                rebuild_stokes_matrix = rebuild_stokes_preconditioner = true;
+
+                computing_timer.leave_subsection("Setup matrices");
+              }
+
+            signals.post_mesh_deformation(*this);
           }
 
-        signals.post_mesh_deformation(*this);
-      }
-
-    // Compute the reactions of compositional fields and temperature in case of operator splitting.
-    if (parameters.use_operator_splitting)
-      {
-        std::vector<AdvectionField> advection_fields;
-        // First add the temperature field
-        advection_fields.push_back(AdvectionField::temperature());
-        // Then add all compositional fields that are not tracked by particles.
-        for (unsigned int c=0; c<introspection.n_compositional_fields; ++c)
+        // Compute the reactions of compositional fields and temperature in case of operator splitting.
+        // Coupling iterations repeat the solve, but not the reactions.
+        if (parameters.use_operator_splitting && coupling_iteration == 0)
           {
-            if (parameters.compositional_field_methods[c] != Parameters<dim>::AdvectionFieldMethod::particles)
-              advection_fields.push_back(AdvectionField::composition(c));
+            std::vector<AdvectionField> advection_fields;
+            // First add the temperature field
+            advection_fields.push_back(AdvectionField::temperature());
+            // Then add all compositional fields that are not tracked by particles.
+            for (unsigned int c=0; c<introspection.n_compositional_fields; ++c)
+              {
+                if (parameters.compositional_field_methods[c] != Parameters<dim>::AdvectionFieldMethod::particles)
+                  advection_fields.push_back(AdvectionField::composition(c));
+              }
+            compute_reactions (advection_fields);
           }
-        compute_reactions (advection_fields);
-      }
 
-    try
-      {
-        signals.pre_nonlinear_solver(*this);
-
-        switch (parameters.nonlinear_solver)
+        try
           {
-            case NonlinearSolver::no_Advection_no_Stokes:
-            {
-              solve_no_advection_no_stokes();
-              break;
-            }
+            signals.pre_nonlinear_solver(*this);
 
-            case NonlinearSolver::no_Advection_single_Stokes:
-            {
-              solve_no_advection_single_stokes();
-              break;
-            }
-
-            case NonlinearSolver::no_Advection_single_Stokes_first_timestep_only:
-            {
-              solve_no_advection_single_stokes_first_timestep_only();
-              break;
-            }
-
-            case NonlinearSolver::no_Advection_iterated_Stokes:
-            {
-              solve_no_advection_iterated_stokes();
-              break;
-            }
-
-            case NonlinearSolver::no_Advection_iterated_defect_correction_Stokes:
-            {
-              solve_no_advection_iterated_defect_correction_stokes();
-              break;
-            }
-
-            case NonlinearSolver::single_Advection_no_Stokes:
-            {
-              solve_single_advection_no_stokes();
-              break;
-            }
-
-            case NonlinearSolver::single_Advection_single_Stokes:
-            {
-              solve_single_advection_single_stokes();
-              break;
-            }
-
-            case NonlinearSolver::single_Advection_iterated_Stokes:
-            {
-              solve_single_advection_iterated_stokes();
-              break;
-            }
-
-            case NonlinearSolver::single_Advection_iterated_defect_correction_Stokes:
-            {
-              solve_single_advection_iterated_defect_correction_stokes();
-              break;
-            }
-
-            case NonlinearSolver::single_Advection_iterated_Newton_Stokes:
-            {
-              solve_single_advection_iterated_newton_stokes(/*use_newton_iterations =*/ true);
-              break;
-            }
-
-            case NonlinearSolver::iterated_Advection_no_Stokes:
-            {
-              solve_iterated_advection_no_stokes();
-              break;
-            }
-
-            case NonlinearSolver::iterated_Advection_and_Stokes:
-            {
-              solve_iterated_advection_and_stokes();
-              break;
-            }
-
-            case NonlinearSolver::iterated_Advection_and_defect_correction_Stokes:
-            {
-              solve_iterated_advection_and_defect_correction_stokes();
-              break;
-            }
-
-            case NonlinearSolver::iterated_Advection_and_Newton_Stokes:
-            {
-              solve_iterated_advection_and_newton_stokes(/*use_newton_iterations =*/ true);
-              break;
-            }
-
-            default:
-              Assert (false, ExcNotImplemented());
-          }
-        pcout << std::endl;
-      }
-    catch (ExcNonlinearSolverNoConvergence &)
-      {
-        pcout << "\n"
-              "   WARNING: The nonlinear solver in the current timestep failed to converge.\n"
-              "   Acting according to the parameter 'Nonlinear solver failure strategy':"
-              << std::endl;
-        ++nonlinear_solver_failures;
-
-        switch (parameters.nonlinear_solver_failure_strategy)
-          {
-            case Parameters<dim>::NonlinearSolverFailureStrategy::continue_with_next_timestep:
-            {
-              pcout << "   Continuing to the next timestep even though solution is not fully converged."
-                    << std::endl
-                    << std::endl;
-              // swallow the exception and continue
-              break;
-            }
-            case Parameters<dim>::NonlinearSolverFailureStrategy::cut_timestep_size:
-            {
-              if (timestep_number == 0)
+            switch (parameters.nonlinear_solver)
+              {
+                case NonlinearSolver::no_Advection_no_Stokes:
                 {
-                  pcout << "   Error: Can not cut the timestep in step 0. Aborting."
+                  solve_no_advection_no_stokes();
+                  break;
+                }
+
+                case NonlinearSolver::no_Advection_single_Stokes:
+                {
+                  solve_no_advection_single_stokes();
+                  break;
+                }
+
+                case NonlinearSolver::no_Advection_single_Stokes_first_timestep_only:
+                {
+                  solve_no_advection_single_stokes_first_timestep_only();
+                  break;
+                }
+
+                case NonlinearSolver::no_Advection_iterated_Stokes:
+                {
+                  solve_no_advection_iterated_stokes();
+                  break;
+                }
+
+                case NonlinearSolver::no_Advection_iterated_defect_correction_Stokes:
+                {
+                  solve_no_advection_iterated_defect_correction_stokes();
+                  break;
+                }
+
+                case NonlinearSolver::single_Advection_no_Stokes:
+                {
+                  solve_single_advection_no_stokes();
+                  break;
+                }
+
+                case NonlinearSolver::single_Advection_single_Stokes:
+                {
+                  solve_single_advection_single_stokes();
+                  break;
+                }
+
+                case NonlinearSolver::single_Advection_iterated_Stokes:
+                {
+                  solve_single_advection_iterated_stokes();
+                  break;
+                }
+
+                case NonlinearSolver::single_Advection_iterated_defect_correction_Stokes:
+                {
+                  solve_single_advection_iterated_defect_correction_stokes();
+                  break;
+                }
+
+                case NonlinearSolver::single_Advection_iterated_Newton_Stokes:
+                {
+                  solve_single_advection_iterated_newton_stokes(/*use_newton_iterations =*/ true);
+                  break;
+                }
+
+                case NonlinearSolver::iterated_Advection_no_Stokes:
+                {
+                  solve_iterated_advection_no_stokes();
+                  break;
+                }
+
+                case NonlinearSolver::iterated_Advection_and_Stokes:
+                {
+                  solve_iterated_advection_and_stokes();
+                  break;
+                }
+
+                case NonlinearSolver::iterated_Advection_and_defect_correction_Stokes:
+                {
+                  solve_iterated_advection_and_defect_correction_stokes();
+                  break;
+                }
+
+                case NonlinearSolver::iterated_Advection_and_Newton_Stokes:
+                {
+                  solve_iterated_advection_and_newton_stokes(/*use_newton_iterations =*/ true);
+                  break;
+                }
+
+                default:
+                  Assert (false, ExcNotImplemented());
+              }
+            pcout << std::endl;
+          }
+        catch (ExcNonlinearSolverNoConvergence &)
+          {
+            pcout << "\n"
+                  "   WARNING: The nonlinear solver in the current timestep failed to converge.\n"
+                  "   Acting according to the parameter 'Nonlinear solver failure strategy':"
+                  << std::endl;
+            ++nonlinear_solver_failures;
+
+            switch (parameters.nonlinear_solver_failure_strategy)
+              {
+                case Parameters<dim>::NonlinearSolverFailureStrategy::continue_with_next_timestep:
+                {
+                  pcout << "   Continuing to the next timestep even though solution is not fully converged."
+                        << std::endl
                         << std::endl;
+                  // swallow the exception and continue
+                  break;
+                }
+                case Parameters<dim>::NonlinearSolverFailureStrategy::cut_timestep_size:
+                {
+                  if (timestep_number == 0)
+                    {
+                      pcout << "   Error: Can not cut the timestep in step 0. Aborting."
+                            << std::endl;
+                      // Rethrow the current exception
+                      throw;
+                    }
+                  else
+                    pcout << "   Trying to cut the current time step.\n"
+                          << std::endl;
+
+                  time_stepping_manager.template get_matching_active_plugin<TimeStepping::RepeatOnNonlinearFail<dim>>()
+                  .nonlinear_solver_has_failed();
+                  time_step_will_be_repeated = true;
+                  break;
+                }
+
+                case Parameters<dim>::NonlinearSolverFailureStrategy::abort_program:
+                {
+                  pcout << "   Aborting simulation as requested." << std::endl;
                   // Rethrow the current exception
                   throw;
                 }
-              else
-                pcout << "   Trying to cut the current time step.\n"
-                      << std::endl;
 
-              time_stepping_manager.template get_matching_active_plugin<TimeStepping::RepeatOnNonlinearFail<dim>>()
-              .nonlinear_solver_has_failed();
-              break;
-            }
-
-            case Parameters<dim>::NonlinearSolverFailureStrategy::abort_program:
-            {
-              pcout << "   Aborting simulation as requested." << std::endl;
-              // Rethrow the current exception
-              throw;
-            }
-
-            default:
-              AssertThrow(false, ExcNotImplemented());
+                default:
+                  AssertThrow(false, ExcNotImplemented());
+              }
           }
+
+        if (parameters.mesh_deformation_enabled)
+          {
+            const bool mesh_deformation_converged = mesh_deformation->update_after_solve();
+
+            if (!iterate_mesh_deformation
+                || mesh_deformation_converged
+                || time_step_will_be_repeated)
+              break;
+
+            AssertThrow (coupling_iteration+1 < max_coupling_iterations,
+                         ExcMessage("The mesh deformation did not become consistent with the "
+                                    "solution of the time step within "
+                                    + std::to_string(max_coupling_iterations)
+                                    + " coupling iterations."));
+
+            pcout << "   Repeating the time step to make the mesh deformation "
+                  << "consistent with the solution (coupling iteration "
+                  << coupling_iteration+1 << ")." << std::endl;
+          }
+        else
+          break;
       }
   }
 

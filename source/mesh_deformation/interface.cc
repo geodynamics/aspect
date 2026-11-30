@@ -229,6 +229,24 @@ namespace aspect
 
 
     template <int dim>
+    bool
+    Interface<dim>::needs_implicit_coupling () const
+    {
+      return false;
+    }
+
+
+
+    template <int dim>
+    bool
+    Interface<dim>::update_after_solve ()
+    {
+      return true;
+    }
+
+
+
+    template <int dim>
     MeshDeformationHandler<dim>::MeshDeformationHandler (Simulator<dim> &simulator)
       : sim(simulator),  // reference to the simulator that owns the MeshDeformationHandler
         mesh_deformation_fe (FE_Q<dim>(sim.parameters.stokes_velocity_degree),dim),
@@ -633,6 +651,12 @@ namespace aspect
 
       old_mesh_displacements = mesh_displacements;
 
+      // Keep the mesh velocity of the previous time step for the BDF2 ALE
+      // correction in interpolate_mesh_velocity().
+      old_fs_mesh_velocity = fs_mesh_velocity;
+      old_fs_mesh_velocity_is_valid = (fs_mesh_velocity_timestep != numbers::invalid_unsigned_int
+                                       && fs_mesh_velocity_timestep + 1 == this->get_timestep_number());
+
       // Make the constraints for the elliptic problem.
       make_constraints();
 
@@ -643,6 +667,8 @@ namespace aspect
       else
         compute_mesh_displacements();
 
+      fs_mesh_velocity_timestep = this->get_timestep_number();
+
       // Interpolate the mesh velocity into the same
       // finite element space as used in the Stokes solve, which
       // is needed for the ALE corrections.
@@ -652,6 +678,57 @@ namespace aspect
       sim.rebuild_stokes_matrix = sim.rebuild_stokes_preconditioner = true;
 
       this->get_computing_timer().leave_subsection("Mesh deformation");
+    }
+
+
+
+    template <int dim>
+    void MeshDeformationHandler<dim>::repeat_execute()
+    {
+      AssertThrow(this->get_parameters().mesh_deformation_enabled, ExcInternalError());
+
+      // Go back to the mesh at the start of the time step. execute()
+      // stores the current displacements as the old ones, so it then
+      // starts from the same mesh as the first execution in this time step.
+      mesh_displacements = old_mesh_displacements;
+      fs_mesh_velocity = old_fs_mesh_velocity;
+      fs_mesh_velocity_timestep = (old_fs_mesh_velocity_is_valid
+                                   ?
+                                   this->get_timestep_number() - 1
+                                   :
+                                   numbers::invalid_unsigned_int);
+      execute();
+    }
+
+
+
+    template <int dim>
+    bool
+    MeshDeformationHandler<dim>::needs_implicit_coupling () const
+    {
+      for (const auto &boundary_and_deformation_objects : mesh_deformation_objects)
+        for (const auto &model : boundary_and_deformation_objects.second)
+          if (model->needs_implicit_coupling())
+            return true;
+      return false;
+    }
+
+
+
+    template <int dim>
+    bool
+    MeshDeformationHandler<dim>::update_after_solve ()
+    {
+      bool converged = true;
+      for (const auto &boundary_and_deformation_objects : mesh_deformation_objects)
+        for (const auto &model : boundary_and_deformation_objects.second)
+          {
+            // Call every plugin, even after one has reported that it
+            // has not converged.
+            const bool model_converged = model->update_after_solve();
+            converged = converged && model_converged;
+          }
+      return converged;
     }
 
 
@@ -1681,6 +1758,25 @@ namespace aspect
       std::vector<types::global_dof_index> cell_dof_indices (dofs_per_cell);
       FEValuesExtractors::Vector extract_vel(0);
       std::vector<Tensor<1,dim>> velocity_values(n_q_points);
+      std::vector<Tensor<1,dim>> old_velocity_values(n_q_points);
+
+      // The advection equations are discretized in time with BDF2 after the
+      // first time step. The time derivative of a field at the mesh nodes is
+      // then the derivative along the parabola through the node positions at
+      // the last three times, and the ALE correction has to use the velocity
+      // of the nodes along this path at the end of the time step:
+      //   w = (1+2 omega)/(1+omega) v_n - omega/(1+omega) v_{n-1},
+      // with omega = dt/dt_old, and v_n, v_{n-1} the mesh velocities (the
+      // displacement over the time step divided by its length) in the
+      // current and the previous time step. Using v_n instead makes the
+      // time discretization first order accurate when the mesh velocity
+      // changes with time.
+      const bool use_bdf2_correction = old_fs_mesh_velocity_is_valid
+                                       && this->get_timestep_number() > 1
+                                       && this->get_old_timestep() > 0.0;
+      const double omega = (use_bdf2_correction ? this->get_timestep() / this->get_old_timestep() : 0.0);
+      const double current_weight = (1. + 2.*omega) / (1. + omega);
+      const double old_weight = -omega / (1. + omega);
 
       typename DoFHandler<dim>::active_cell_iterator
       fscell = mesh_deformation_dof_handler.begin_active();
@@ -1694,6 +1790,12 @@ namespace aspect
               fe_values.reinit (cell);
               fs_fe_values.reinit (fscell);
               fs_fe_values[extract_vel].get_function_values(fs_mesh_velocity, velocity_values);
+              if (use_bdf2_correction)
+                {
+                  fs_fe_values[extract_vel].get_function_values(old_fs_mesh_velocity, old_velocity_values);
+                  for (unsigned int j=0; j<n_q_points; ++j)
+                    velocity_values[j] = current_weight * velocity_values[j] + old_weight * old_velocity_values[j];
+                }
               for (unsigned int j=0; j<n_q_points; ++j)
                 for (unsigned int dir=0; dir<dim; ++dir)
                   {
@@ -1989,6 +2091,9 @@ namespace aspect
       old_mesh_displacements.reinit(mesh_locally_owned, mesh_locally_relevant, this->get_mpi_communicator());
       initial_topography.reinit(mesh_locally_owned, mesh_locally_relevant, this->get_mpi_communicator());
       fs_mesh_velocity.reinit(mesh_locally_owned, mesh_locally_relevant, this->get_mpi_communicator());
+      old_fs_mesh_velocity.reinit(mesh_locally_owned, mesh_locally_relevant, this->get_mpi_communicator());
+      fs_mesh_velocity_timestep = numbers::invalid_unsigned_int;
+      old_fs_mesh_velocity_is_valid = false;
 
       // if we are just starting, we need to set the initial topography.
       if (this->simulator_is_past_initialization() == false ||

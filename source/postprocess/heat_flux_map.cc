@@ -21,6 +21,7 @@
 #include <aspect/boundary_heat_flux/interface.h>
 #include <aspect/boundary_convective_heating/interface.h>
 #include <aspect/boundary_velocity/interface.h>
+#include <aspect/mesh_deformation/interface.h>
 
 #include <deal.II/base/quadrature_lib.h>
 #include <deal.II/fe/fe_values.h>
@@ -107,6 +108,7 @@ namespace aspect
         std::vector<double> old_temperatures (n_q_points);
         std::vector<double> old_old_temperatures (n_q_points);
         std::vector<Tensor<1,dim>> temperature_gradients (n_q_points);
+        std::vector<Tensor<1,dim>> mesh_velocities (n_q_points);
 
         const double time_step = simulator_access.get_timestep();
         const double old_time_step = simulator_access.get_old_timestep();
@@ -155,6 +157,15 @@ namespace aspect
               fe_volume_values[simulator_access.introspection().extractors.temperature].get_function_gradients (simulator_access.get_solution(), temperature_gradients);
               fe_volume_values[simulator_access.introspection().extractors.temperature].get_function_values (simulator_access.get_old_solution(), old_temperatures);
               fe_volume_values[simulator_access.introspection().extractors.temperature].get_function_values (simulator_access.get_old_old_solution(), old_old_temperatures);
+
+              // On a deforming mesh, the temperature equation is solved in an
+              // arbitrary Lagrangian-Eulerian frame: the time derivative follows
+              // the mesh, and heat is advected with the velocity relative to the
+              // mesh. Use the same velocity here.
+              if (simulator_access.get_parameters().mesh_deformation_enabled)
+                fe_volume_values[simulator_access.introspection().extractors.velocities]
+                .get_function_values (simulator_access.get_mesh_deformation_handler().get_mesh_velocity(),
+                                      mesh_velocities);
 
               // Compute volume integrals on RHS of the CBF system
               for (unsigned int q=0; q<n_q_points; ++q)
@@ -218,7 +229,7 @@ namespace aspect
                          fe_volume_values[simulator_access.introspection().extractors.temperature].gradient(i,q)
                          +
                          // advection term and time derivative (term 1 in equation (30) of Gresho et al.)
-                         (- material_prefactor * (temperature_gradients[q] * in.velocity[q] + temperature_time_derivative)
+                         (- material_prefactor * (temperature_gradients[q] * (in.velocity[q] - mesh_velocities[q]) + temperature_time_derivative)
                           // source terms (term 4 in equation (30) of Gresho et al.)
                           + heating_out.heating_source_terms[q])
                          * fe_volume_values[simulator_access.introspection().extractors.temperature].value(i,q))

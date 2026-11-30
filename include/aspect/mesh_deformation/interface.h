@@ -151,6 +151,34 @@ namespace aspect
         boundary_composition (const types::boundary_id boundary_indicator,
                               const Point<dim> &position,
                               const unsigned int compositional_field) const;
+
+        /**
+         * Whether the boundary motion of this plugin depends on the solution
+         * at the end of the time step, so that the mesh deformation and the
+         * solution of the time step have to be iterated until they are
+         * consistent. If any active plugin returns true, the simulator
+         * repeats the mesh deformation and the solve of each time step until
+         * update_after_solve() of all plugins returns true. The default
+         * implementation returns false.
+         */
+        virtual
+        bool
+        needs_implicit_coupling () const;
+
+        /**
+         * A function that is called after the solution of each time step
+         * (and of each coupling iteration within a time step) has been
+         * computed, while the mesh is still in its deformed state at the end
+         * of the time step. Plugins can use it to compute boundary motion
+         * from the new solution. The return value says whether the boundary
+         * motion used in this time step is consistent with the solution,
+         * i.e., whether the coupling iterations have converged. It is only
+         * used if needs_implicit_coupling() returns true. The default
+         * implementation does nothing and returns true.
+         */
+        virtual
+        bool
+        update_after_solve ();
     };
 
 
@@ -205,6 +233,28 @@ namespace aspect
          * Arbitrary-Lagrangian-Eulerian correction terms for advected quantities.
          */
         void execute();
+
+        /**
+         * Repeat the mesh deformation of the current time step: reset the
+         * mesh to its state at the start of the time step and execute the
+         * mesh deformation again. This is used for the coupling iterations
+         * of plugins whose boundary motion depends on the solution at the end
+         * of the time step (see Interface::needs_implicit_coupling()).
+         */
+        void repeat_execute();
+
+        /**
+         * Whether any of the active mesh deformation plugins needs the mesh
+         * deformation and the solution of a time step to be iterated.
+         */
+        bool needs_implicit_coupling () const;
+
+        /**
+         * Call Interface::update_after_solve() of all active plugins, and
+         * return whether all of them report that the boundary motion is
+         * consistent with the current solution.
+         */
+        bool update_after_solve ();
 
         /**
          * Allocates and sets up the members of the MeshDeformationHandler. This
@@ -641,6 +691,19 @@ namespace aspect
          * used for making the ALE correction in the advection equations.
          */
         LinearAlgebra::Vector fs_mesh_velocity;
+
+        /**
+         * fs_mesh_velocity of the previous time step, and the number of the
+         * time step in which fs_mesh_velocity was computed (invalid after
+         * the degrees of freedom were set up again, e.g., after mesh
+         * refinement). With the BDF2 time discretization of the advection
+         * equations, the ALE correction has to use the velocity of the mesh
+         * nodes along the path through their positions at the last three
+         * times, which depends on the mesh velocity in both time steps.
+         */
+        LinearAlgebra::Vector old_fs_mesh_velocity;
+        unsigned int fs_mesh_velocity_timestep = numbers::invalid_unsigned_int;
+        bool old_fs_mesh_velocity_is_valid = false;
 
         /**
          * IndexSet for the locally owned DoFs for the mesh system

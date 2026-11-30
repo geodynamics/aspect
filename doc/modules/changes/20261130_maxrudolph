@@ -1,0 +1,20 @@
+New: A `stefan' mesh deformation plugin moves a boundary at the melting
+temperature as a freezing or melting front, with the normal velocity
+(k grad T . n - q_ext)/(rho L), where q_ext is a prescribed external heat
+flux such as the heat supplied by an ocean below an ice shell. The heat
+flux is computed with the consistent boundary flux method, and the front
+is by default advanced implicitly with BDF2: mesh deformation plugins can
+now ask the simulator to repeat the mesh deformation and the solve of each
+time step until the boundary motion is consistent with the solution. A
+benchmark in benchmarks/thermoelasticity/stefan compares the growth of a
+conductive ice shell with the analytical solution of the one-phase Stefan
+problem and shows second order convergence in time.
+<br>
+Fixed: On deforming meshes, the ALE correction of the advection equations
+used the mesh velocity of the last time step, which made the BDF2 time
+discretization first order accurate whenever the mesh velocity changes in
+time. It now uses the velocity of the mesh nodes consistent with BDF2. The
+consistent boundary flux computation of the heat flux postprocessors now
+also uses the advection velocity relative to the deforming mesh.
+<br>
+(Max Rudolph, 2026/11/30)

@@ -78,3 +78,44 @@ the pressure an elastic (bulk) memory.
   100 Myr), and
   in this model the near-surface stresses depend on the reference viscosity,
   which Nimmo reports they do not.
+
+- `stefan/stefan_ice_shell.prm`: a conductive ice shell that thickens by
+  freezing at its base, the one-phase Stefan problem. It tests the `stefan`
+  mesh deformation plugin, which moves the bottom boundary (held at the
+  melting temperature) with the velocity
+  `(k grad T . n - q_ext)/(rho L)`. With the ocean at the melting temperature
+  (`q_ext = 0`) and constant properties, the thickness grows as
+  `h = 2 lambda sqrt(kappa t)`, with `lambda exp(lambda^2) erf(lambda) =
+  St/sqrt(pi)` and `St = cp (Tm - Ts)/L`. The model starts from the
+  analytical solution at 0.4 Myr (h = 4.95 km) and runs to 6.4 Myr
+  (h = 19.8 km). Only the temperature equation is solved; the mesh moves
+  with the base.
+
+      cd stefan
+      ./run_stefan_convergence.sh      # time step sweep for each scheme
+      python3 plot_stefan.py           # writes stefan_ice_shell.png
+
+  With the default settings (consistent boundary flux, implicit BDF2 front),
+  the thickness error at 6.4 Myr is 0.81, 0.21, 0.05, 0.01 and 0.003 m for
+  time steps of 40, 20, 10, 5 and 2.5 kyr: second order in time. The mesh
+  contributes no measurable error (128 and 512 cells agree). Backward Euler
+  and the explicit forward Euler are first order (33 m at 40 kyr, halving
+  with the time step). Forward Euler with the consistent boundary flux
+  becomes unstable at 40 kyr: a bump on the front one cell wide
+  relaxes at a rate of about `k G (pi/dx)/(rho L)` (G the basal temperature
+  gradient), and forward Euler needs this times the time step to stay below
+  2. The implicit schemes have no such limit, but they repeat the solve of
+  each time step until the front velocity is consistent with the new
+  temperature (three to four solves per time step with Aitken relaxation
+  and the default tolerance of 1e-8).
+
+  Second order accuracy also needed a correction of the arbitrary
+  Lagrangian-Eulerian (ALE) advection term for all deforming meshes: with
+  BDF2, the advection velocity relative to the mesh has to use the
+  velocity of the mesh nodes along their path over the last two time steps,
+  `(1+2w)/(1+w) v_n - w/(1+w) v_{n-1}` with `w = dt/dt_old`, rather than
+  the mesh velocity of the last time step `v_n` alone.
+
+  The matrix-free (GMG) mesh displacement solver fails once the domain has
+  grown by about 40%, so the benchmark uses the `block AMG` Stokes solver,
+  which also selects the matrix-based mesh displacement solver.
