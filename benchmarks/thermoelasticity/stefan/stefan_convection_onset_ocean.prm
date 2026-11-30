@@ -1,0 +1,37 @@
+# As stefan_convection_onset.prm, but the ice-ocean interface is no
+# longer a free-slip wall: the ocean exerts its hydrostatic pressure on the
+# base, normal to the deformed interface (the `ocean pressure' boundary
+# traction model), and the ice can flow across the base.
+#
+# The base then moves with the flow and with the freezing rate (the
+# `stefan' plugin adds the normal flow velocity to the front velocity).
+# Where it is deflected downward, the ocean pressure is larger, and the
+# density difference between ocean water (1000 kg/m^3) and ice
+# (917 kg/m^3) pushes it back: basal topography of height dh costs a
+# normal stress of (1000 - 917) g dh = 108 Pa per meter. The implicit
+# coupling of the front with the solve also makes the base topography
+# stable without the free surface stabilization.
+#
+# The top of the shell is still a fixed free-slip boundary, so the shell
+# as a whole cannot float up or down; only lateral differences in the
+# ocean pressure drive flow. The ocean pressure is referenced to the
+# initial top of the shell (y = 8 km); a uniform offset does not matter.
+
+include stefan_convection_onset.prm
+
+set Output directory       = output-stefan_convection_onset_ocean
+set Pressure normalization = no
+
+subsection Boundary velocity model
+  set Tangential velocity boundary indicators = left, right, top
+end
+
+subsection Boundary traction model
+  set Prescribed traction boundary indicators = bottom: ocean pressure
+
+  subsection Ocean pressure
+    set Fluid density      = 1000
+    set Reference height   = 8000
+    set Reference pressure = 0
+  end
+end
