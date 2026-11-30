@@ -420,8 +420,11 @@ namespace aspect
       distributed_front_velocity = front_velocity;
       residual -= distributed_front_velocity;
 
+      // Norms have to be computed on vectors without ghost entries.
+      LinearAlgebra::Vector distributed_computed_front_velocity (locally_owned, this->get_mpi_communicator());
+      distributed_computed_front_velocity = computed_front_velocity;
       const double residual_norm = residual.l2_norm();
-      const double velocity_norm = computed_front_velocity.l2_norm();
+      const double velocity_norm = distributed_computed_front_velocity.l2_norm();
       const double relative_change = (velocity_norm > 0.0 ? residual_norm / velocity_norm : residual_norm);
 
       this->get_pcout() << "   Stefan front coupling iteration " << coupling_iteration
