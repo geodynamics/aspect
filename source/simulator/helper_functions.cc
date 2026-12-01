@@ -1790,7 +1790,7 @@ namespace aspect
 
     // Both tolerances are added, but the composition might become 0.
     // We therefore set the absolute tolerance to a very small value.
-    data.relative_tolerance = 1e-6;
+    data.relative_tolerance = parameters.ARKode_relative_tolerance;
     data.absolute_tolerance = 1e-10;
 
     SUNDIALS::ARKode<VectorType> ode(data);
