@@ -127,11 +127,18 @@ namespace aspect
         // Mix the seed inputs rather than adding them, so different combinations
         // of cell and time step numbers do not trivially give the same seed.
         const auto cell_id = inputs.current_cell->id().template to_binary<dim>();
-        std::seed_seq seed {random_number_seed, this->get_timestep_number(),
-                            static_cast<unsigned int>(cell_id[0]), static_cast<unsigned int>(cell_id[0] >> 32),
-                            static_cast<unsigned int>(cell_id[1]), static_cast<unsigned int>(cell_id[1] >> 32),
-                            static_cast<unsigned int>(cell_id[2]), static_cast<unsigned int>(cell_id[2] >> 32)
-                           };
+        small_vector<unsigned int,10> seed_data {random_number_seed, this->get_timestep_number()};
+        for (unsigned int i = 0; i < cell_id.size(); ++i)
+          {
+            // Split each entry into low and high 32-bit words for std::seed_seq.
+            // Cast to unsigned long long int (at least 64 bits) before shifting:
+            // older deal.II versions use 32-bit entries, for which shifting
+            // by 32 would be undefined.
+            // The unsigned int casts extract each word in the seed input type.
+            seed_data.push_back(static_cast<unsigned int>(cell_id[i]));
+            seed_data.push_back(static_cast<unsigned int>(static_cast<unsigned long long int>(cell_id[i]) >> 32));
+          }
+        std::seed_seq seed(seed_data.begin(), seed_data.end());
         std::mt19937 random_number_generator(seed);
         std::vector<double> volume_fractions_grains(n_grains);
         std::vector<Tensor<2,3>> rotation_matrices_grains(n_grains);

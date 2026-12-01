@@ -20,6 +20,7 @@
 #include <aspect/particle/distribution.h>
 
 #include <deal.II/base/quadrature_lib.h>
+#include <deal.II/base/work_stream.h>
 #include <deal.II/fe/fe_values.h>
 #include <deal.II/grid/grid_tools.h>
 #include <deal.II/fe/mapping_cartesian.h>
