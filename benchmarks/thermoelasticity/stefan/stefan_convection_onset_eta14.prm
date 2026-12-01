@@ -1,0 +1,23 @@
+# As stefan_convection_onset_ocean.prm, but with a viscosity of 1e14 Pa s,
+# the basal viscosity of the Arrhenius models, instead of 1e17 Pa s.
+#
+# The thermal expansivity is reduced by the same factor (1e-4 -> 1e-7), so
+# that rho g alpha / eta, and therefore the Rayleigh number and the
+# convective flow, are the same as in stefan_convection_onset_ocean.prm.
+# What changes is the coupling of the base to the flow: the ocean pressure
+# (Delta rho = 83 kg/m^3) relaxes basal topography within about
+# 4 pi eta / (Delta rho g lambda) = 8 years, a thousand times faster than
+# before and much faster than a time step, which makes the implicit Stefan
+# coupling much stiffer. Basal topography should be a thousand times
+# smaller than in stefan_convection_onset_ocean.prm.
+
+include stefan_convection_onset_ocean.prm
+
+set Output directory = output-stefan_convection_onset_eta14
+
+subsection Material model
+  subsection Simple model
+    set Viscosity                     = 1e14
+    set Thermal expansion coefficient = 1e-7
+  end
+end

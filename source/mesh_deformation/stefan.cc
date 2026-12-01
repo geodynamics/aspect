@@ -17,6 +17,8 @@
 #include <aspect/boundary_temperature/interface.h>
 #include <aspect/geometry_model/interface.h>
 #include <aspect/material_model/interface.h>
+#include <aspect/gravity_model/interface.h>
+#include <aspect/simulator/assemblers/interface.h>
 #include <aspect/postprocess/heat_flux_map.h>
 #include <aspect/simulator_signals.h>
 #include <aspect/linear_algebra_types.h>
@@ -32,12 +34,45 @@ namespace aspect
 {
   namespace MeshDeformation
   {
+    namespace
+    {
+      /**
+       * An assembler that adds the linearization of the load on a Stefan
+       * boundary to the Stokes system; see the documentation of the Stefan
+       * class.
+       */
+      template <int dim>
+      class StefanBoundaryLoadAssembler : public Assemblers::Interface<dim>,
+        public SimulatorAccess<dim>
+      {
+        public:
+          explicit StefanBoundaryLoadAssembler (const Stefan<dim> &stefan_plugin)
+            :
+            stefan_plugin (stefan_plugin)
+          {}
+
+          void
+          execute (internal::Assembly::Scratch::ScratchBase<dim>   &scratch,
+                   internal::Assembly::CopyData::CopyDataBase<dim> &data) const override
+          {
+            stefan_plugin.assemble_boundary_load_linearization (scratch, data);
+          }
+
+        private:
+          const Stefan<dim> &stefan_plugin;
+      };
+    }
+
+
+
     template <int dim>
     Stefan<dim>::Stefan()
       :
       current_timestep_number(numbers::invalid_unsigned_int),
       current_timestep_size(0.),
       have_old_velocities(false),
+      current_front_weight(1.),
+      have_last_solution(false),
       solved_timestep_number(numbers::invalid_unsigned_int),
       have_computed_front_velocity(false),
       coupling_iteration(0),
@@ -59,7 +94,148 @@ namespace aspect
         current_timestep_number = numbers::invalid_unsigned_int;
         have_old_velocities = false;
         have_computed_front_velocity = false;
+        have_last_solution = false;
       });
+
+      if (linearize_boundary_load)
+        this->get_signals().set_assemblers.connect(
+          [this](const SimulatorAccess<dim> &,
+                 aspect::Assemblers::Manager<dim> &assemblers)
+        {
+          assemblers.stokes_system.push_back(
+            std::make_unique<StefanBoundaryLoadAssembler<dim>> (*this));
+          assemblers.stokes_system_assembler_on_boundary_face_properties.needed_update_flags |=
+            (update_values | update_quadrature_points | update_normal_vectors | update_JxW_values);
+        });
+    }
+
+
+
+    template <int dim>
+    void
+    Stefan<dim>::assemble_boundary_load_linearization (internal::Assembly::Scratch::ScratchBase<dim>   &scratch_base,
+                                                       internal::Assembly::CopyData::CopyDataBase<dim> &data_base) const
+    {
+      internal::Assembly::Scratch::StokesSystem<dim> &scratch
+        = dynamic_cast<internal::Assembly::Scratch::StokesSystem<dim>&> (scratch_base);
+      internal::Assembly::CopyData::StokesSystem<dim> &data
+        = dynamic_cast<internal::Assembly::CopyData::StokesSystem<dim>&> (data_base);
+
+      // In time step 0 the boundary does not move.
+      if (this->get_timestep_number() == 0 || this->get_timestep() == 0.0
+          || stefan_boundary_ids.empty())
+        return;
+
+      const typename DoFHandler<dim>::active_cell_iterator cell (&this->get_triangulation(),
+                                                                 scratch.finite_element_values.get_cell()->level(),
+                                                                 scratch.finite_element_values.get_cell()->index(),
+                                                                 &this->get_dof_handler());
+      if (!cell->at_boundary() || !cell->is_locally_owned())
+        return;
+
+      const DoFHandler<dim> &mesh_deformation_dof_handler =
+        this->get_mesh_deformation_handler().get_mesh_deformation_dof_handler();
+      const typename DoFHandler<dim>::active_cell_iterator mesh_cell (&this->get_triangulation(),
+                                                                      cell->level(),
+                                                                      cell->index(),
+                                                                      &mesh_deformation_dof_handler);
+
+      const Introspection<dim> &introspection = this->introspection();
+      const unsigned int n_face_q_points = scratch.face_finite_element_values.n_quadrature_points;
+      const unsigned int stokes_dofs_per_cell = data.local_dof_indices.size();
+      const FEValuesExtractors::Vector extract_mesh_velocity(0);
+
+      // The normal flow velocity that the current position of the boundary
+      // corresponds to is the front velocity the mesh moved with, minus
+      // the conductive part of the front velocity computed after the last
+      // solve, i.e. the normal flow velocity of the last solve plus the
+      // difference between the front velocity the mesh moved with and the
+      // one computed after the last solve.
+      const bool use_last_solve = have_last_solution && have_computed_front_velocity;
+
+      FEFaceValues<dim> mesh_fe_face_values (this->get_mapping(),
+                                             mesh_deformation_dof_handler.get_fe(),
+                                             scratch.face_finite_element_values.get_quadrature(),
+                                             update_values);
+      std::vector<Tensor<1,dim>> used_front_velocities (n_face_q_points);
+      std::vector<Tensor<1,dim>> computed_front_velocities (n_face_q_points);
+      std::vector<Tensor<1,dim>> reference_flow_velocities (n_face_q_points);
+
+      const double front_weight_times_dt = current_front_weight * this->get_timestep();
+
+      for (const unsigned int face_no : cell->face_indices())
+        if (cell->face(face_no)->at_boundary()
+            &&
+            stefan_boundary_ids.find(cell->face(face_no)->boundary_id()) != stefan_boundary_ids.end())
+          {
+            scratch.face_finite_element_values.reinit (cell, face_no);
+
+            scratch.face_material_model_inputs.reinit (scratch.face_finite_element_values,
+                                                       cell,
+                                                       introspection,
+                                                       this->get_solution());
+            scratch.face_material_model_inputs.requested_properties = MaterialModel::MaterialProperties::density;
+            this->get_material_model().evaluate (scratch.face_material_model_inputs,
+                                                 scratch.face_material_model_outputs);
+
+            if (use_last_solve)
+              {
+                scratch.face_finite_element_values[introspection.extractors.velocities]
+                .get_function_values (last_solution, reference_flow_velocities);
+                mesh_fe_face_values.reinit (mesh_cell, face_no);
+                mesh_fe_face_values[extract_mesh_velocity].get_function_values (front_velocity,
+                                                                                used_front_velocities);
+                mesh_fe_face_values[extract_mesh_velocity].get_function_values (computed_front_velocity,
+                                                                                computed_front_velocities);
+              }
+            else
+              // For example after mesh refinement: use the flow velocity
+              // at the start of the time step.
+              scratch.face_finite_element_values[introspection.extractors.velocities]
+              .get_function_values (this->get_old_solution(), reference_flow_velocities);
+
+            for (unsigned int q=0; q<n_face_q_points; ++q)
+              {
+                const Tensor<1,dim> normal = scratch.face_finite_element_values.normal_vector(q);
+                const Tensor<1,dim> gravity
+                  = this->get_gravity_model().gravity_vector (scratch.face_finite_element_values.quadrature_point(q));
+                const double g_norm = gravity.norm();
+                if (g_norm == 0.0)
+                  continue;
+                const Tensor<1,dim> g_hat = gravity / g_norm;
+
+                double reference_normal_velocity = reference_flow_velocities[q] * normal;
+                if (use_last_solve)
+                  reference_normal_velocity += (used_front_velocities[q] - computed_front_velocities[q]) * normal;
+
+                // The change of the traction on the boundary per unit change
+                // of its normal velocity: the boundary moves by
+                // c dt (u.n - u*.n) more than it does now, and the load on it
+                // changes by the density difference times g times that.
+                const double load_factor = (scratch.face_material_model_outputs.densities[q] - outside_density)
+                                           * g_norm * front_weight_times_dt;
+                const double JxW = scratch.face_finite_element_values.JxW(q);
+
+                for (unsigned int i_stokes=0; i_stokes<stokes_dofs_per_cell; ++i_stokes)
+                  {
+                    const unsigned int i = introspection.stokes_dof_info[i_stokes].local_dof_index;
+                    scratch.phi_u[i_stokes] = scratch.face_finite_element_values[introspection.extractors.velocities].value(i, q);
+                  }
+
+                for (unsigned int i=0; i<stokes_dofs_per_cell; ++i)
+                  {
+                    const double phi_i_times_g_hat = scratch.phi_u[i] * g_hat;
+                    if (phi_i_times_g_hat == 0.0)
+                      continue;
+
+                    data.local_rhs(i) -= load_factor * reference_normal_velocity * phi_i_times_g_hat * JxW;
+
+                    if (scratch.rebuild_stokes_matrix)
+                      for (unsigned int j=0; j<stokes_dofs_per_cell; ++j)
+                        data.local_matrix(i,j) -= load_factor * phi_i_times_g_hat * (scratch.phi_u[j] * normal) * JxW;
+                  }
+              }
+          }
     }
 
 
@@ -367,6 +543,7 @@ namespace aspect
           front_weight = (1.0 + omega) / (1.0 + 2.0*omega);
           old_mesh_velocity_weight = omega / (1.0 + 2.0*omega);
         }
+      current_front_weight = (time_stepping == FrontTimeStepping::forward_Euler ? 0.0 : front_weight);
 
       LinearAlgebra::Vector distributed_mesh_velocity (mesh_deformation_dof_handler.locally_owned_dofs(),
                                                        this->get_mpi_communicator());
@@ -406,6 +583,13 @@ namespace aspect
                               computed_front_velocity);
       have_computed_front_velocity = true;
       solved_timestep_number = timestep_number;
+
+      if (linearize_boundary_load)
+        {
+          last_solution.reinit (this->get_solution());
+          last_solution = this->get_solution();
+          have_last_solution = true;
+        }
 
       if (timestep_number == 0 || time_stepping == FrontTimeStepping::forward_Euler)
         return true;
@@ -530,6 +714,26 @@ namespace aspect
                              "on the boundary to the velocity of the melting front. "
                              "With a free slip or no slip boundary condition on the "
                              "moving boundary this component is zero.");
+          prm.declare_entry ("Linearize boundary load", "false",
+                             Patterns::Bool (),
+                             "Whether to add the change of the load on the boundary that its "
+                             "motion causes to the Stokes system (a Newton linearization of the "
+                             "boundary load, similar to the free surface stabilization of "
+                             "Kaus et al., 2010). This is needed for implicit time stepping "
+                             "when the boundary carries a load, for example the pressure of an "
+                             "ocean, and boundary topography relaxes faster than a time step; "
+                             "otherwise the coupling iterations diverge. The term vanishes when "
+                             "the coupling iterations have converged. It requires "
+                             "`Include flow velocity' and has no effect on free slip "
+                             "boundaries.");
+          prm.declare_entry ("Density outside the boundary", "0.",
+                             Patterns::Double (0.),
+                             "The density of the material on the other side of the moving "
+                             "boundary, for example the ocean water below an ice shell, which "
+                             "is used by the boundary load linearization. The load on the "
+                             "boundary changes by the density of the material inside minus "
+                             "this density, times the gravity, per unit displacement of the "
+                             "boundary. Units: \\si{\\kilogram\\per\\meter\\cubed}.");
 
           prm.enter_subsection ("External heat flux");
           {
@@ -556,6 +760,11 @@ namespace aspect
           AssertThrow (latent_heat > 0.,
                        ExcMessage("The latent heat of fusion must be positive."));
           include_flow_velocity = prm.get_bool ("Include flow velocity");
+          linearize_boundary_load = prm.get_bool ("Linearize boundary load");
+          outside_density = prm.get_double ("Density outside the boundary");
+          AssertThrow (!linearize_boundary_load || include_flow_velocity,
+                       ExcMessage("The linearization of the boundary load of the Stefan plugin "
+                                  "requires `Include flow velocity' to be true."));
 
           const std::string stepping = prm.get ("Front time stepping");
           if (stepping == "BDF2")

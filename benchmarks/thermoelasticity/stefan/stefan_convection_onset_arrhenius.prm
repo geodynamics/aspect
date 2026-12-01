@@ -1,0 +1,74 @@
+# As stefan_convection_onset_ocean.prm (a thickening ice shell with a
+# Stefan base on which the ocean pressure acts), but with an Arrhenius
+# (diffusion creep) viscosity from the visco plastic material model instead
+# of a constant viscosity. There is still no elasticity and no plastic
+# yielding.
+#
+# The visco plastic diffusion creep law with a grain size exponent and
+# activation volume of zero is
+#   eta = 0.5 A^-1 exp(Q/(R T)),
+# with Q = 50 kJ/mol and A = 1.8454e-5 1/(Pa s), so that eta(273 K) =
+# 1e14 Pa s, as in ice_shell_convection_arrhenius.prm. At the surface
+# (100 K) the viscosity would be 4e30 Pa s; it is capped at 1e25 Pa s.
+#
+# The density, thermal expansivity, specific heat and thermal conductivity
+# are those of stefan_convection_onset.prm, so the conductive Stefan
+# solution is the same. The Rayleigh number based on the basal viscosity is
+#   Ra_b = rho g alpha (Tm - Ts) h^3 / (kappa eta_b) = 1.68e-7 h^3 (h in m),
+# i.e. 8.6e4 at the start (h = 8 km). For stagnant lid convection the
+# critical value is roughly Ra_cr = 20.9 theta^4 (Solomatov 1995), with
+# theta = Q (Tm - Ts)/(R Tm^2) = 13.96 the Frank-Kamenetskii parameter of
+# the Arrhenius law at the base, so Ra_cr = 8e5, reached at h = 16.8 km,
+# i.e. at about 4.6 Myr in the conductive shell.
+
+include stefan_convection_onset_ocean.prm
+
+set Output directory = output-stefan_convection_onset_arrhenius
+
+# With the low basal viscosity, basal topography relaxes under the ocean
+# pressure within about 10 years, much faster than a time step, and the
+# coupling iterations level off at a relative change of about 1e-5 instead
+# of reaching the default tolerance (1e-6). A relative change of 1e-4 in
+# the front velocity changes the thickness by millimeters per time step.
+subsection Mesh deformation
+  subsection Stefan
+    set Coupling tolerance = 1e-4
+  end
+end
+
+subsection Material model
+  set Model name = visco plastic
+
+  subsection Visco Plastic
+    # The density is rho = rho_0 (1 - alpha (T - T_ref)), as in the simple
+    # model.
+    set Reference temperature                    = 273
+    set Densities                                = 917
+    set Thermal expansivities                    = 1e-4
+    set Heat capacities                          = 2000
+    set Define thermal conductivities            = true
+    set Thermal conductivities                   = 2.25
+
+    set Viscous flow law                         = diffusion
+    set Prefactors for diffusion creep           = 1.8454e-05
+    set Activation energies for diffusion creep  = 50e3
+    set Activation volumes for diffusion creep   = 0
+    set Grain size exponents for diffusion creep = 0
+    set Minimum viscosity                        = 1e12
+    set Maximum viscosity                        = 1e25
+
+    # no plastic yielding
+    set Cohesions                                = 1e30
+    set Angles of internal friction              = 0
+  end
+end
+
+subsection Postprocess
+  subsection Visualization
+    set List of output variables = heat flux map, material properties
+
+    subsection Material properties
+      set List of material properties = viscosity, density
+    end
+  end
+end

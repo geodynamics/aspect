@@ -8,7 +8,8 @@ before the flow becomes strong. The mesh deforms with the Stefan base.
 Run in the ParaView GUI, locally or as a client of a pvserver:
     paraview --url=cs://localhost:11111 --script=pv_convection_onset.py
 Set PV_BASE to the directory that holds output-stefan_convection_onset
-(default: the benchmark directory on shasta).
+(default: the benchmark directory on shasta), and PV_RUN to the output
+directory of the run (default: output-stefan_convection_onset).
 """
 import os
 
@@ -17,7 +18,9 @@ from paraview.simple import *
 base = os.environ.get(
     "PV_BASE",
     "/work/max/sw/aspect-thermoelasticity/benchmarks/thermoelasticity/stefan/")
-pvd_file = os.path.join(base, "output-stefan_convection_onset", "solution.pvd")
+# PV_RUN selects the run, e.g. output-stefan_convection_onset_ocean.
+run = os.environ.get("PV_RUN", "output-stefan_convection_onset")
+pvd_file = os.path.join(base, run, "solution.pvd")
 
 # Rendering on shasta fails (no X), so render on the client.
 GetSettingsProxy('RenderViewSettings').RemoteRenderThreshold = 1e6

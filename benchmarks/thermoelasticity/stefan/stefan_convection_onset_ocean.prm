@@ -8,9 +8,12 @@
 # Where it is deflected downward, the ocean pressure is larger, and the
 # density difference between ocean water (1000 kg/m^3) and ice
 # (917 kg/m^3) pushes it back: basal topography of height dh costs a
-# normal stress of (1000 - 917) g dh = 108 Pa per meter. The implicit
-# coupling of the front with the solve also makes the base topography
-# stable without the free surface stabilization.
+# normal stress of (1000 - 917) g dh = 108 Pa per meter. The topography
+# relaxes on a time scale of about 4 pi eta / ((1000 - 917) g lambda), 8 kyr
+# for eta = 1e17 Pa s and a wavelength lambda = 44.6 km. If this is much
+# shorter than the time step, the coupling iterations of the Stefan plugin
+# diverge unless the change of the ocean pressure with the position of the
+# base is linearized in the Stokes system (`Linearize boundary load').
 #
 # The top of the shell is still a fixed free-slip boundary, so the shell
 # as a whole cannot float up or down; only lateral differences in the
@@ -24,6 +27,14 @@ set Pressure normalization = no
 
 subsection Boundary velocity model
   set Tangential velocity boundary indicators = left, right, top
+end
+
+subsection Mesh deformation
+  subsection Stefan
+    set Linearize boundary load      = true
+    # the fluid density of the ocean pressure model below
+    set Density outside the boundary = 1000
+  end
 end
 
 subsection Boundary traction model

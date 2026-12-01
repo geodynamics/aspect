@@ -18,6 +18,7 @@
 
 #include <aspect/mesh_deformation/interface.h>
 #include <aspect/simulator_access.h>
+#include <aspect/simulator/assemblers/interface.h>
 
 #include <deal.II/base/parsed_function.h>
 
@@ -49,6 +50,26 @@ namespace aspect
      * and the solve of each time step are iterated until they are
      * consistent; the iterations are accelerated with Aitken's dynamic
      * relaxation.
+     *
+     * If the moving boundary is not a free slip boundary but carries a
+     * load, for example the pressure of an ocean below an ice shell, the
+     * normal flow velocity, and with it the front velocity, responds to the
+     * position of the boundary on the time scale on which boundary
+     * topography relaxes. If this time scale is much shorter than the time
+     * step, the coupling iterations diverge (the same instability that the
+     * free surface stabilization of Kaus et al. (2010) addresses). The
+     * plugin can then add the change of the boundary load that the motion
+     * of the boundary during the remainder of the coupling iterations would
+     * cause to the Stokes system (a Newton linearization of the boundary
+     * load): the traction
+     * $\Delta\rho |\mathbf g| c \Delta t ((\mathbf u - \mathbf u^*)
+     * \cdot \mathbf n) \hat{\mathbf g}$, with $\Delta\rho$ the density
+     * of the material inside minus that outside the boundary, $c \Delta t$
+     * the change of the boundary displacement over the time step per unit
+     * change of the front velocity, and $\mathbf u^* \cdot \mathbf n$ the
+     * normal flow velocity that the current position of the boundary
+     * corresponds to. This term vanishes when the coupling iterations have
+     * converged, so it does not change the solution.
      *
      * @ingroup MeshDeformation
      */
@@ -90,6 +111,14 @@ namespace aspect
         void declare_parameters (ParameterHandler &prm);
 
         void parse_parameters (ParameterHandler &prm) override;
+
+        /**
+         * Add the linearization of the boundary load to the Stokes system
+         * of a cell. Called by the assembler that initialize() registers.
+         */
+        void
+        assemble_boundary_load_linearization (internal::Assembly::Scratch::ScratchBase<dim>   &scratch,
+                                              internal::Assembly::CopyData::CopyDataBase<dim> &data) const;
 
       private:
         /**
@@ -173,6 +202,20 @@ namespace aspect
         mutable bool have_old_velocities;
 
         /**
+         * The change of the boundary velocity over the time step per unit
+         * change of the front velocity at the end of the time step: one for
+         * backward Euler, (1+omega)/(1+2 omega) for BDF2.
+         */
+        mutable double current_front_weight;
+
+        /**
+         * The solution of the last solve, and whether it exists on the
+         * current mesh. Used by the boundary load linearization.
+         */
+        LinearAlgebra::BlockVector last_solution;
+        bool have_last_solution;
+
+        /**
          * The time step number and size of the last completed solve, and
          * whether computed_front_velocity belongs to it.
          */
@@ -205,6 +248,14 @@ namespace aspect
          * velocity of the front.
          */
         bool include_flow_velocity;
+
+        /**
+         * Whether to add the linearization of the boundary load to the
+         * Stokes system, and the density of the material outside the
+         * boundary.
+         */
+        bool linearize_boundary_load;
+        double outside_density;
 
         /**
          * Heat flux supplied to the boundary from outside the model (W/m^2),
