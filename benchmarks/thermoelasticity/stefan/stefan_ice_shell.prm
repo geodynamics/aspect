@@ -72,6 +72,9 @@ subsection Mesh deformation
 
   subsection Stefan
     set Latent heat of fusion = 3.34e5
+    # Tighter than the default (1e-6), so that the coupling iterations do
+    # not affect the time step convergence study.
+    set Coupling tolerance    = 1e-8
 
     subsection External heat flux
       set Function expression = 0

@@ -107,7 +107,7 @@ the pressure an elastic (bulk) memory.
   2. The implicit schemes have no such limit, but they repeat the solve of
   each time step until the front velocity is consistent with the new
   temperature (three to four solves per time step with Aitken relaxation
-  and the default tolerance of 1e-8).
+  and a tolerance of 1e-8; the default is 1e-6).
 
   Second order accuracy also needed a correction of the arbitrary
   Lagrangian-Eulerian (ALE) advection term for all deforming meshes: with

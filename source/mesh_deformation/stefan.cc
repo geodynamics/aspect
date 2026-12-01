@@ -507,7 +507,7 @@ namespace aspect
                              "$k \\nabla T \\cdot \\mathbf n$ on the boundary faces, which is "
                              "less accurate. The temperature gradient is always used for the "
                              "initial condition, which has no time derivative yet.");
-          prm.declare_entry ("Coupling tolerance", "1e-8",
+          prm.declare_entry ("Coupling tolerance", "1e-6",
                              Patterns::Double (0.),
                              "For the implicit time stepping schemes: the coupling iterations "
                              "stop when the change of the front velocity, relative to its "
