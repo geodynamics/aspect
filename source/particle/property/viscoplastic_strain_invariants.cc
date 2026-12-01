@@ -93,9 +93,9 @@ namespace aspect
       ViscoPlasticStrainInvariant<dim>::update_particle_properties(const ParticleUpdateInputs<dim> &inputs,
                                                                    typename ParticleHandler<dim>::particle_iterator_range &particles) const
       {
-        const typename Utilities::ScratchSpace<internal::MaterialModelScratchData<dim>>::ScopedScratchObject
+        const typename Utilities::ScratchSpace<MaterialModel::MaterialModelScratchData<dim>>::ScopedScratchObject
         scratch_object(material_model_scratch);
-        auto &scratch = static_cast<internal::MaterialModelScratchData<dim> &>(scratch_object);
+        auto &scratch = static_cast<MaterialModel::MaterialModelScratchData<dim> &>(scratch_object);
         auto &material_inputs = scratch.inputs;
 
         material_inputs.resize(1, this->n_compositional_fields());

@@ -16,7 +16,8 @@
 #define _aspect_particle_property_elastic_stress_h
 
 #include <aspect/particle/property/interface.h>
-#include <aspect/particle/property/material_model_scratch.h>
+#include <aspect/material_model/interface.h>
+#include <aspect/utilities.h>
 #include <aspect/simulator_access.h>
 
 namespace aspect
@@ -104,7 +105,7 @@ namespace aspect
            * Per-thread reusable material model buffers. Scoped scratch objects
            * also keep nested calls on the same thread independent.
            */
-          Utilities::ScratchSpace<internal::MaterialModelScratchData<dim>> material_model_scratch;
+          Utilities::ScratchSpace<MaterialModel::MaterialModelScratchData<dim>> material_model_scratch;
 
           /**
            * Buffers used by the serial post_restore_particles callback.

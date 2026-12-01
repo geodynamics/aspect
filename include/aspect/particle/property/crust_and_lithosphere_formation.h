@@ -16,7 +16,8 @@
 #define _aspect_particle_property_crust_and_lithosphere_formation_h
 
 #include <aspect/particle/property/interface.h>
-#include <aspect/particle/property/material_model_scratch.h>
+#include <aspect/material_model/interface.h>
+#include <aspect/utilities.h>
 #include <aspect/simulator_access.h>
 #include <aspect/material_model/reaction_model/crust_and_lithosphere_formation.h>
 
@@ -118,7 +119,7 @@ namespace aspect
            * Per-thread reusable material model buffers. Scoped scratch objects
            * also keep nested calls on the same thread independent.
            */
-          Utilities::ScratchSpace<internal::MaterialModelScratchData<dim>> material_model_scratch;
+          Utilities::ScratchSpace<MaterialModel::MaterialModelScratchData<dim>> material_model_scratch;
 
           /**
            * The indices of the compositional fields that store the basalt and
