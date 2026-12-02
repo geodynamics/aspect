@@ -31,23 +31,23 @@ Number of degrees of freedom: 2,757 (810+363+810+123+405+123+123)
      Heating rate (average/total):  -3.479e-11 W/kg, -193.4 W
 
 *** Timestep 1:  t=6.6e+12 seconds, dt=6.6e+12 seconds
-   Solving temperature system... 5 iterations.
+   Solving temperature system... 7 iterations.
    Solving porosity system ... 4 iterations.
    Skipping peridotite composition solve because RHS is zero.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 14+0 iterations.
    Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 3.51719e-05, 0.04592, 0, 0.304724
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.304724
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 3.48942e-05, 0.0459334, 0, 0.313472
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.313472
 
-   Solving temperature system... 4 iterations.
+   Solving temperature system... 6 iterations.
    Solving porosity system ... 4 iterations.
    Skipping peridotite composition solve because RHS is zero.
    Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 14+0 iterations.
+   Solving Stokes system (AMG)... 13+0 iterations.
    Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.67208e-06, 0.0172603, 0, 0.150507
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.150507
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.74524e-06, 0.0173515, 0, 0.159011
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.159011
 
 
    WARNING: The nonlinear solver in the current timestep failed to converge.
