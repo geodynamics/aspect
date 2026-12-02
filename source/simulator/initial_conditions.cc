@@ -46,21 +46,10 @@ namespace aspect
 
     initial_solution.reinit(system_rhs, false);
 
-    // below, we would want to call VectorTools::interpolate on the
-    // entire FESystem. there currently is no way to restrict the
-    // interpolation operations to only a subset of vector
-    // components (oversight in deal.II?), specifically to the
-    // temperature component. this causes more work than necessary
-    // but worse yet, it doesn't work for the DGP(q) pressure element
-    // if we use a locally conservative formulation since there the
-    // pressure element is non-interpolating (we get an exception
-    // even though we are, strictly speaking, not interested in
-    // interpolating the pressure; but, as mentioned, there is no way
-    // to tell VectorTools::interpolate that)
-    //
-    // to work around this problem, the following code is essentially
-    // a (simplified) copy of the code in VectorTools::interpolate
-    // that only works on the temperature component
+    // Interpolate each temperature and compositional field separately,
+    // selecting only that field's component. This excludes the pressure,
+    // which may use the non-interpolatory FE_DGP element. Both FE_Q and
+    // FE_DGQ, used for temperature and composition, have nodal support points.
     //
     // TODO: it would be great if we had a cleaner way than iterating to 1+n_fields.
     // Additionally, the n==1 logic for normalization at the bottom is not pretty.
