@@ -1,0 +1,15 @@
+
+Number of active cells: 4 (on 1 levels)
+Number of degrees of freedom: 123 (50+12+16+4+25+16)
+
+Sum of compositional fields is not one, fields will be normalized
+*** Timestep 0:  t=0 years, dt=0 years
+
+   Postprocessing:
+     Temperature min/avg/max:   10.1 K, 10.5 K, 10.9 K
+     Compositions min/max/mass: 0.3462/0.4231/0.3846 // 0.4615/0.6154/0.5385 // 5.1/5.9/5.5
+
+Termination requested by criterion: end time
+
+
+

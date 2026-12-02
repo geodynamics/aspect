@@ -145,6 +145,34 @@ namespace aspect
 
     initial_solution_vector.compress(VectorOperation::insert);
 
+    {
+      // Now perform the bound preserving limiter applications for all fields that
+      // require it in the input file. For that we need a copy of the
+      // fully distributed initial_solution_vector including ghost entries.
+      LinearAlgebra::BlockVector ghosted_initial_solution_vector;
+      const auto apply_limiter_to_initial_field =
+        [this, &initial_solution_vector, &ghosted_initial_solution_vector](const AdvectionField &advection_field)
+      {
+        // only initialize the ghosted copy if necessary
+        if (ghosted_initial_solution_vector.n_blocks() == 0)
+          ghosted_initial_solution_vector.reinit(introspection.index_sets.system_partitioning,
+                                                 introspection.index_sets.system_relevant_partitioning,
+                                                 mpi_communicator);
+
+        const unsigned int block_index = advection_field.block_index(introspection);
+        ghosted_initial_solution_vector.block(block_index) = initial_solution_vector.block(block_index);
+        apply_limiter_to_dg_solutions(advection_field, ghosted_initial_solution_vector);
+        initial_solution_vector.block(block_index) = ghosted_initial_solution_vector.block(block_index);
+      };
+
+      if (AdvectionField::temperature().is_discontinuous(introspection) && parameters.use_limiter_for_discontinuous_temperature_solution)
+        apply_limiter_to_initial_field(AdvectionField::temperature());
+
+      for (unsigned int c=0; c<introspection.n_compositional_fields; ++c)
+        if (AdvectionField::composition(c).is_discontinuous(introspection) && parameters.use_limiter_for_discontinuous_composition_solution[c])
+          apply_limiter_to_initial_field(AdvectionField::composition(c));
+    }
+
     // check that the sum of certain compositional fields
     // does not exceed one, if this is specified in the input file
     if (parameters.normalized_fields.size()>0)

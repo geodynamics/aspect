@@ -1,0 +1,28 @@
+# Check that limiting the initial temperature and composition on two ranks
+# preserves the other fields and copies the limited blocks back correctly.
+# MPI: 2
+
+include $ASPECT_SOURCE_DIR/tests/initial_fields_interpolation.prm
+
+subsection Initial temperature model
+  subsection Function
+    set Function expression = 10+x
+  end
+end
+
+subsection Initial composition model
+  subsection Function
+    set Function expression = 2+x; 3+y; 5+x
+  end
+end
+
+subsection Discretization
+  subsection Stabilization parameters
+    set Use limiter for discontinuous temperature solution = true
+    set Global temperature minimum = 10.1
+    set Global temperature maximum = 10.9
+    set Use limiter for discontinuous composition solution = false, false, true
+    set Global composition minimum = 0, 0, 5.1
+    set Global composition maximum = 3, 4, 5.9
+  end
+end

@@ -1,0 +1,43 @@
+# Check simultaneous interpolation of temperature and composition with
+# FE_DGP pressure, mixed composition elements, and selective normalization.
+# Normalization samples the first composition's DGQ0 support points, giving
+# a factor of 6.5. The third composition must remain unscaled.
+# MPI: 2
+
+include $ASPECT_SOURCE_DIR/tests/normalize_initial_composition.prm
+
+set Nonlinear solver scheme = no Advection, no Stokes
+
+subsection Solver parameters
+  subsection Stokes solver parameters
+    set Stokes solver type = block AMG
+  end
+end
+
+subsection Discretization
+  set Use locally conservative discretization = true
+  set Use discontinuous temperature discretization = true
+  set Temperature polynomial degree = 1
+  set Use discontinuous composition discretization = true, false, true
+  set Composition polynomial degree = 0, 2, 1
+end
+
+subsection Compositional fields
+  set Number of fields = 3
+end
+
+subsection Initial temperature model
+  subsection Function
+    set Function expression = 10+x+2*y
+  end
+end
+
+subsection Initial composition model
+  subsection Function
+    set Function expression = 2+x; 3+y; 5+x+y
+  end
+end
+
+subsection Postprocess
+  set List of postprocessors = temperature statistics, composition statistics
+end

@@ -175,7 +175,7 @@ namespace aspect
            (!advection_field.is_temperature() && parameters.use_limiter_for_discontinuous_composition_solution[advection_field.compositional_variable])
          )))
       {
-        apply_limiter_to_dg_solutions(advection_field);
+        apply_limiter_to_dg_solutions(advection_field, solution);
 
         computing_timer.leave_subsection(advection_field.is_temperature() ?
                                          "Solve temperature system" :

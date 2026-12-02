@@ -1376,7 +1376,8 @@ namespace aspect
 
 
   template <int dim>
-  void Simulator<dim>::apply_limiter_to_dg_solutions (const AdvectionField &advection_field)
+  void Simulator<dim>::apply_limiter_to_dg_solutions (const AdvectionField &advection_field,
+                                                      LinearAlgebra::BlockVector &solution) const
   {
     // TODO: Modify to more robust method
     // Skip if this composition field is being set from the volume_of_fluid handler
@@ -2970,7 +2971,8 @@ namespace aspect
   template bool Simulator<dim>::stokes_A_block_is_symmetric() const; \
   template bool Simulator<dim>::is_stokes_matrix_free() const; \
   template void Simulator<dim>::interpolate_onto_velocity_system(const TensorFunction<1,dim> &func, LinearAlgebra::Vector &vec) const;\
-  template void Simulator<dim>::apply_limiter_to_dg_solutions(const AdvectionField &advection_field); \
+  template void Simulator<dim>::apply_limiter_to_dg_solutions(const AdvectionField &advection_field, \
+                                                              LinearAlgebra::BlockVector &solution) const; \
   template void Simulator<dim>::compute_unique_advection_support_points(const std::vector<AdvectionField> &advection_fields, \
                                                                         std::vector<Point<dim>> &support_points, \
                                                                         std::vector<std::vector<unsigned int>> &support_point_index_by_field) const; \

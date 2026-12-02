@@ -1250,8 +1250,13 @@ namespace aspect
        *
        * This function is implemented in
        * <code>source/simulator/helper_functions.cc</code>.
+       *
+       * @param advection_field Advection field that specifies which solution component
+       *   should be limited.
+       * @param solution Solution vector to be modified.
        */
-      void apply_limiter_to_dg_solutions (const AdvectionField &advection_field);
+      void apply_limiter_to_dg_solutions (const AdvectionField &advection_field,
+                                          LinearAlgebra::BlockVector &solution) const;
 
       /**
        * Compute the unique support points for the advection fields @p advection_fields.
