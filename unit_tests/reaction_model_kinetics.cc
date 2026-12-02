@@ -223,7 +223,7 @@ TEST_CASE("Reaction Chain Processing")
 
     prm.enter_subsection("Interface controlled growth");
     {
-      prm.set("Kinetic prefactors", "7.0e7|7.0e7");
+      prm.set("Kinetic prefactors", "4.44e-4|4.44e-4");
       prm.set("Activation enthalpies", "274e3|274e3");
       prm.set("Activation volumes", "3.3e-6|3.3e-6");
     }
@@ -231,7 +231,7 @@ TEST_CASE("Reaction Chain Processing")
 
     prm.enter_subsection("Eutectoid decomposition");
     {
-      prm.set("Kinetic prefactors", "2.7e-16");
+      prm.set("Kinetic prefactors", "5.08e-11");
       prm.set("Activation energies", "355e3");
     }
     prm.leave_subsection();
@@ -249,15 +249,27 @@ TEST_CASE("Reaction Chain Processing")
     compare_vectors_approx(xi_clamped, expected);
   }
 
-  SECTION("Clamping throws on non-physical bounds exceeding tolerance")
+  SECTION("Clamping bounds out-of-range values without throwing")
   {
-    CHECK_THROWS_AS(reaction_chain.clamp_cumulative_progress({1.06, 0.5, 0.1}), dealii::ExceptionBase);
-    CHECK_THROWS_AS(reaction_chain.clamp_cumulative_progress({0.8, 0.5, -0.06}), dealii::ExceptionBase);
+    const std::vector<double> xi_clamped = reaction_chain.clamp_cumulative_progress({1.06, 0.5, -0.06});
+    const std::vector<double> expected = {1.0, 0.5, 0.0};
+    compare_vectors_approx(xi_clamped, expected);
   }
 
-  SECTION("Clamping throws on non-monotonic values exceeding tolerance")
+  SECTION("Validation throws outside tolerance")
   {
-    CHECK_THROWS_AS(reaction_chain.clamp_cumulative_progress({0.80, 0.87, 0.1}), dealii::ExceptionBase);
+    CHECK_THROWS_AS(reaction_chain.validate_cumulative_progress({1.06, 0.5, 0.1}), dealii::ExceptionBase);
+    CHECK_THROWS_AS(reaction_chain.validate_cumulative_progress({0.8, 0.5, -0.06}), dealii::ExceptionBase);
+  }
+
+  SECTION("Validation throws on non-monotonic values")
+  {
+    CHECK_THROWS_AS(reaction_chain.validate_cumulative_progress({0.80, 0.87, 0.1}), dealii::ExceptionBase);
+  }
+
+  SECTION("Validation passes inside tolerance")
+  {
+    CHECK_NOTHROW(reaction_chain.validate_cumulative_progress({1.04, 0.85, -0.04}));
   }
 
   SECTION("Clamping throws on NaN or Inf input")
@@ -423,21 +435,34 @@ TEST_CASE("Reaction Chain Kinetic Models Parsing")
     CHECK(parsed_default == "Interface controlled growth");
   }
 
-  SECTION("Parsing throws on invalid 'Tolerance in reaction progress'")
+  SECTION("Parsing accepts 'Tolerance in reaction progress' >= 1.0 (no range assert)")
   {
-    SECTION("Tolerance >= 1.0 throws")
-    {
-      dealii::ParameterHandler prm;
-      ReactionChain<2> reaction_chain;
-      ReactionChain<2>::declare_parameters(prm);
+    dealii::ParameterHandler prm;
+    ReactionChain<2> reaction_chain;
+    ReactionChain<2>::declare_parameters(prm);
 
-      prm.enter_subsection("Reaction chain");
+    prm.enter_subsection("Reaction chain");
+    {
+      prm.set("Kinetic models", "Interface controlled growth|Eutectoid decomposition|Interface controlled growth");
+      prm.set("Tolerance in reaction progress", "1e20");
+
+      prm.enter_subsection("Interface controlled growth");
       {
-        prm.set("Tolerance in reaction progress", "1.0");
+        prm.set("Kinetic prefactors", "4.44e-4|4.44e-4");
+        prm.set("Activation enthalpies", "274e3|274e3");
+        prm.set("Activation volumes", "3.3e-6|3.3e-6");
       }
       prm.leave_subsection();
 
-      CHECK_THROWS_AS(reaction_chain.parse_parameters(prm), dealii::ExceptionBase);
+      prm.enter_subsection("Eutectoid decomposition");
+      {
+        prm.set("Kinetic prefactors", "5.08e-11");
+        prm.set("Activation energies", "355e3");
+      }
+      prm.leave_subsection();
     }
+    prm.leave_subsection();
+
+    CHECK_NOTHROW(reaction_chain.parse_parameters(prm));
   }
 }
