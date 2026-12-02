@@ -28,6 +28,8 @@
 #include <deal.II/fe/fe_values.h>
 #include <deal.II/numerics/vector_tools.h>
 
+#include <functional>
+
 
 namespace aspect
 {
@@ -38,156 +40,150 @@ namespace aspect
     // create a fully distributed vector since we
     // need to write into it and we can not
     // write into vectors with ghost elements
-    LinearAlgebra::BlockVector initial_solution;
-    double max_sum_comp = 0.0;
+    LinearAlgebra::BlockVector initial_solution_vector;
+    initial_solution_vector.reinit(system_rhs, false);
 
-    // we need to track whether we need to normalize the totality of fields
-    bool normalize_composition = false;
+    // Track the field being evaluated at the moment so that exceptions can be reported
+    // with its name. Zero denotes temperature, and c+1 denotes composition c.
+    unsigned int current_field = 0;
 
-    initial_solution.reinit(system_rhs, false);
+    // Interpolate temperature and all compositional fields together,
+    // selecting only their components. This vector of functions will
+    // be used to fill the relevant component of the initial solution
+    // vector.
+    std::vector<std::function<double (const Point<dim> &)>> initial_values(
+      introspection.n_components,
+      [](const Point<dim> &)
+    {
+      return 0.0;
+    });
 
-    // Interpolate each temperature and compositional field separately,
-    // selecting only that field's component. This excludes the pressure,
-    // which may use the non-interpolatory FE_DGP element. Both FE_Q and
-    // FE_DGQ, used for temperature and composition, have nodal support points.
-    //
-    // TODO: it would be great if we had a cleaner way than iterating to 1+n_fields.
-    // Additionally, the n==1 logic for normalization at the bottom is not pretty.
-    for (unsigned int n=0; n<1+introspection.n_compositional_fields; ++n)
+    initial_values[introspection.component_indices.temperature] =
+      [this, &current_field](const Point<dim> &p)
+    {
+      current_field = 0;
+      return initial_temperature_manager->initial_temperature(p);
+    };
+
+    ComponentMask initial_solution_component_mask = introspection.component_masks.temperature;
+
+    for (unsigned int c=0; c<introspection.n_compositional_fields; ++c)
       {
-        const AdvectionField advf = ((n == 0) ? AdvectionField::temperature()
-                                     : AdvectionField::composition(n-1));
+        const unsigned int component = introspection.component_indices.compositional_fields[c];
+        initial_solution_component_mask.set(component, true);
+        initial_values[component] =
+          [this, c, &current_field](const Point<dim> &p)
+        {
+          current_field = c+1;
+          return initial_composition_manager->initial_composition(p, c);
+        };
+      }
 
-        const unsigned int base_element = advf.base_element(introspection);
+    const FunctionFromFunctionObjects<dim> initial_solution_function(initial_values);
+    try
+      {
+        VectorTools::interpolate(*mapping,
+                                 dof_handler,
+                                 initial_solution_function,
+                                 initial_solution_vector,
+                                 initial_solution_component_mask);
+      }
+    // initial conditions that throw exceptions usually do not result in
+    // anything good because they result in an unwinding of the stack
+    // and, if only one processor triggers an exception, the
+    // destruction of objects often causes a deadlock. thus, if
+    // an exception is generated, catch it, print an error message,
+    // and abort the program
+    catch (std::exception &exc)
+      {
+        const std::string field_name = (current_field == 0
+                                        ?
+                                        "temperature"
+                                        :
+                                        introspection.name_for_compositional_index(current_field-1));
 
-        // get the temperature/composition support points
-        const std::vector<Point<dim>> support_points
+        std::cerr << std::endl << std::endl
+                  << "----------------------------------------------------"
+                  << std::endl;
+        std::cerr << "Exception on MPI process <"
+                  << Utilities::MPI::this_mpi_process(MPI_COMM_WORLD)
+                  << "> while setting the initial condition for field <"
+                  << field_name
+                  << ">: " << std::endl
+                  << exc.what() << std::endl
+                  << "Aborting!" << std::endl
+                  << "----------------------------------------------------"
+                  << std::endl;
+
+        // terminate the program!
+        MPI_Abort (MPI_COMM_WORLD, 1);
+      }
+    catch (...)
+      {
+        const std::string field_name = (current_field == 0
+                                        ?
+                                        "temperature"
+                                        :
+                                        introspection.name_for_compositional_index(current_field-1));
+
+        std::cerr << std::endl << std::endl
+                  << "----------------------------------------------------"
+                  << std::endl;
+        std::cerr << "Exception on MPI process <"
+                  << Utilities::MPI::this_mpi_process(MPI_COMM_WORLD)
+                  << "> while setting the initial condition for field <"
+                  << field_name
+                  << ">: " << std::endl;
+        std::cerr << "Unknown exception!" << std::endl
+                  << "Aborting!" << std::endl
+                  << "----------------------------------------------------"
+                  << std::endl;
+
+        // terminate the program!
+        MPI_Abort (MPI_COMM_WORLD, 1);
+      }
+
+    initial_solution_vector.compress(VectorOperation::insert);
+
+    // check that the sum of certain compositional fields
+    // does not exceed one, if this is specified in the input file
+    if (parameters.normalized_fields.size()>0)
+      {
+        double max_sum_composition = 0.0;
+        bool normalize_composition = false;
+
+        // Perform the normalization check at the support points of the first
+        // compositional field, including when fields use different elements.
+        const unsigned int base_element = AdvectionField::composition(0).base_element(introspection);
+        const std::vector<Point<dim>> &support_points
           = finite_element.base_element(base_element).get_unit_support_points();
         Assert (support_points.size() != 0,
                 ExcInternalError());
 
-        // create an FEValues object with just the temperature/composition element
         FEValues<dim> fe_values (*mapping, finite_element,
                                  support_points,
                                  update_quadrature_points);
 
-        std::vector<types::global_dof_index> local_dof_indices (finite_element.dofs_per_cell);
+        for (const auto &cell : dof_handler.active_cell_iterators())
+          if (cell->is_locally_owned())
+            {
+              fe_values.reinit (cell);
 
-        const VectorFunctionFromScalarFunctionObject<dim, double> &advf_init_function
-          =
-            (advf.is_temperature()
-             ?
-             VectorFunctionFromScalarFunctionObject<dim, double>(
-               [&](const Point<dim> &p) -> double
-        {
-          return initial_temperature_manager->initial_temperature(p);
-        },
-        introspection.component_indices.temperature,
-        introspection.n_components)
-        :
-        VectorFunctionFromScalarFunctionObject<dim, double>(
-          [&](const Point<dim> &p) -> double
-        {
-          return initial_composition_manager->initial_composition(p, n-1);
-        },
-        introspection.component_indices.compositional_fields[n-1],
-        introspection.n_components));
+              // Go through the support points for each cell
+              for (unsigned int i=0; i<support_points.size(); ++i)
+                {
+                  double sum = 0;
+                  for (const unsigned int field : parameters.normalized_fields)
+                    sum += initial_composition_manager->initial_composition(fe_values.quadrature_point(i),
+                                                                            field);
 
-        const ComponentMask advf_mask =
-          (advf.is_temperature()
-           ?
-           introspection.component_masks.temperature
-           :
-           introspection.component_masks.compositional_fields[n-1]);
-
-        try
-          {
-            VectorTools::interpolate(*mapping,
-                                     dof_handler,
-                                     advf_init_function,
-                                     initial_solution,
-                                     advf_mask);
-          }
-        // initial conditions that throw exceptions usually do not result in
-        // anything good because they result in an unwinding of the stack
-        // and, if only one processor triggers an exception, the
-        // destruction of objects often causes a deadlock. thus, if
-        // an exception is generated, catch it, print an error message,
-        // and abort the program
-        catch (std::exception &exc)
-          {
-            const std::string field_name = (advf.is_temperature()
-                                            ?
-                                            "temperature"
-                                            :
-                                            introspection.name_for_compositional_index(n-1));
-
-            std::cerr << std::endl << std::endl
-                      << "----------------------------------------------------"
-                      << std::endl;
-            std::cerr << "Exception on MPI process <"
-                      << Utilities::MPI::this_mpi_process(MPI_COMM_WORLD)
-                      << "> while setting the initial condition for field <"
-                      << field_name
-                      << ">: " << std::endl
-                      << exc.what() << std::endl
-                      << "Aborting!" << std::endl
-                      << "----------------------------------------------------"
-                      << std::endl;
-
-            // terminate the program!
-            MPI_Abort (MPI_COMM_WORLD, 1);
-          }
-        catch (...)
-          {
-            const std::string field_name = (advf.is_temperature()
-                                            ?
-                                            "temperature"
-                                            :
-                                            introspection.name_for_compositional_index(n-1));
-
-            std::cerr << std::endl << std::endl
-                      << "----------------------------------------------------"
-                      << std::endl;
-            std::cerr << "Exception on MPI process <"
-                      << Utilities::MPI::this_mpi_process(MPI_COMM_WORLD)
-                      << "> while setting the initial condition for field <"
-                      << field_name
-                      << ">: " << std::endl;
-            std::cerr << "Unknown exception!" << std::endl
-                      << "Aborting!" << std::endl
-                      << "----------------------------------------------------"
-                      << std::endl;
-
-            // terminate the program!
-            MPI_Abort (MPI_COMM_WORLD, 1);
-          }
-
-        if (parameters.normalized_fields.size()>0 && n==1)
-          for (const auto &cell : dof_handler.active_cell_iterators())
-            if (cell->is_locally_owned())
-              {
-                fe_values.reinit (cell);
-
-                // Go through the support points for each dof
-                for (unsigned int i=0; i<finite_element.base_element(base_element).dofs_per_cell; ++i)
-                  {
-                    // if it is specified in the parameter file that the sum of all compositional fields
-                    // must not exceed one, this should be checked
-                    double sum = 0;
-                    for (unsigned int m=0; m<parameters.normalized_fields.size(); ++m)
-                      sum += initial_composition_manager->initial_composition(fe_values.quadrature_point(i),
-                                                                              parameters.normalized_fields[m]);
-
-                    if (std::abs(sum) > 1.0+std::numeric_limits<double>::epsilon())
-                      {
-                        max_sum_comp = std::max(sum, max_sum_comp);
-                        normalize_composition = true;
-                      }
-                  }
-              }
-
-        initial_solution.compress(VectorOperation::insert);
+                  if (std::abs(sum) > 1.0+std::numeric_limits<double>::epsilon())
+                    {
+                      max_sum_composition = std::max(sum, max_sum_composition);
+                      normalize_composition = true;
+                    }
+                }
+            }
 
         // if at least one processor decides that it needs
         // to normalize, do the same on all processors.
@@ -195,16 +191,14 @@ namespace aspect
                                  mpi_communicator)
             == 1)
           {
-            const double global_max
-              = Utilities::MPI::max (max_sum_comp, mpi_communicator);
+            const double global_max_sum_composition
+              = Utilities::MPI::max (max_sum_composition, mpi_communicator);
 
-            if (n==1)
-              pcout << "Sum of compositional fields is not one, fields will be normalized"
-                    << std::endl;
+            pcout << "Sum of compositional fields is not one, fields will be normalized"
+                  << std::endl;
 
-            for (unsigned int m=0; m<parameters.normalized_fields.size(); ++m)
-              if (n-1==parameters.normalized_fields[m])
-                initial_solution.block(introspection.block_indices.compositional_fields[n-1]) /= global_max;
+            for (const unsigned int field : parameters.normalized_fields)
+              initial_solution_vector.block(introspection.block_indices.compositional_fields[field]) /= global_max_sum_composition;
           }
       }
 
@@ -213,7 +207,7 @@ namespace aspect
     // we need the current constraints to be correct for
     // the current time
     compute_current_constraints ();
-    current_constraints.distribute(initial_solution);
+    current_constraints.distribute(initial_solution_vector);
 
     // Now copy the temperature and initial composition blocks into the solution variables
 
@@ -224,10 +218,10 @@ namespace aspect
 
         const unsigned int blockidx = advf.block_index(introspection);
 
-        solution.block(blockidx) = initial_solution.block(blockidx);
-        old_solution.block(blockidx) = initial_solution.block(blockidx);
-        old_old_solution.block(blockidx) = initial_solution.block(blockidx);
-        current_linearization_point.block(blockidx) = initial_solution.block(blockidx);
+        solution.block(blockidx) = initial_solution_vector.block(blockidx);
+        old_solution.block(blockidx) = initial_solution_vector.block(blockidx);
+        old_old_solution.block(blockidx) = initial_solution_vector.block(blockidx);
+        current_linearization_point.block(blockidx) = initial_solution_vector.block(blockidx);
       }
   }
 
