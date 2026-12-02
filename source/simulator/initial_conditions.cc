@@ -154,7 +154,7 @@ namespace aspect
 
         // Perform the normalization check at the support points of the first
         // compositional field, including when fields use different elements.
-        const unsigned int base_element = AdvectionField::composition(0).base_element(introspection);
+        const unsigned int base_element = AdvectionField::composition(parameters.normalized_fields[0]).base_element(introspection);
         const std::vector<Point<dim>> &support_points
           = finite_element.base_element(base_element).get_unit_support_points();
         Assert (support_points.size() != 0,
