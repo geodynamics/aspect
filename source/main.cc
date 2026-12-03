@@ -841,7 +841,7 @@ int main (int argc, char *argv[])
         {
           output_version = true;
         }
-      else if (arg.starts_with("-j") || arg.starts_with("--threads"))
+      else if (arg.compare(0,2,"-j") == 0 || arg.compare(0,9,"--threads") == 0)
         {
           max_num_threads = numbers::invalid_unsigned_int;
           std::string thread_count;
@@ -868,12 +868,12 @@ int main (int argc, char *argv[])
               thread_count = arg.substr(2);
               explicit_thread_count = true;
             }
-          else if (arg.starts_with("-j="))
+          else if (arg.compare(0,3,"-j=") == 0)
             {
               thread_count = arg.substr(3);
               explicit_thread_count = true;
             }
-          else if (arg.starts_with("--threads="))
+          else if (arg.compare(0,10,"--threads=") == 0)
             {
               thread_count = arg.substr(10);
               explicit_thread_count = true;
