@@ -1,0 +1,9 @@
+New: The command line options -j and --threads now accept an optional positive
+integer to limit the number of computational threads per MPI process. For
+example, `mpirun -np 2 ./aspect -j 2 model.prm` runs two MPI processes with up
+to two computational threads each. The forms -j2 and --threads=2 are also
+accepted. Omitting the number retains automatic thread selection, and omitting
+the option retains single-threaded execution per MPI process. The environment
+variable DEAL_II_NUM_THREADS remains an additional upper bound.
+<br>
+(Rene Gassmoeller, 2026/12/01)

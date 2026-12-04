@@ -12,16 +12,39 @@ than the available number of cores per node on a cluster to increase the
 available memory per core. Running with for example two threads per process
 will offset some of the performance loss you will see in these situations.
 
-Multithreading is controlled by setting the command line parameter `-j` or
-`--threads`. If the parameter is not set,
-ASPECT will create exactly one thread per MPI
-process, i.e. multithreading is disabled. Appending the parameter allows
-ASPECT to spawn several threads per MPI process. Note
-that the internally used TBB library will determine the number of threads
-based on the number of available cores, i.e., if you start 2&nbsp;MPI
-processes on a quadcore machine with hyperthreading (8 logical cores),
-ASPECT will spawn 4 threads on each MPI process. Also
-note that there is no guarantee that the final number of threads will exactly
-match the number of available logical cores if you start with a number of
-processes that is not a divisor of your logical cores (e.g. 3 MPI processes
-for 8 logical cores).
+Multithreading is controlled by the command line option `-j` or `--threads`,
+placed before the parameter file name. Without this option, ASPECT uses one
+computational thread per MPI process, i.e. multithreading is disabled.
+
+To limit the number of computational threads per MPI process, supply a positive
+integer, for example `-j 2`. The forms `-j2`, `--threads 2`, and `--threads=2`
+are equivalent. For example,
+
+```{code-block} bash
+mpirun -np 2 ./aspect -j 2 model.prm
+```
+
+starts two MPI processes, each using up to two computational threads. This
+limit does not include auxiliary threads created by MPI or independent library
+thread pools. The environment variable `DEAL_II_NUM_THREADS`, if set, provides
+an additional upper bound: the smaller of the command line value and the
+environment variable is used.
+
+ASPECT does not check whether an explicitly requested thread count fits the
+available CPUs. Allocate sufficient CPUs per MPI process and configure process
+binding through your MPI launcher or scheduler. For example, with Open MPI,
+
+```{code-block} bash
+mpirun -np 2 --map-by slot:PE=2 --bind-to core ./aspect -j 2 model.prm
+```
+
+assigns two cores to each of the two MPI processes. With Slurm, the corresponding
+request is `srun --ntasks=2 --cpus-per-task=2 ./aspect -j 2 model.prm`, provided
+the job allocation supplies these resources.
+
+Omitting the number, as in `./aspect -j model.prm`, retains automatic thread
+selection. In this case deal.II determines the thread limit based on the number
+of CPUs and MPI processes on each node, also respecting `DEAL_II_NUM_THREADS`.
+For example, two MPI processes on a machine with eight logical CPUs receive a
+limit of four threads each. Actual concurrency can also be restricted by process
+binding and the threading backend.
