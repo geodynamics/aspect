@@ -120,9 +120,26 @@ namespace aspect
 
       template <int dim>
       void
-      CpoBinghamAverage<dim>::update_particle_properties(const ParticleUpdateInputs<dim> &/*inputs*/,
+      CpoBinghamAverage<dim>::update_particle_properties(const ParticleUpdateInputs<dim> &inputs,
                                                          typename ParticleHandler<dim>::particle_iterator_range &particles) const
       {
+        // Use a stable cell identity instead of a rank-local active cell index.
+        // Mix the seed inputs rather than adding them, so different combinations
+        // of cell and time step numbers do not trivially give the same seed.
+        const auto cell_id = inputs.current_cell->id().template to_binary<dim>();
+        small_vector<unsigned int,10> seed_data {random_number_seed, this->get_timestep_number()};
+        for (unsigned int i = 0; i < cell_id.size(); ++i)
+          {
+            // Split each entry into low and high 32-bit words for std::seed_seq.
+            // Cast to unsigned long long int (at least 64 bits) before shifting:
+            // older deal.II versions use 32-bit entries, for which shifting
+            // by 32 would be undefined.
+            // The unsigned int casts extract each word in the seed input type.
+            seed_data.push_back(static_cast<unsigned int>(cell_id[i]));
+            seed_data.push_back(static_cast<unsigned int>(static_cast<unsigned long long int>(cell_id[i]) >> 32));
+          }
+        std::seed_seq seed(seed_data.begin(), seed_data.end());
+        std::mt19937 random_number_generator(seed);
         std::vector<double> volume_fractions_grains(n_grains);
         std::vector<Tensor<2,3>> rotation_matrices_grains(n_grains);
 
@@ -138,7 +155,7 @@ namespace aspect
                     rotation_matrices_grains[grain_i] = cpo_particle_property->get_rotation_matrix_grains(cpo_data_position,data,mineral_i,grain_i);
                   }
 
-                const std::vector<Tensor<2,3>> weighted_rotation_matrices = Utilities::rotation_matrices_random_draw_volume_weighting(volume_fractions_grains, rotation_matrices_grains, n_samples, this->random_number_generator);
+                const std::vector<Tensor<2,3>> weighted_rotation_matrices = Utilities::rotation_matrices_random_draw_volume_weighting(volume_fractions_grains, rotation_matrices_grains, n_samples, random_number_generator);
 
                 switch (rotation_format)
                   {
