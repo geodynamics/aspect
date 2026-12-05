@@ -39,7 +39,7 @@ Number of degrees of freedom: 15,627 (6,387+4,290+561+2,145+561+561+561+561)
    Solving porosity system ... 4 iterations.
    Solving Stokes system (direct)... done.
    Solving fluid velocity system... 12 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0.000220202, 0.0288581, 0, 0, 0, 1.76669
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0.000217694, 0.0288581, 0, 0, 0, 1.76669
       Relative nonlinear residual (total system) after nonlinear iteration 1: 1.76669
 
    Solving temperature system... 5 iterations.
@@ -48,8 +48,8 @@ Number of degrees of freedom: 15,627 (6,387+4,290+561+2,145+561+561+561+561)
    Solving porosity system ... 4 iterations.
    Solving Stokes system (direct)... done.
    Solving fluid velocity system... 12 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 7.66726e-07, 0.00156113, 0, 0, 0, 0.0625681
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.0625681
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 7.66517e-07, 0.00156112, 0, 0, 0, 0.0625678
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.0625678
 
    Solving temperature system... 4 iterations.
    Advecting particles (particle manager 1)...  done.
@@ -57,8 +57,8 @@ Number of degrees of freedom: 15,627 (6,387+4,290+561+2,145+561+561+561+561)
    Solving porosity system ... 3 iterations.
    Solving Stokes system (direct)... done.
    Solving fluid velocity system... 12 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 6.15328e-08, 6.71046e-05, 0, 0, 0, 0.00195499
-      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.00195499
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 6.15511e-08, 6.71043e-05, 0, 0, 0, 0.00195498
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.00195498
 
    Solving temperature system... 3 iterations.
    Advecting particles (particle manager 1)...  done.
@@ -66,8 +66,8 @@ Number of degrees of freedom: 15,627 (6,387+4,290+561+2,145+561+561+561+561)
    Solving porosity system ... 3 iterations.
    Solving Stokes system (direct)... done.
    Solving fluid velocity system... 12 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.72621e-09, 3.86374e-06, 0, 0, 0, 0.000150215
-      Relative nonlinear residual (total system) after nonlinear iteration 4: 0.000150215
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.72731e-09, 3.86371e-06, 0, 0, 0, 0.000150214
+      Relative nonlinear residual (total system) after nonlinear iteration 4: 0.000150214
 
    Solving temperature system... 2 iterations.
    Advecting particles (particle manager 1)...  done.
@@ -75,8 +75,8 @@ Number of degrees of freedom: 15,627 (6,387+4,290+561+2,145+561+561+561+561)
    Solving porosity system ... 2 iterations.
    Solving Stokes system (direct)... done.
    Solving fluid velocity system... 12 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.25969e-10, 1.47814e-07, 0, 0, 0, 4.71333e-06
-      Relative nonlinear residual (total system) after nonlinear iteration 5: 4.71333e-06
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.26016e-10, 1.47813e-07, 0, 0, 0, 4.71329e-06
+      Relative nonlinear residual (total system) after nonlinear iteration 5: 4.71329e-06
 
 
    Postprocessing:

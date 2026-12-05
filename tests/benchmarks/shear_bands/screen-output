@@ -53,32 +53,32 @@ Number of degrees of freedom: 30,824 (8,514+4,177+8,514+1,105+4,257+4,257)
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 10+0 iterations.
    Solving fluid velocity system... 11 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0.00261608, 0.00039958
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.00039958
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0.00261449, 0.000399534
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.000399534
 
    Skipping temperature solve because RHS is zero.
    Solving porosity system ... 21 iterations.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 10+0 iterations.
    Solving fluid velocity system... 11 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0.000365742, 0.000243985
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.000243985
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0.000365758, 0.000243988
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.000243988
 
    Skipping temperature solve because RHS is zero.
    Solving porosity system ... 21 iterations.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 10+0 iterations.
    Solving fluid velocity system... 11 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0.000247726, 0.000178924
-      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.000178924
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0.000247763, 0.000178949
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.000178949
 
    Skipping temperature solve because RHS is zero.
    Solving porosity system ... 21 iterations.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 10+0 iterations.
    Solving fluid velocity system... 11 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0.000211639, 0.00014165
-      Relative nonlinear residual (total system) after nonlinear iteration 4: 0.00014165
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0.000211679, 0.000141683
+      Relative nonlinear residual (total system) after nonlinear iteration 4: 0.000141683
 
 
    WARNING: The nonlinear solver in the current timestep failed to converge.

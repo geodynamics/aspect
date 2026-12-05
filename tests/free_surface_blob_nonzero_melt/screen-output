@@ -49,7 +49,7 @@ Number of mesh deformation degrees of freedom: 11,842
 *** Timestep 1:  t=5986.37 years, dt=5986.37 years
    Solving mesh displacement system... 11 iterations.
    Solving temperature system... 9 iterations.
-   Solving porosity system ... 9 iterations.
+   Solving porosity system ... 10 iterations.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 0+16 iterations.
    Solving fluid velocity system... 12 iterations.
@@ -58,21 +58,21 @@ Number of mesh deformation degrees of freedom: 11,842
      Topography min/max:        -124.8 m, 135 m
      RMS, max velocity:         0.0103 m/year, 0.0173 m/year
      Writing graphical output:  output-free_surface_blob_nonzero_melt/solution/solution-00001
-     Compositions min/max/mass: -6.115e-07/0.02008/5.948e+08
+     Compositions min/max/mass: -9.342e-07/0.02011/5.948e+08
 
 *** Timestep 2:  t=10000 years, dt=4013.63 years
    Solving mesh displacement system... 11 iterations.
    Solving temperature system... 9 iterations.
    Solving porosity system ... 9 iterations.
    Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 0+15 iterations.
+   Solving Stokes system (AMG)... 0+16 iterations.
    Solving fluid velocity system... 12 iterations.
 
    Postprocessing:
-     Topography min/max:        -186.8 m, 203.6 m
+     Topography min/max:        -186.8 m, 203.7 m
      RMS, max velocity:         0.00971 m/year, 0.0161 m/year
      Writing graphical output:  output-free_surface_blob_nonzero_melt/solution/solution-00002
-     Compositions min/max/mass: -9.652e-07/0.02005/5.948e+08
+     Compositions min/max/mass: -1.477e-06/0.02009/5.948e+08
 
 Termination requested by criterion: end time
 
