@@ -15,7 +15,7 @@ Number of degrees of freedom: 65,924 (8,450+1,089+1,089+9,216+9,216+9,216+9,216+
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 0+23 iterations.
       Newton system information: Norm of the rhs: 4.27918e+13
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.36302e-17, 0, 0, 0, 0, 0, 0, 1
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.92761e-17, 0, 0, 0, 0, 0, 0, 1
       Relative nonlinear residual (total system) after nonlinear iteration 1: 1
 
    Postprocessing:
@@ -27,13 +27,13 @@ Number of degrees of freedom: 65,924 (8,450+1,089+1,089+9,216+9,216+9,216+9,216+
    Skipping ve_stress_xx composition solve because RHS is zero.
    Skipping ve_stress_yy composition solve because RHS is zero.
    Skipping ve_stress_xy composition solve because RHS is zero.
-   Solving block system ... 2 iterations.
-   Solving air system ... 2 iterations.
-   Solving inclusion system ... 1 iterations.
+   Solving block system ... 0 iterations.
+   Solving air system ... 0 iterations.
+   Solving inclusion system ... 0 iterations.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 0+26 iterations.
       Newton system information: Norm of the rhs: 9.08232e+11, Derivative scaling factor: 0
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.92761e-17, 0, 0, 0, 0, 0, 0, 0.0212244
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.36302e-17, 0, 0, 0, 0, 0, 0, 0.0212244
       Relative nonlinear residual (total system) after nonlinear iteration 2: 0.0212244
 
    Postprocessing:
@@ -45,9 +45,9 @@ Number of degrees of freedom: 65,924 (8,450+1,089+1,089+9,216+9,216+9,216+9,216+
    Skipping ve_stress_xx composition solve because RHS is zero.
    Skipping ve_stress_yy composition solve because RHS is zero.
    Skipping ve_stress_xy composition solve because RHS is zero.
-   Solving block system ... 2 iterations.
-   Solving air system ... 2 iterations.
-   Solving inclusion system ... 1 iterations.
+   Solving block system ... 0 iterations.
+   Solving air system ... 0 iterations.
+   Solving inclusion system ... 0 iterations.
    The linear solver tolerance is set to 0.1. 
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 0+1 iterations.
@@ -64,14 +64,14 @@ Number of degrees of freedom: 65,924 (8,450+1,089+1,089+9,216+9,216+9,216+9,216+
    Skipping ve_stress_xx composition solve because RHS is zero.
    Skipping ve_stress_yy composition solve because RHS is zero.
    Skipping ve_stress_xy composition solve because RHS is zero.
-   Solving block system ... 1 iterations.
-   Solving air system ... 1 iterations.
-   Solving inclusion system ... 2 iterations.
+   Solving block system ... 0 iterations.
+   Solving air system ... 0 iterations.
+   Solving inclusion system ... 0 iterations.
    The linear solver tolerance is set to 0.1. 
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 0+1 iterations.
       Newton system information: Norm of the rhs: 7.27318e+11, Derivative scaling factor: 0
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.52391e-17, 0, 0, 0, 0, 0, 0, 0.0169967
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.36302e-17, 0, 0, 0, 0, 0, 0, 0.0169967
       Relative nonlinear residual (total system) after nonlinear iteration 4: 0.0169967
 
    Postprocessing:
@@ -83,14 +83,14 @@ Number of degrees of freedom: 65,924 (8,450+1,089+1,089+9,216+9,216+9,216+9,216+
    Skipping ve_stress_xx composition solve because RHS is zero.
    Skipping ve_stress_yy composition solve because RHS is zero.
    Skipping ve_stress_xy composition solve because RHS is zero.
-   Solving block system ... 2 iterations.
-   Solving air system ... 2 iterations.
-   Solving inclusion system ... 2 iterations.
+   Solving block system ... 0 iterations.
+   Solving air system ... 0 iterations.
+   Solving inclusion system ... 0 iterations.
    The linear solver tolerance is set to 0.1. 
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 0+1 iterations.
       Newton system information: Norm of the rhs: 7.23526e+11, Derivative scaling factor: 0
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.98693e-17, 0, 0, 0, 0, 0, 0, 0.016908
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.36302e-17, 0, 0, 0, 0, 0, 0, 0.016908
       Relative nonlinear residual (total system) after nonlinear iteration 5: 0.016908
 
    Postprocessing:
