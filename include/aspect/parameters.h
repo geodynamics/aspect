@@ -652,6 +652,8 @@ namespace aspect
     // subsection: Operator splitting parameters
     typename ReactionSolverType::Kind reaction_solver_type;
     double                         ARKode_relative_tolerance;
+    double                         ARKode_initial_time_step;
+    double                         ARKode_minimum_time_step;
     double                         reaction_time_step;
     unsigned int                   reaction_steps_per_advection_step;
 
