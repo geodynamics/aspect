@@ -90,3 +90,17 @@ jobs:
     - name: check parameter documentation
       run: |
         git diff --exit-code
+    - name: headers
+      run: |
+        cd .reuse
+        ./update_copyright_dealii.sh
+        git diff > changes-headers.diff
+    - name: archive reuse header results
+      uses: actions/upload-artifact@v7
+      with:
+        name: changes-headers.diff
+        path: .reuse/changes-headers.diff
+        archive: false
+    - name: check header style and copyright years
+      run: |
+        git diff --exit-code
