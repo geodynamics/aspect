@@ -52,6 +52,11 @@
 #include <deal.II/fe/fe_values.h>
 
 #include <deal.II/sundials/arkode.h>
+#if DEAL_II_VERSION_GTE(9,8,0)
+#include <deal.II/sundials/arkode_exception.h>
+#endif
+
+#include <arkode/arkode_arkstep.h>
 
 #include <fstream>
 #include <iostream>
@@ -1779,14 +1784,13 @@ namespace aspect
     heating_model_manager.create_additional_material_model_inputs_and_outputs(in, out);
 
     // We use SUNDIALs ARKode to compute the reactions. Set up the required parameters.
-    // TODO: Should we change some of these based on the Reaction time step input parameter?
     using VectorType = Vector<double>;
     SUNDIALS::ARKode<VectorType>::AdditionalData data;
     data.initial_time = time;
     data.final_time = time + time_step;
-    data.initial_step_size = 0.001 * time_step;
+    data.initial_step_size = parameters.ARKode_initial_time_step * time_step;
     data.output_period = time_step;
-    data.minimum_step_size = 1.e-6 * time_step;
+    data.minimum_step_size = parameters.ARKode_minimum_time_step * time_step;
 
     // Both tolerances are added, but the composition might become 0.
     // We therefore set the absolute tolerance to a very small value.
@@ -1794,6 +1798,15 @@ namespace aspect
     data.absolute_tolerance = 1e-10;
 
     SUNDIALS::ARKode<VectorType> ode(data);
+
+    // deal.II's ARKode wrapper does not apply AdditionalData::minimum_step_size as of
+    // deal.II 9.9.0pre.
+    // Set it explicitly so that the requested lower bound is enforced.
+    ode.custom_setup = [&data] (void *arkode_mem)
+    {
+      const int status = ARKStepSetMinStep(arkode_mem, data.minimum_step_size);
+      AssertThrow(status >= 0, SUNDIALS::ExcARKodeError(status));
+    };
 
     std::vector<std::vector<double>> initial_values_C (n_q_points, std::vector<double> (introspection.n_compositional_fields));
     std::vector<double> initial_values_T (n_q_points);
