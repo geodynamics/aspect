@@ -1,0 +1,22 @@
+# Check that a smaller initial reaction time step changes the ARKode substep
+# count while preserving exponential decay of temperature and composition.
+# The two advection steps have different lengths (10 and 5 seconds) to exercise
+# the scaling of the reaction steps with the current advection time step.
+include $ASPECT_SOURCE_DIR/tests/benchmarks/exponential_decay.prm
+
+set End time = 15
+
+subsection Solver parameters
+  subsection Operator splitting parameters
+    set Reaction solver initial time step = 1e-6
+    set Reaction solver minimum time step = 1e-8
+  end
+end
+
+subsection Mesh refinement
+  set Initial global refinement = 1
+end
+
+subsection Postprocess
+  set List of postprocessors = composition statistics, ExponentialDecayPostprocessor
+end
