@@ -1,0 +1,20 @@
+# 1: Time step number
+# 2: Time (years)
+# 3: Time step size (years)
+# 4: Number of mesh cells
+# 5: Number of Stokes degrees of freedom
+# 6: Number of temperature degrees of freedom
+# 7: Iterations for temperature solver
+# 8: Iterations for Stokes solver
+# 9: Velocity iterations in Stokes preconditioner
+# 10: Schur complement iterations in Stokes preconditioner
+# 11: RMS velocity (m/year)
+# 12: Max. velocity (m/year)
+# 13: Minimal temperature (K)
+# 14: Average temperature (K)
+# 15: Maximal temperature (K)
+# 16: Average nondimensional temperature (K)
+# 17: Visualization file name
+0 0.000000000000e+00 0.000000000000e+00 64 659 289  0 13 14 14 2.25060141e-03 4.53255532e-03 2.73000000e+02 9.23000000e+02 1.57300000e+03 5.00000000e-01 output-visco_plastic_frank_kamenetskii_gravity/solution/solution-00000 
+1 1.378913120401e+07 1.378913120401e+07 64 659 289 12 13 14 14 3.39556996e-03 6.90353422e-03 2.73000000e+02 9.23005093e+02 1.57300000e+03 5.00003918e-01                                                                     "" 
+2 2.284246504887e+07 9.053333844860e+06 64 659 289 12 12 13 13 4.62154750e-03 9.41343911e-03 2.73000000e+02 9.23022358e+02 1.57300000e+03 5.00017198e-01                                                                     "" 

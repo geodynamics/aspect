@@ -1,0 +1,8 @@
+Fixed: The Frank-Kamenetskii flow law in the visco plastic material
+model now evaluates the gravity magnitude in its pressure scale at the
+same surface reference point as the reference density. Previously, it
+was evaluated at the first evaluation point of each batch of points,
+which made the viscosity depend on how points were grouped when gravity
+varies in space.
+<br>
+(Max Rudolph, 2026/12/05)

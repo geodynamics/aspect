@@ -294,7 +294,7 @@ namespace aspect
                     non_yielding_viscosity = frank_kamenetskii_rheology->compute_viscosity(in.temperature[i], j,
                                                                                            pressure_for_creep,
                                                                                            this->get_adiabatic_conditions().density(this->get_geometry_model().representative_point(0)),
-                                                                                           this->get_gravity_model().gravity_vector(in.position[0]).norm());
+                                                                                           this->get_gravity_model().gravity_vector(this->get_geometry_model().representative_point(0)).norm());
                     break;
                   }
                   case composite:
