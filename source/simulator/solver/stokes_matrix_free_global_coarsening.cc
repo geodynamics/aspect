@@ -1901,7 +1901,7 @@ namespace aspect
   {
     std::size_t total = active_cell_data.memory_consumption();
 
-    for (unsigned int level=level_cell_data.min_level(); level<level_cell_data.max_level(); ++level)
+    for (unsigned int level=level_cell_data.min_level(); level<=level_cell_data.max_level(); ++level)
       total += level_cell_data[level].memory_consumption();
 
     return total;
