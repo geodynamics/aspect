@@ -606,10 +606,17 @@ namespace aspect
                       ExcMessage("The freezing rate is not taken into account in models with fractional melting. "
                                  "Changing its value from the default of 0.0 is not allowed."));
 
-        // The index in the operator splitting settings is the compositional field index
-        // plus 1 for the temperature field (which is always listed first).
-        const unsigned int porosity_idx_reactions = this->introspection().compositional_index_for_name("porosity") + 1;
+        AssertThrow(this->introspection().compositional_name_exists("porosity"),
+                    ExcMessage("Reaction model `Katz 2003 mantle melting' only "
+                               "works if there is a compositional field called `porosity'."));
 
+        const unsigned int porosity_idx_reactions = AdvectionField::composition(this->introspection().compositional_index_for_name("porosity")).field_index();
+
+        AssertThrow(this->get_parameters().use_operator_splitting[porosity_idx_reactions],
+                    ExcMessage("Melt transport in the reaction model `Katz 2003 mantle melting' only works with operator splitting for the field `porosity'."));
+
+        // TODO the fixed_step reaction solver timestep can also be determined by the reaction_steps_per_advection_step
+        // parameter instead of the reaction_time_step.
         if (this->get_parameters().reaction_solver_type[porosity_idx_reactions] == Parameters<dim>::ReactionSolverType::fixed_step)
           {
             AssertThrow(melting_time_scale >= this->get_parameters().reaction_time_step[porosity_idx_reactions],
@@ -625,23 +632,34 @@ namespace aspect
                                    "You have to choose it in such a way that it is smaller than the inverse of the "
                                    "'Freezing rate' chosen in the material model, which is currently "
                                    + Utilities::to_string(1.0/freezing_rate) + "."));
-
           }
 
         if (this->include_melt_transport())
           {
-            const unsigned int peridotite_idx_reactions = this->introspection().compositional_index_for_name("peridotite") + 1;
+            const unsigned int peridotite_idx_reactions = AdvectionField::composition(this->introspection().compositional_index_for_name("peridotite")).field_index();
             AssertThrow(this->get_parameters().reaction_solver_type[peridotite_idx_reactions] == this->get_parameters().reaction_solver_type[porosity_idx_reactions],
                         ExcMessage("Reaction model `Katz 2003 mantle melting' only "
                                    "works if the reaction solver type is equal for the fields `porosity' and `peridotite'."));
 
-            AssertThrow(this->get_parameters().reaction_time_step[peridotite_idx_reactions] == this->get_parameters().reaction_time_step[porosity_idx_reactions],
-                        ExcMessage("Reaction model `Katz 2003 mantle melting' only "
-                                   "works if the reaction timestep is equal for the fields `porosity' and `peridotite'."));
+            if (this->get_parameters().reaction_solver_type[porosity_idx_reactions] == Parameters<dim>::ReactionSolverType::fixed_step)
+              {
+                AssertThrow(this->get_parameters().reaction_time_step[peridotite_idx_reactions] == this->get_parameters().reaction_time_step[porosity_idx_reactions],
+                            ExcMessage("Reaction model `Katz 2003 mantle melting' only "
+                                       "works if the reaction timestep is equal for the fields `porosity' and `peridotite'."));
+                AssertThrow(this->get_parameters().reaction_steps_per_advection_step[peridotite_idx_reactions] == this->get_parameters().reaction_steps_per_advection_step[porosity_idx_reactions],
+                            ExcMessage("Reaction model `Katz 2003 mantle melting' only "
+                                       "works if the reaction steps per advection step are equal for the fields `porosity' and `peridotite'."));
+              }
+            else if (this->get_parameters().reaction_solver_type[porosity_idx_reactions] == Parameters<dim>::ReactionSolverType::ARKode)
+              {
+                AssertThrow(this->get_parameters().ARKode_relative_tolerance[peridotite_idx_reactions] == this->get_parameters().ARKode_relative_tolerance[porosity_idx_reactions],
+                            ExcMessage("Reaction model `Katz 2003 mantle melting' only "
+                                       "works if the ARKode relative tolerances are equal for the fields `porosity' and `peridotite'."));
+              }
 
-            AssertThrow(this->get_parameters().reaction_solver_type[peridotite_idx_reactions] == this->get_parameters().reaction_solver_type[porosity_idx_reactions],
+            AssertThrow(this->get_parameters().reaction_strategy[peridotite_idx_reactions] == this->get_parameters().reaction_strategy[porosity_idx_reactions],
                         ExcMessage("Reaction model `Katz 2003 mantle melting' only "
-                                   "works if the reaction solver type is equal for the fields `porosity' and `peridotite'."));
+                                   "works if the reaction strategy is equal for the fields `porosity' and `peridotite'."));
           }
       }
     }

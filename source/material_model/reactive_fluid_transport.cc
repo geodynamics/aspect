@@ -515,9 +515,8 @@ namespace aspect
                       ExcMessage("Material model Reactive Fluid Transport only "
                                  "works if there is a compositional field called porosity."));
 
-          // The index in the operator splitting settings is the compositional field index
-          // plus 1 for the temperature field (which is always listed first).
-          const unsigned int porosity_index_reactions = this->introspection().compositional_index_for_name("porosity") + 1;
+          // Get the porosity index in the operator splitting settings.
+          const unsigned int porosity_index_reactions = AdvectionField::composition(this->introspection().compositional_index_for_name("porosity")).field_index();
 
           if (fluid_solid_reaction_scheme != katz2003)
             {
@@ -535,22 +534,23 @@ namespace aspect
           if (fluid_solid_reaction_scheme == no_reaction)
             {
               AssertThrow(this->get_parameters().use_operator_splitting[porosity_index_reactions] == false &&
-                          this->get_parameters().use_operator_splitting[this->introspection().compositional_index_for_name("bound_fluid")+1] == false,
+                          this->get_parameters().use_operator_splitting[AdvectionField::composition(this->introspection().compositional_index_for_name("bound_fluid")).field_index()] == false,
                           ExcMessage("The Fluid-reaction scheme no reaction should not be used with operator splitting for the fields `porosity' and `bound_fluid'."));
             }
 
           if (fluid_solid_reaction_scheme == zero_solubility)
             {
               AssertThrow(this->get_parameters().use_operator_splitting[porosity_index_reactions] &&
-                          this->get_parameters().use_operator_splitting[this->introspection().compositional_index_for_name("bound_fluid")+1],
+                          this->get_parameters().use_operator_splitting[AdvectionField::composition(this->introspection().compositional_index_for_name("bound_fluid")).field_index()],
                           ExcMessage("The Fluid-reaction scheme zero solubility must be used with operator splitting for the fields `porosity' and `bound_fluid'."));
             }
 
           if (fluid_solid_reaction_scheme == tian_approximation)
             {
               AssertThrow(this->get_parameters().use_operator_splitting[porosity_index_reactions] &&
-                          this->get_parameters().use_operator_splitting[this->introspection().compositional_index_for_name("bound_fluid")+1] &&
-                          this->get_parameters().reaction_solver_type[porosity_index_reactions] == Parameters<dim>::ReactionSolverType::fixed_step,
+                          this->get_parameters().use_operator_splitting[AdvectionField::composition(this->introspection().compositional_index_for_name("bound_fluid")).field_index()] &&
+                          this->get_parameters().reaction_solver_type[porosity_index_reactions] == Parameters<dim>::ReactionSolverType::fixed_step &&
+                          this->get_parameters().reaction_solver_type[AdvectionField::composition(this->introspection().compositional_index_for_name("bound_fluid")).field_index()] == Parameters<dim>::ReactionSolverType::fixed_step,
                           ExcMessage("The Fluid-reaction scheme tian approximation must be used with operator splitting "
                                      "for the fields `porosity' and `bound_fluid' and with 'Reaction solver type = fixed step'."));
             }
@@ -567,14 +567,49 @@ namespace aspect
               AssertThrow(fluid_reaction_time_scale > 0,
                           ExcMessage("The Fluid reaction time scale for operator splitting must be larger than 0!"));
 
-              if (fluid_solid_reaction_scheme != katz2003)
+              if (fluid_solid_reaction_scheme != katz2003 && fluid_solid_reaction_scheme != no_reaction)
                 {
-                  const unsigned int bound_fluid_index_reactions = this->introspection().compositional_index_for_name("bound_fluid") + 1;
+                  const unsigned int bound_fluid_index_reactions = AdvectionField::composition(this->introspection().compositional_index_for_name("bound_fluid")).field_index();
                   AssertThrow(this->get_parameters().reaction_solver_type[bound_fluid_index_reactions] == this->get_parameters().reaction_solver_type[porosity_index_reactions] &&
-                              this->get_parameters().reaction_time_step[bound_fluid_index_reactions] == this->get_parameters().reaction_time_step[porosity_index_reactions] &&
-                              this->get_parameters().reaction_steps_per_advection_step[bound_fluid_index_reactions] == this->get_parameters().reaction_steps_per_advection_step[porosity_index_reactions],
-                              ExcMessage("Material model Reactive Fluid Transport with operator splitting only works if the reaction solver type, "
-                                         "timestep and steps per advection step are equal for the fields `porosity' and `bound_fluid'."));
+                              this->get_parameters().reaction_strategy[bound_fluid_index_reactions] == this->get_parameters().reaction_strategy[porosity_index_reactions],
+                              ExcMessage("Material model Reactive Fluid Transport with operator splitting only works if the reaction solver type "
+                                         "and reaction strategy are equal for the fields `porosity' and `bound_fluid'."));
+
+                  if (this->get_parameters().reaction_solver_type[porosity_index_reactions] == Parameters<dim>::ReactionSolverType::fixed_step)
+                    {
+                      AssertThrow(this->get_parameters().reaction_time_step[bound_fluid_index_reactions] == this->get_parameters().reaction_time_step[porosity_index_reactions] &&
+                                  this->get_parameters().reaction_steps_per_advection_step[bound_fluid_index_reactions] == this->get_parameters().reaction_steps_per_advection_step[porosity_index_reactions],
+                                  ExcMessage("Material model Reactive Fluid Transport with operator splitting only works if the reaction "
+                                             "timestep and steps per advection step are equal for the fields `porosity' and `bound_fluid'."));
+                    }
+                  else if (this->get_parameters().reaction_solver_type[porosity_index_reactions] == Parameters<dim>::ReactionSolverType::ARKode)
+                    {
+                      AssertThrow(this->get_parameters().ARKode_relative_tolerance[bound_fluid_index_reactions] == this->get_parameters().ARKode_relative_tolerance[porosity_index_reactions],
+                                  ExcMessage("Material model Reactive Fluid Transport with operator splitting only works if the reaction "
+                                             "tolerance is equal for the fields `porosity' and `bound_fluid'."));
+                    }
+                }
+              else if (fluid_solid_reaction_scheme == katz2003)
+                {
+                  const unsigned int peridotite_index_reactions = AdvectionField::composition(this->introspection().compositional_index_for_name("peridotite")).field_index();
+                  AssertThrow(this->get_parameters().reaction_solver_type[peridotite_index_reactions] == this->get_parameters().reaction_solver_type[porosity_index_reactions] &&
+                              this->get_parameters().reaction_strategy[peridotite_index_reactions] == this->get_parameters().reaction_strategy[porosity_index_reactions],
+                              ExcMessage("Material model Reactive Fluid Transport with operator splitting only works if the reaction solver type "
+                                         "and reaction strategy are equal for the fields `porosity' and `peridotite'."));
+
+                  if (this->get_parameters().reaction_solver_type[porosity_index_reactions] == Parameters<dim>::ReactionSolverType::fixed_step)
+                    {
+                      AssertThrow(this->get_parameters().reaction_time_step[peridotite_index_reactions] == this->get_parameters().reaction_time_step[porosity_index_reactions] &&
+                                  this->get_parameters().reaction_steps_per_advection_step[peridotite_index_reactions] == this->get_parameters().reaction_steps_per_advection_step[porosity_index_reactions],
+                                  ExcMessage("Material model Reactive Fluid Transport with operator splitting only works if the reaction "
+                                             "timestep and steps per advection step are equal for the fields `porosity' and `peridotite'."));
+                    }
+                  else if (this->get_parameters().reaction_solver_type[porosity_index_reactions] == Parameters<dim>::ReactionSolverType::ARKode)
+                    {
+                      AssertThrow(this->get_parameters().ARKode_relative_tolerance[peridotite_index_reactions] == this->get_parameters().ARKode_relative_tolerance[porosity_index_reactions],
+                                  ExcMessage("Material model Reactive Fluid Transport with operator splitting only works if the reaction "
+                                             "tolerance is equal for the fields `porosity' and `peridotite'."));
+                    }
                 }
             }
 

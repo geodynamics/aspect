@@ -616,8 +616,8 @@ namespace aspect
       double reaction_fraction = 0.0;
       if (this->simulator_is_past_initialization())
         {
-          const unsigned int number_of_reaction_steps = std::max(static_cast<unsigned int>(this->get_timestep() / this->get_parameters().reaction_time_step[Fe_melt_idx]),
-                                                                 std::max(this->get_parameters().reaction_steps_per_advection_step[Fe_melt_idx],1U));
+          const unsigned int number_of_reaction_steps = std::max(static_cast<unsigned int>(this->get_timestep() / this->get_parameters().reaction_time_step[AdvectionField::composition(Fe_solid_idx).field_index()]),
+                                                                 std::max(this->get_parameters().reaction_steps_per_advection_step[AdvectionField::composition(Fe_solid_idx).field_index()],1U));
           reaction_time_step_size = this->get_timestep() / static_cast<double>(number_of_reaction_steps);
           reaction_fraction = reaction_time_step_size / melting_time_scale;
         }
@@ -1218,15 +1218,16 @@ namespace aspect
                                      "compositional field called 'molar_Fe_in_melt'."));
             }
 
-          // The index in the operator splitting settings is the compositional field index
-          // plus 1 for the temperature field (which is always listed first).
-          const unsigned int molar_Fe_in_solid_index_reactions = this->introspection().compositional_index_for_name("molar_Fe_in_solid") + 1;
+          // Get the index of the compositional field in the operator splitting settings.
+          const unsigned int molar_Fe_in_solid_index_reactions = AdvectionField::composition(this->introspection().compositional_index_for_name("molar_Fe_in_solid")).field_index();
 
           AssertThrow(this->get_parameters().use_operator_splitting[molar_Fe_in_solid_index_reactions] &&
                       this->get_parameters().reaction_solver_type[molar_Fe_in_solid_index_reactions] == Parameters<dim>::ReactionSolverType::fixed_step,
                       ExcMessage("The melt boukare material model has to be used with operator splitting, "
                                  "and the reaction solver needs to be `fixed step'."));
 
+          // TODO the melting_time_scale and reaction_time_step are only relevant when include_melt_transport is true,
+          // but they are used to compute a reaction_time_step_size whether melt transport is included or not.
           AssertThrow(melting_time_scale >= this->get_parameters().reaction_time_step[molar_Fe_in_solid_index_reactions],
                       ExcMessage("The reaction time step " + Utilities::to_string(this->get_parameters().reaction_time_step[molar_Fe_in_solid_index_reactions])
                                  + " in the operator splitting scheme is too large to compute melting rates! "
@@ -1234,10 +1235,17 @@ namespace aspect
                                  "operator splitting' chosen in the material model, which is currently "
                                  + Utilities::to_string(melting_time_scale) + "."));
 
+          AssertThrow(melting_time_scale > 0.0,
+                      ExcMessage("The Melting time scale for operator splitting must be larger than 0!"));
+
           if (this->include_melt_transport())
             {
-              const unsigned int porosity_index_reactions = this->introspection().compositional_index_for_name("porosity") + 1;
-              const unsigned int molar_Fe_in_melt_index_reactions = this->introspection().compositional_index_for_name("molar_Fe_in_melt") + 1;
+              const unsigned int porosity_index_reactions = AdvectionField::composition(this->introspection().compositional_index_for_name("porosity")).field_index();
+              const unsigned int molar_Fe_in_melt_index_reactions = AdvectionField::composition(this->introspection().compositional_index_for_name("molar_Fe_in_melt")).field_index();
+              AssertThrow(this->get_parameters().use_operator_splitting[porosity_index_reactions] &&
+                          this->get_parameters().use_operator_splitting[molar_Fe_in_melt_index_reactions],
+                          ExcMessage("The melt boukare material model has to use operator splitting for the fields `porosity' and `molar_Fe_in_melt'."));
+
               AssertThrow(this->get_parameters().reaction_solver_type[porosity_index_reactions] == Parameters<dim>::ReactionSolverType::fixed_step &&
                           this->get_parameters().reaction_solver_type[molar_Fe_in_melt_index_reactions] == Parameters<dim>::ReactionSolverType::fixed_step,
                           ExcMessage("The melt boukare material model has to use the reaction solver `fixed step' for the fields `porosity' and `molar_Fe_in_melt'."));
@@ -1245,10 +1253,15 @@ namespace aspect
               AssertThrow(this->get_parameters().reaction_time_step[porosity_index_reactions] == this->get_parameters().reaction_time_step[molar_Fe_in_solid_index_reactions] &&
                           this->get_parameters().reaction_time_step[molar_Fe_in_melt_index_reactions] == this->get_parameters().reaction_time_step[molar_Fe_in_solid_index_reactions],
                           ExcMessage("The melt boukare material model has to use the same reaction time step for the fields `molar_Fe_in_solid', `porosity' and `molar_Fe_in_melt'."));
-            }
 
-          AssertThrow(melting_time_scale > 0.0,
-                      ExcMessage("The Melting time scale for operator splitting must be larger than 0!"));
+              AssertThrow(this->get_parameters().reaction_steps_per_advection_step[porosity_index_reactions] == this->get_parameters().reaction_steps_per_advection_step[molar_Fe_in_solid_index_reactions] &&
+                          this->get_parameters().reaction_steps_per_advection_step[molar_Fe_in_melt_index_reactions] == this->get_parameters().reaction_steps_per_advection_step[molar_Fe_in_solid_index_reactions],
+                          ExcMessage("The melt boukare material model has to use the same reaction steps per advection step for the fields `molar_Fe_in_solid', `porosity' and `molar_Fe_in_melt'."));
+
+              AssertThrow(this->get_parameters().reaction_strategy[porosity_index_reactions] == this->get_parameters().reaction_strategy[molar_Fe_in_solid_index_reactions] &&
+                          this->get_parameters().reaction_strategy[molar_Fe_in_melt_index_reactions] == this->get_parameters().reaction_strategy[molar_Fe_in_solid_index_reactions],
+                          ExcMessage("The melt boukare material model has to use the same reaction strategy for the fields `molar_Fe_in_solid', `porosity' and `molar_Fe_in_melt'."));
+            }
 
         }
         prm.leave_subsection();
@@ -1262,7 +1275,7 @@ namespace aspect
     void
     MeltBoukare<dim>::create_additional_named_outputs (MaterialModel::MaterialModelOutputs<dim> &out) const
     {
-      if (this->get_parameters().use_operator_splitting[this->introspection().compositional_index_for_name("molar_Fe_in_solid") + 1]
+      if (this->get_parameters().use_operator_splitting[AdvectionField::composition(this->introspection().compositional_index_for_name("molar_Fe_in_solid")).field_index()]
           && out.template has_additional_output_object<ReactionRateOutputs<dim>>() == false)
         {
           out.additional_outputs.push_back(

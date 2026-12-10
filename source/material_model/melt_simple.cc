@@ -67,8 +67,8 @@ namespace aspect
           AssertThrow(this->introspection().compositional_name_exists("porosity"),
                       ExcMessage("Material model Melt simple with melt transport only "
                                  "works if there is a compositional field called porosity."));
-          AssertThrow(this->get_parameters().use_operator_splitting[this->introspection().compositional_index_for_name("porosity")+1] &&
-                      this->get_parameters().use_operator_splitting[this->introspection().compositional_index_for_name("peridotite")+1],
+          AssertThrow(this->get_parameters().use_operator_splitting[AdvectionField::composition(this->introspection().compositional_index_for_name("porosity")).field_index()] &&
+                      this->get_parameters().use_operator_splitting[AdvectionField::composition(this->introspection().compositional_index_for_name("peridotite")).field_index()],
                       ExcMessage("Melt transport in the material model ``Melt simple'' only works with operator splitting for the fields `porosity' and `peridotite'!"));
         }
     }

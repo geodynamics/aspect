@@ -285,21 +285,22 @@ namespace aspect
 
         // An update of the stored stresses is done in an operator splitting step for fields or by the particle property 'elastic stress'.
         const unsigned int ve_stress_xx_idx = this->introspection().compositional_index_for_name("ve_stress_xx");
-        AssertThrow((this->get_parameters().mapped_particle_properties).count(ve_stress_xx_idx) || this->get_parameters().use_operator_splitting[ve_stress_xx_idx+1],
+        const unsigned int ve_stress_xx_idx_reactions = AdvectionField::composition(ve_stress_xx_idx).field_index();
+        AssertThrow((this->get_parameters().mapped_particle_properties).count(ve_stress_xx_idx) || this->get_parameters().use_operator_splitting[ve_stress_xx_idx_reactions],
                     ExcMessage("The viscoelastic material model and the visco-plastic material model with elasticity enabled require either "
                                "operator splitting for stresses tracked on compositional fields or the particle property 'elastic stress' "
                                "for stresses tracked on particles. When stresses are tracked on particles, operator splitting can be used "
                                "for fields other than the stresses."));
         // If the operator splitting scheme is used to update the stresses:
-        if (!(this->get_parameters().mapped_particle_properties).count(ve_stress_xx_idx) && this->get_parameters().use_operator_splitting[ve_stress_xx_idx+1])
+        if (!(this->get_parameters().mapped_particle_properties).count(ve_stress_xx_idx) && this->get_parameters().use_operator_splitting[ve_stress_xx_idx_reactions])
           {
             // 1) Make sure to use the fixed step solver, as we know the exact update and it should be applied in one step.
             // The index in the reactions settings is the compositional field index plus 1 for the temperature field (which is always listed first).
-            AssertThrow(this->get_parameters().reaction_solver_type[ve_stress_xx_idx + 1] == Parameters<dim>::ReactionSolverType::fixed_step,
+            AssertThrow(this->get_parameters().reaction_solver_type[ve_stress_xx_idx_reactions] == Parameters<dim>::ReactionSolverType::fixed_step,
                         ExcMessage("If the operator splitting scheme is used, its solver should be set to 'fixed step'."));
             // 2) Check that the operator split happens at the end of the timestep,
             // as it adds the dynamic stress update from the current time step.
-            AssertThrow(this->get_parameters().reaction_strategy[ve_stress_xx_idx + 1] == Parameters<dim>::ReactionStrategy::after_nonlinear_solver,
+            AssertThrow(this->get_parameters().reaction_strategy[ve_stress_xx_idx_reactions] == Parameters<dim>::ReactionStrategy::after_nonlinear_solver,
                         ExcMessage("The operator splitting scheme used to update the stresses should be applied at the end of each "
                                    "time step by setting 'Reaction solve strategy' to 'after nonlinear solver'."));
 
@@ -307,13 +308,20 @@ namespace aspect
             // The stresses are on consecutive fields, so we can loop over the settings easily.
             for (unsigned int n = 1; n < n_viscoelastic_stress_components; ++n)
               {
-                AssertThrow(this->get_parameters().reaction_time_step[ve_stress_xx_idx + 1 + n] ==
-                            this->get_parameters().reaction_time_step[ve_stress_xx_idx + 1],
+                AssertThrow(this->get_parameters().use_operator_splitting[ve_stress_xx_idx_reactions + n],
+                            ExcMessage("The viscoelastic stress component compositional fields all need to use operator splitting."));
+
+                AssertThrow(this->get_parameters().reaction_solver_type[ve_stress_xx_idx_reactions + n] ==
+                            Parameters<dim>::ReactionSolverType::fixed_step,
+                            ExcMessage("The viscoelastic stress component compositional fields all need to use the ``fixed_step'' reaction solver type."));
+
+                AssertThrow(this->get_parameters().reaction_time_step[ve_stress_xx_idx_reactions + n] ==
+                            this->get_parameters().reaction_time_step[ve_stress_xx_idx_reactions],
                             ExcMessage("The viscoelastic stress component compositional fields all need to use the same reaction time step."));
 
-                AssertThrow(this->get_parameters().reaction_strategy[ve_stress_xx_idx + 1 + n] ==
-                            this->get_parameters().reaction_strategy[ve_stress_xx_idx + 1],
-                            ExcMessage("The viscoelastic stress component compositional fields all need to use the same reaction strategy."));
+                AssertThrow(this->get_parameters().reaction_strategy[ve_stress_xx_idx_reactions + n] ==
+                            Parameters<dim>::ReactionStrategy::after_nonlinear_solver,
+                            ExcMessage("The viscoelastic stress component compositional fields all need to use the ``after_nonlinear_solver'' reaction strategy."));
               }
           }
 
@@ -391,7 +399,8 @@ namespace aspect
         // that sets both sets of stresses to the total stress of the
         // current timestep after the nonlinear solver is done.
         if (out.template has_additional_output_object<ReactionRateOutputs<dim>>() == false &&
-            (this->get_parameters().use_operator_splitting[this->introspection().compositional_index_for_name("ve_stress_xx")+1] || (this->get_parameters().mapped_particle_properties).count(this->introspection().compositional_index_for_name("ve_stress_xx"))))
+            (this->get_parameters().use_operator_splitting[AdvectionField::composition(this->introspection().compositional_index_for_name("ve_stress_xx")).field_index()] ||
+             (this->get_parameters().mapped_particle_properties).count(this->introspection().compositional_index_for_name("ve_stress_xx"))))
           {
             const unsigned int n_points = out.n_evaluation_points();
             out.additional_outputs.push_back(

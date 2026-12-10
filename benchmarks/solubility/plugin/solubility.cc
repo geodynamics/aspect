@@ -189,7 +189,10 @@ namespace aspect
       // Fill reaction rate outputs if the model uses operator splitting.
       // Specifically, change the porosity (representing the amount of free water)
       // based on the water solubility and the water content.
-      if (this->get_parameters().use_operator_splitting[porosity_idx+1] && reaction_rate_out != nullptr)
+      // The index of the porosity field in use_operator_splitting is the index of the porosity field in the compositional fields plus 1,
+      // because the first entry in use_operator_splitting is for the temperature field.
+      const unsigned int porosity_index_reactions = porosity_idx + 1;
+      if (this->get_parameters().use_operator_splitting[porosity_index_reactions] && reaction_rate_out != nullptr)
         {
           std::vector<double> eq_free_fluid_fractions(out.n_evaluation_points());
           melt_fractions(in, eq_free_fluid_fractions);
