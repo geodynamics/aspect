@@ -192,6 +192,13 @@ namespace aspect
           prm.leave_subsection();
         }
         prm.leave_subsection();
+
+        if (this->get_parameters().enable_elasticity)
+          AssertThrow (this->get_parameters().run_postprocessors_on_nonlinear_iterations == false,
+                       ExcMessage("A stress visualization postprocessor is run on each nonlinear iteration instead of after the final nonlinear iteration only. "
+                                  "If elasticity is enabled, this postprocessor will output stresses that do not include the full stress update of the current time step. "
+                                  "Only the stress rotation and advection are included during the nonlinear iterations, not the update from system evolution. "
+                                  "However, if absolutely necessary, this AssertThrow can safely be removed with this caveat in mind."));
       }
     }
   }
