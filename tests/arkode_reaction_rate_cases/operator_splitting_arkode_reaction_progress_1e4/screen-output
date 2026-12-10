@@ -1,0 +1,132 @@
+
+Loading shared library <./liboperator_splitting_arkode_reaction_progress.debug.so>
+
+Number of active cells: 1 (on 1 levels)
+Number of degrees of freedom: 58 (18+4+9+9+9+9)
+
+*** Timestep 0:  t=0 years, dt=0 years
+
+   Postprocessing:
+     Compositions min/max/mass: 0.25/0.25/0.25 // 0/0/0 // 0/0/0
+
+*** Timestep 1:  t=1 years, dt=1 years
+   Solving composition reactions... in 303 substep(s).
+
+   Postprocessing:
+     Compositions min/max/mass: 0.25/0.25/0.25 // 1/1/1 // 1/1/1
+
+*** Timestep 2:  t=2 years, dt=1 years
+   Solving composition reactions... in 273 substep(s).
+
+   Postprocessing:
+     Compositions min/max/mass: 0.25/0.25/0.25 // 1/1/1 // 1/1/1
+
+*** Timestep 3:  t=3 years, dt=1 years
+   Solving composition reactions... in 271 substep(s).
+
+   Postprocessing:
+     Compositions min/max/mass: 0.25/0.25/0.25 // 1/1/1 // 1/1/1
+
+*** Timestep 4:  t=4 years, dt=1 years
+   Solving composition reactions... in 273 substep(s).
+
+   Postprocessing:
+     Compositions min/max/mass: 0.25/0.25/0.25 // 1/1/1 // 1/1/1
+
+*** Timestep 5:  t=5 years, dt=1 years
+   Solving composition reactions... in 277 substep(s).
+
+   Postprocessing:
+     Compositions min/max/mass: 0.25/0.25/0.25 // 1/1/1 // 1/1/1
+
+*** Timestep 6:  t=6 years, dt=1 years
+   Solving composition reactions... in 273 substep(s).
+
+   Postprocessing:
+     Compositions min/max/mass: 0.25/0.25/0.25 // 1/1/1 // 1/1/1
+
+*** Timestep 7:  t=7 years, dt=1 years
+   Solving composition reactions... in 273 substep(s).
+
+   Postprocessing:
+     Compositions min/max/mass: 0.25/0.25/0.25 // 1/1/1 // 1/1/1
+
+*** Timestep 8:  t=8 years, dt=1 years
+   Solving composition reactions... in 272 substep(s).
+
+   Postprocessing:
+     Compositions min/max/mass: 0.25/0.25/0.25 // 1/1/1 // 1/1/1
+
+*** Timestep 9:  t=9 years, dt=1 years
+   Solving composition reactions... in 272 substep(s).
+
+   Postprocessing:
+     Compositions min/max/mass: 0.25/0.25/0.25 // 1/1/1 // 1/1/1
+
+*** Timestep 10:  t=10 years, dt=1 years
+   Solving composition reactions... in 274 substep(s).
+
+   Postprocessing:
+     Compositions min/max/mass: 0.25/0.25/0.25 // 1/1/1 // 1/1/1
+
+*** Timestep 11:  t=11 years, dt=1 years
+   Solving composition reactions... in 276 substep(s).
+
+   Postprocessing:
+     Compositions min/max/mass: 0.25/0.25/0.25 // 1/1/1 // 1/1/1
+
+*** Timestep 12:  t=12 years, dt=1 years
+   Solving composition reactions... in 280 substep(s).
+
+   Postprocessing:
+     Compositions min/max/mass: 0.25/0.25/0.25 // 1/1/1 // 1/1/1
+
+*** Timestep 13:  t=13 years, dt=1 years
+   Solving composition reactions... in 271 substep(s).
+
+   Postprocessing:
+     Compositions min/max/mass: 0.25/0.25/0.25 // 1/1/1 // 1/1/1
+
+*** Timestep 14:  t=14 years, dt=1 years
+   Solving composition reactions... in 274 substep(s).
+
+   Postprocessing:
+     Compositions min/max/mass: 0.25/0.25/0.25 // 1/1/1 // 1/1/1
+
+*** Timestep 15:  t=15 years, dt=1 years
+   Solving composition reactions... in 275 substep(s).
+
+   Postprocessing:
+     Compositions min/max/mass: 0.25/0.25/0.25 // 1/1/1 // 1/1/1
+
+*** Timestep 16:  t=16 years, dt=1 years
+   Solving composition reactions... in 272 substep(s).
+
+   Postprocessing:
+     Compositions min/max/mass: 0.25/0.25/0.25 // 1/1/1 // 1/1/1
+
+*** Timestep 17:  t=17 years, dt=1 years
+   Solving composition reactions... in 274 substep(s).
+
+   Postprocessing:
+     Compositions min/max/mass: 0.25/0.25/0.25 // 1/1/1 // 1/1/1
+
+*** Timestep 18:  t=18 years, dt=1 years
+   Solving composition reactions... in 271 substep(s).
+
+   Postprocessing:
+     Compositions min/max/mass: 0.25/0.25/0.25 // 1/1/1 // 1/1/1
+
+*** Timestep 19:  t=19 years, dt=1 years
+   Solving composition reactions... in 275 substep(s).
+
+   Postprocessing:
+     Compositions min/max/mass: 0.25/0.25/0.25 // 1/1/1 // 1/1/1
+
+*** Timestep 20:  t=20 years, dt=1 years
+   Solving composition reactions... in 274 substep(s).
+
+   Postprocessing:
+     Compositions min/max/mass: 0.25/0.25/0.25 // 1/1/1 // 1/1/1
+
+Termination requested by criterion: end time
