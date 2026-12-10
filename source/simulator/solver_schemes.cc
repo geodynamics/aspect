@@ -319,11 +319,13 @@ namespace aspect
                           std::vector<AdvectionField> advection_fields;
                           // First add the temperature field
                           advection_fields.push_back(AdvectionField::temperature());
-                          // Then add all compositional fields that are not tracked by particles.
-                          for (unsigned int c=0; c<introspection.n_compositional_fields; ++c)
+                          // Then add all compositional fields that use operator splitting
+                          // and are of entropy type.
+                          for (unsigned int i=0; i<introspection.n_compositional_fields; ++i)
                             {
-                              if (parameters.compositional_field_methods[c] != Parameters<dim>::AdvectionFieldMethod::particles)
-                                advection_fields.push_back(AdvectionField::composition(c));
+                              if (parameters.use_operator_splitting[i+1] &&
+                                  std::find(entropy_indices.begin(), entropy_indices.end(), i) != entropy_indices.end())
+                                advection_fields.push_back(AdvectionField::composition(i));
                             }
                           compute_reactions (advection_fields);
                         }
