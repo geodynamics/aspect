@@ -1718,9 +1718,42 @@ namespace aspect
     LinearAlgebra::BlockVector distributed_reaction_vector (introspection.index_sets.system_partitioning,
                                                             mpi_communicator);
 
-    // Assume that all reactions that are computed at the same time (i.e. either before or after the
-    // nonlinear solver loop) use the same solver settings. Therefore, we use the field index of the
-    // first field in advection_fields_with_reactions to get th solver settings.
+    // Check that all reactions that are computed at the same time (i.e. either before or after the
+    // nonlinear solver loop) use the same solver settings.
+    for (unsigned int i = 1; i < advection_fields_with_reactions.size(); ++i)
+      {
+        AssertThrow(parameters.reaction_solver_type[advection_fields_with_reactions[i].field_index()] ==
+                    parameters.reaction_solver_type[advection_fields_with_reactions[0].field_index()],
+                    ExcMessage("The compositional fields with reaction solver strategy "
+                               + std::to_string(parameters.reaction_strategy[advection_fields_with_reactions[0].field_index()])
+                               + " all need to use the same reaction solver type."));
+
+        if (parameters.reaction_solver_type[advection_fields_with_reactions[0].field_index()] == Parameters<dim>::ReactionSolverType::fixed_step)
+          {
+            AssertThrow(parameters.reaction_time_step[advection_fields_with_reactions[i].field_index()] ==
+                        parameters.reaction_time_step[advection_fields_with_reactions[0].field_index()],
+                        ExcMessage("The compositional fields with reaction solver strategy "
+                                   + std::to_string(parameters.reaction_strategy[advection_fields_with_reactions[0].field_index()])
+                                   + " all need to use the same reaction solver type."));
+
+            AssertThrow(parameters.reaction_steps_per_advection_step[advection_fields_with_reactions[i].field_index()] ==
+                        parameters.reaction_steps_per_advection_step[advection_fields_with_reactions[0].field_index()],
+                        ExcMessage("The compositional fields with reaction solver strategy "
+                                   + std::to_string(parameters.reaction_strategy[advection_fields_with_reactions[0].field_index()])
+                                   + " all need to use the same reaction steps per advection step."));
+          }
+        else if (parameters.reaction_solver_type[advection_fields_with_reactions[0].field_index()] == Parameters<dim>::ReactionSolverType::ARKode)
+          {
+
+            AssertThrow(parameters.ARKode_relative_tolerance[advection_fields_with_reactions[i].field_index()] ==
+                        parameters.ARKode_relative_tolerance[advection_fields_with_reactions[0].field_index()],
+                        ExcMessage("The compositional fields with reaction solver strategy "
+                                   + std::to_string(parameters.reaction_strategy[advection_fields_with_reactions[0].field_index()])
+                                   + " all need to use the same ARKode relative tolerance."));
+          }
+      }
+
+    // Then we can use the field index of the first field in advection_fields_with_reactions to get the solver settings.
     const unsigned int first_advection_field_with_reactions_index = advection_fields_with_reactions[0].field_index();
 
     // we use a different (potentially smaller) time step than in the advection scheme.
