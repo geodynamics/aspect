@@ -2029,14 +2029,13 @@ namespace aspect
 
     // Compute the reactions of the temperature and of any compositional field for which
     // reactions were requested before the nonlinear solver loop.
-    // TODO precompute these two vectors in parse_parameters?
     std::vector<AdvectionField> advection_fields_before_nonlinear_solver;
     std::vector<AdvectionField> advection_fields_after_nonlinear_solver;
     for (unsigned int c=0; c<parameters.use_operator_splitting.size(); ++c)
       {
         if (parameters.use_operator_splitting[c])
           {
-            // The temperature field.
+            // Operator splitting on the temperature field is always done before the nonlinear solver.
             if (c == 0)
               {
                 advection_fields_before_nonlinear_solver.push_back(AdvectionField::temperature());

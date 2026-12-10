@@ -223,7 +223,7 @@ Once derivatives are used in a Newton method, ASPECT always uses the Eisenstat W
 
 **Pattern:** [List of <[Selection before nonlinear solver|after nonlinear solver ]> of length 0...4294967295 (inclusive)]
 
-**Documentation:** Whether the reaction solve should be done before the nonlinear solver (default) or after the nonlinear solver. The latter strategy should be used for stress fields when &ldquo;Enable elasticity&rdquo; is set to true. Each entry of the strategy parameter is only considered if the corresponding entry of the parameter &ldquo;Use operator splitting&rdquo; is set to true. Units: none.
+**Documentation:** Whether the reaction solve should be done before the nonlinear solver (default) or after the nonlinear solver. For temperature, the strategy can only be &ldquo;before nonlinear solver&rdquo;, while the latter strategy should be used for stresses tracked on fields when &ldquo;Enable elasticity&rdquo; is set to true. Each entry of the strategy parameter is only considered if the corresponding entry of the parameter &ldquo;Use operator splitting&rdquo; is set to true. Units: none.
 ::::
 
 ::::{dropdown} __Parameter:__ {ref}`Reaction solver relative tolerance<parameters:Solver_20parameters/Operator_20splitting_20parameters/Reaction_20solver_20relative_20tolerance>`
