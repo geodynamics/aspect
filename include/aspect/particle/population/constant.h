@@ -25,8 +25,9 @@ namespace aspect
     {
 
       /**
-       * A particle population model that prescribes the same minimum
-       * and maximum numbers of particles in each cell.
+       * A particle population model that prescribes a user-specified
+       * constant minimum number of particles per cell, and a constant
+       * maximum number of particles per cell.
        *
        * @ingroup ParticlePopulations
        */

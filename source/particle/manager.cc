@@ -776,7 +776,7 @@ namespace aspect
 
 
 
-    template <int dim>    
+    template <int dim>
     unsigned int
     Manager<dim>::get_min_particles_per_cell() const
     {
