@@ -27,6 +27,15 @@ namespace aspect
     namespace ReactionModel
     {
       template <int dim>
+      bool
+      CrustLithosphereFormation<dim>::is_background_field_harzburgite () const
+      {
+        return background_field_is_harzburgite;
+      }
+
+
+
+      template <int dim>
       void
       CrustLithosphereFormation<dim>::calculate_reaction_terms (const typename Interface<dim>::MaterialModelInputs  &in,
                                                                 typename Interface<dim>::MaterialModelOutputs       &out) const
@@ -60,7 +69,7 @@ namespace aspect
                   {
                     if (c == basalt_index)
                       out.reaction_terms[i][c] = 1. - in.composition[i][c];
-                    else if (c == harzburgite_index)
+                    else if ((!background_field_is_harzburgite) && c == harzburgite_index)
                       out.reaction_terms[i][c] = - in.composition[i][c];
                   }
                 // In the lithosphere, we convert pyrolite to harzburgite.
@@ -69,8 +78,50 @@ namespace aspect
                 else if (within_lithosphere)
                   {
                     if (c == basalt_index)
-                      out.reaction_terms[i][c] = 0.0;
-                    else if (c == harzburgite_index)
+                      {
+                        if (!background_field_is_harzburgite)
+                          {
+                            out.reaction_terms[i][c] = 0.0;
+                          }
+                        else
+                          {
+                            // Basalt fraction above this value is considered
+                            // basalt-rich material formed by crustal transformation.
+                            const double basalt_cutoff = 0.9;
+
+                            // Target basalt fraction prescribed by the lithospheric profile.
+                            double initial_basalt_fraction_in_lithosphere = 0.0;
+
+                            if (harzburgite_profile == linear)
+                              {
+                                initial_basalt_fraction_in_lithosphere =
+                                  0.18 * (depth - crust_thickness) / lithosphere_thickness;
+                              }
+
+                            // Basalt formed during crust formation should not transform back to harzburgite.
+                            if (in.composition[i][c] > basalt_cutoff)
+                              {
+                                out.reaction_terms[i][c] = 0.0;
+                              }
+                            else
+                              {
+                                // Harzburgite is formed in the lithosphere. Thus, non-crustal basalt can only decrease.
+                                // If the current basalt fraction is above the target profile,
+                                // convert the excess basalt to harzburgite.
+                                if (in.composition[i][c] > initial_basalt_fraction_in_lithosphere)
+                                  {
+                                    out.reaction_terms[i][c] = initial_basalt_fraction_in_lithosphere - in.composition[i][c];
+                                  }
+                                else
+                                  {
+                                    // Never convert harzburgite back into basalt.
+                                    out.reaction_terms[i][c] = 0.0;
+                                  }
+                              }
+                          }
+                      }
+
+                    else if ((!background_field_is_harzburgite) && c == harzburgite_index)
                       {
                         // Only background mantle is converted, whereas basalt is not.
 
@@ -135,6 +186,10 @@ namespace aspect
                            "If set to constant, the harzburgite fraction is 100\\% everywhere except where basalt is present. "
                            "If set to linear, the harzburgite fraction is 100\\% at the top of the lithosphere "
                            "and decreases linearly to 0\\% at the bottom of the lithosphere.");
+        prm.declare_entry ("Background field is harzburgite", "false",
+                           Patterns::Bool (),
+                           "If set to true, the background composition is assumed to be harzburgite. "
+                           "This means that you only need a basalt compositional field and the harzburgite field is not needed. ");
       }
 
 
@@ -148,6 +203,8 @@ namespace aspect
         minimum_upwelling_angle_for_crust = prm.get_double ("Minimum upwelling angle for crust formation")* constants::degree_to_radians;
         minimum_upwelling_angle_for_lithosphere = prm.get_double ("Minimum upwelling angle for lithosphere formation")* constants::degree_to_radians;
 
+        background_field_is_harzburgite = prm.get_bool ("Background field is harzburgite");
+
         const std::string harzburgite_profile_selection = prm.get ("Harzburgite profile in lithosphere");
         if (harzburgite_profile_selection == "constant")
           harzburgite_profile = constant;
@@ -156,14 +213,23 @@ namespace aspect
         else
           AssertThrow(false, ExcNotImplemented("The selected harzburgite profile calculation method does not exist."));
 
-        AssertThrow(this->introspection().compositional_name_exists("basalt") &&
-                    this->introspection().compositional_name_exists("harzburgite"),
+        AssertThrow(this->introspection().compositional_name_exists("basalt"),
                     ExcMessage("The reaction model <crust and lithosphere formation> "
-                               "can only be used if there are compositional fields named "
-                               "'basalt' and 'harzburgite'."));
+                               "can only be used if there is a compositional field named "
+                               "'basalt'."));
+
+        AssertThrow(this->introspection().compositional_name_exists("harzburgite") || background_field_is_harzburgite,
+                    ExcMessage("The reaction model <crust and lithosphere formation> "
+                               "can only be used if there is a compositional field named "
+                               "'harzburgite', or, if your background field is harzburgite. "
+                               "If your background field is harzburgite, please set "
+                               "the parameter 'Background field is harzburgite' to true."));
 
         basalt_index = this->introspection().compositional_index_for_name("basalt");
-        harzburgite_index = this->introspection().compositional_index_for_name("harzburgite");
+        if (!background_field_is_harzburgite)
+          {
+            harzburgite_index = this->introspection().compositional_index_for_name("harzburgite");
+          }
       }
     }
   }
