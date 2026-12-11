@@ -1,0 +1,10 @@
+Fixed: The particle manager now returns its random number generator,
+and that of the particle generator, to their state at the beginning of
+the time step whenever it restores the particles. Previously, the
+iterated advection schemes, which restore and advect the particles in
+every nonlinear iteration, added and removed different particles in
+each iteration when population control was active, so that the
+nonlinear iterations could stall if the particle properties affect the
+solution.
+<br>
+(Max Rudolph, 2026/12/11)

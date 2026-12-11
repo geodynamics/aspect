@@ -132,6 +132,17 @@ namespace aspect
                                    Utilities::MPI::this_mpi_process(this->get_mpi_communicator()));
 
       generator->update();
+
+      // Store the state of the random number generators at the beginning
+      // of the time step, so that restore_particles() can return them to
+      // it. Otherwise, the iterated advection schemes, which restore and
+      // advect the particles in every nonlinear iteration, would add and
+      // remove different particles in each iteration, and the nonlinear
+      // iterations would not converge if the particle properties affect
+      // the solution.
+      random_number_generator_backup = random_number_generator;
+      generator->save_random_number_generator();
+
       integrator->update();
       interpolator->update();
       property_manager->update();
@@ -194,6 +205,9 @@ namespace aspect
     Manager<dim>::restore_particles ()
     {
       copy_particle_handler (particle_handler_backup, *particle_handler.get());
+
+      random_number_generator = random_number_generator_backup;
+      generator->restore_random_number_generator();
     }
 
 

@@ -65,6 +65,24 @@ namespace aspect
 
 
       template <int dim>
+      void
+      Interface<dim>::save_random_number_generator ()
+      {
+        random_number_generator_backup = random_number_generator;
+      }
+
+
+
+      template <int dim>
+      void
+      Interface<dim>::restore_random_number_generator ()
+      {
+        random_number_generator = random_number_generator_backup;
+      }
+
+
+
+      template <int dim>
       std::pair<Particles::internal::LevelInd,Particle<dim>>
       Interface<dim>::generate_particle(const Point<dim> &position,
                                         const types::particle_index id) const
