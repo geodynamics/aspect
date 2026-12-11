@@ -56,6 +56,12 @@ namespace aspect
           parse_parameters (ParameterHandler &prm);
 
           /**
+           * Whether the background composition is treated as harzburgite.
+           */
+          bool
+          is_background_field_harzburgite () const;
+
+          /**
            * Compute the change in composition for the basalt and harzburgite chemical
            * fields upon melting as mantle material reaches the surface. We assume that
            * all upwelling material is converted to basalt or harzburgite as it reaches
@@ -114,6 +120,12 @@ namespace aspect
            * Selected option to compute the reference profile for composition.
            */
           HarzburgiteProfile harzburgite_profile;
+
+          /**
+           * A bool indicating whether the background field is harzburgite.
+           * This variable is read from the parameter file through a parameter called 'Background field is harzburgite'.
+           */
+          bool background_field_is_harzburgite;
 
           /**
            * The indices of the compositional fields that store the basalt and
