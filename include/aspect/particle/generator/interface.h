@@ -68,6 +68,26 @@ namespace aspect
           update() override;
 
           /**
+           * Store the current state of the random number generator, so that
+           * restore_random_number_generator() can later return the generator
+           * to this state. The particle manager calls this function at the
+           * beginning of each time step.
+           */
+          void
+          save_random_number_generator ();
+
+          /**
+           * Return the random number generator to the state stored by the
+           * last call to save_random_number_generator(). The particle
+           * manager calls this function when it restores the particles to
+           * the beginning of a time step, so that particles that are added
+           * again in a later nonlinear iteration are placed at the same
+           * positions as in the earlier iteration.
+           */
+          void
+          restore_random_number_generator ();
+
+          /**
            * Generate particles. Every derived class
            * has to decide on the method and number of particles to generate,
            * for example using input parameters declared in their
@@ -161,6 +181,13 @@ namespace aspect
            * does not need to be restored from a checkpoint.
            */
           std::mt19937            random_number_generator;
+
+        private:
+          /**
+           * A copy of the random number generator, stored by
+           * save_random_number_generator().
+           */
+          std::mt19937            random_number_generator_backup;
       };
 
       /**

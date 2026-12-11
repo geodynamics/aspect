@@ -1,0 +1,390 @@
+Number of active cells: 64 (on 4 levels)
+Number of degrees of freedom: 1,237 (578+81+289+289)
+
+*** Timestep 0:  t=0 seconds, dt=0 seconds
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 8+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 0.0692564
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0692564
+
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 0+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 1.27182e-09
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 1.27182e-09
+
+
+   Postprocessing:
+     RMS, max velocity:                   0.00144 m/s, 0.00247 m/s
+     Writing particle output:             output-particle_restore_random_number_generator/particles/particles-00000
+     Particle count per cell min/avg/max: 9, 9, 9
+
+*** Timestep 1:  t=12.6951 seconds, dt=12.6951 seconds
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 8+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 0.0362815
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0362815
+
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 8+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 0.0220976
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.0220976
+
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 7+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 0.0118348
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.0118348
+
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 7+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 0.0117352
+      Relative nonlinear residual (total system) after nonlinear iteration 4: 0.0117352
+
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 7+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 0.00284395
+      Relative nonlinear residual (total system) after nonlinear iteration 5: 0.00284395
+
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 0+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 1.22116e-09
+      Relative nonlinear residual (total system) after nonlinear iteration 6: 1.22116e-09
+
+
+   Postprocessing:
+     RMS, max velocity:                   0.00261 m/s, 0.00459 m/s
+     Number of advected particles:        576
+     Particle count per cell min/avg/max: 8, 9, 10
+
+*** Timestep 2:  t=19.5122 seconds, dt=6.81707 seconds
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 8+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 0.0322729
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0322729
+
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 7+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 0.00791309
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00791309
+
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 0+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 3.44557e-09
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 3.44557e-09
+
+
+   Postprocessing:
+     RMS, max velocity:                   0.00281 m/s, 0.00501 m/s
+     Number of advected particles:        571
+     Particle count per cell min/avg/max: 8, 8, 10
+
+*** Timestep 3:  t=25.7575 seconds, dt=6.24534 seconds
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 8+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 0.0433045
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0433045
+
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 7+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 0.00443494
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00443494
+
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 7+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 0.00328559
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.00328559
+
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 0+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 1.4484e-09
+      Relative nonlinear residual (total system) after nonlinear iteration 4: 1.4484e-09
+
+
+   Postprocessing:
+     RMS, max velocity:                   0.00377 m/s, 0.00648 m/s
+     Number of advected particles:        572
+     Particle count per cell min/avg/max: 8, 8, 10
+
+*** Timestep 4:  t=30.5767 seconds, dt=4.81913 seconds
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 8+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 0.0237581
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0237581
+
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 0+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 1.36695e-09
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 1.36695e-09
+
+
+   Postprocessing:
+     RMS, max velocity:                   0.00469 m/s, 0.00807 m/s
+     Number of advected particles:        571
+     Particle count per cell min/avg/max: 8, 8, 10
+
+*** Timestep 5:  t=34.4531 seconds, dt=3.87648 seconds
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 8+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 0.0259735
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0259735
+
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 0+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 1.5068e-09
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 1.5068e-09
+
+
+   Postprocessing:
+     RMS, max velocity:                   0.00526 m/s, 0.00904 m/s
+     Number of advected particles:        574
+     Particle count per cell min/avg/max: 8, 8, 10
+
+*** Timestep 6:  t=37.9118 seconds, dt=3.45869 seconds
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 8+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 0.034711
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.034711
+
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 0+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 2.35764e-09
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 2.35764e-09
+
+
+   Postprocessing:
+     RMS, max velocity:                   0.00606 m/s, 0.0104 m/s
+     Number of advected particles:        575
+     Particle count per cell min/avg/max: 8, 8, 10
+
+*** Timestep 7:  t=40.9278 seconds, dt=3.016 seconds
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 8+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 0.0436684
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0436684
+
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 0+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 3.10526e-09
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 3.10526e-09
+
+
+   Postprocessing:
+     RMS, max velocity:                   0.00685 m/s, 0.0116 m/s
+     Number of advected particles:        577
+     Particle count per cell min/avg/max: 8, 9, 10
+
+*** Timestep 8:  t=43.6268 seconds, dt=2.69902 seconds
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 8+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 0.0416542
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0416542
+
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 0+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 1.91289e-09
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 1.91289e-09
+
+
+   Postprocessing:
+     RMS, max velocity:                   0.00727 m/s, 0.0124 m/s
+     Number of advected particles:        578
+     Particle count per cell min/avg/max: 8, 9, 10
+
+*** Timestep 9:  t=46.1501 seconds, dt=2.52324 seconds
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 8+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 0.044097
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.044097
+
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 0+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 2.53384e-09
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 2.53384e-09
+
+
+   Postprocessing:
+     RMS, max velocity:                   0.0079 m/s, 0.0133 m/s
+     Number of advected particles:        577
+     Particle count per cell min/avg/max: 8, 9, 10
+
+*** Timestep 10:  t=48.5034 seconds, dt=2.35335 seconds
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 7+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 0.0271421
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0271421
+
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 7+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 0.00261442
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00261442
+
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 0+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 1.09968e-09
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 1.09968e-09
+
+
+   Postprocessing:
+     RMS, max velocity:                   0.00853 m/s, 0.0143 m/s
+     Number of advected particles:        574
+     Particle count per cell min/avg/max: 8, 8, 10
+
+*** Timestep 11:  t=50.7011 seconds, dt=2.19763 seconds
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 8+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 0.0408551
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0408551
+
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 5+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 0.000323797
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.000323797
+
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 0+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 1.05997e-08
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 1.05997e-08
+
+
+   Postprocessing:
+     RMS, max velocity:                   0.00913 m/s, 0.015 m/s
+     Number of advected particles:        570
+     Particle count per cell min/avg/max: 8, 8, 10
+
+*** Timestep 12:  t=52.7928 seconds, dt=2.09174 seconds
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 8+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 0.0411776
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0411776
+
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 0+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 2.91113e-09
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 2.91113e-09
+
+
+   Postprocessing:
+     RMS, max velocity:                   0.00955 m/s, 0.0156 m/s
+     Number of advected particles:        577
+     Particle count per cell min/avg/max: 8, 9, 10
+
+*** Timestep 13:  t=54.8024 seconds, dt=2.00957 seconds
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 7+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 0.0246398
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0246398
+
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 0+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 1.27776e-08
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 1.27776e-08
+
+
+   Postprocessing:
+     RMS, max velocity:                   0.00994 m/s, 0.0163 m/s
+     Number of advected particles:        576
+     Particle count per cell min/avg/max: 8, 9, 10
+
+*** Timestep 14:  t=56.7149 seconds, dt=1.91254 seconds
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 7+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 0.0342061
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0342061
+
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 0+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 1.14907e-08
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 1.14907e-08
+
+
+   Postprocessing:
+     RMS, max velocity:                   0.0104 m/s, 0.017 m/s
+     Number of advected particles:        575
+     Particle count per cell min/avg/max: 8, 8, 10
+
+*** Timestep 15:  t=58.5503 seconds, dt=1.83541 seconds
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 7+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 0.0418469
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0418469
+
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 0+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 1.72573e-08
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 1.72573e-08
+
+
+   Postprocessing:
+     RMS, max velocity:                   0.0108 m/s, 0.018 m/s
+     Number of advected particles:        576
+     Particle count per cell min/avg/max: 8, 9, 10
+
+*** Timestep 16:  t=60 seconds, dt=1.44966 seconds
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 7+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 0.029264
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.029264
+
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 7+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 0.00863431
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00863431
+
+   Skipping temperature solve because RHS is zero.
+   Advecting particles...  done.
+   Solving Stokes system (GMG)... 0+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0, 4.19423e-09
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 4.19423e-09
+
+
+   Postprocessing:
+     RMS, max velocity:                   0.0109 m/s, 0.0183 m/s
+     Number of advected particles:        576
+     Particle count per cell min/avg/max: 8, 9, 10
+
+Termination requested by criterion: end time
+
+
+
