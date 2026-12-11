@@ -381,6 +381,15 @@ A typical example would be to set this runtime parameter to &lsquo;pi=3.14159265
 
 (parameters:Particles_202/Crust_20and_20lithosphere_20formation)=
 ## **Subsection:** Particles 2 / Crust and lithosphere formation
+::::{dropdown} __Parameter:__ {ref}`Background field is harzburgite<parameters:Particles_202/Crust_20and_20lithosphere_20formation/Background_20field_20is_20harzburgite>`
+:name: parameters:Particles_202/Crust_20and_20lithosphere_20formation/Background_20field_20is_20harzburgite
+**Default value:** false
+
+**Pattern:** [Bool]
+
+**Documentation:** If set to true, the background composition is assumed to be harzburgite. This means that you only need a basalt compositional field and the harzburgite field is not needed.
+::::
+
 ::::{dropdown} __Parameter:__ {ref}`Crustal thickness<parameters:Particles_202/Crust_20and_20lithosphere_20formation/Crustal_20thickness>`
 :name: parameters:Particles_202/Crust_20and_20lithosphere_20formation/Crustal_20thickness
 **Default value:** 7000
