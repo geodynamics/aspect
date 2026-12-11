@@ -66,6 +66,7 @@ namespace aspect
                            particle_handler(std::move(other.particle_handler)),
                            particle_handler_backup(), // can not move
                            property_manager(std::move(other.property_manager)),
+                           population(std::move(other.population)),
                            particle_load_balancing(other.particle_load_balancing),
                            min_particles_per_cell(other.min_particles_per_cell),
                            max_particles_per_cell(other.max_particles_per_cell),
@@ -134,6 +135,7 @@ namespace aspect
       generator->update();
       integrator->update();
       interpolator->update();
+      population->update();
       property_manager->update();
     }
 
@@ -323,6 +325,7 @@ namespace aspect
                 if (cell->is_locally_owned())
                   {
                     const unsigned int particles_in_cell = particle_handler->n_particles_in_cell(cell);
+                    const auto [min_particles_per_cell, max_particles_per_cell] = population->particle_count_bounds(cell);
 
                     if (particles_in_cell < min_particles_per_cell)
                       particles_to_add_locally += static_cast<types::particle_index> (min_particles_per_cell - particles_in_cell);
@@ -333,7 +336,6 @@ namespace aspect
               // of the number of newly generated particles of all
               // processes with a lower rank.
 
-
               const std::pair<types::particle_index,types::particle_index>
               partial_and_total_sum = Utilities::MPI::partial_and_total_sum (particles_to_add_locally, this->get_mpi_communicator());
 
@@ -342,7 +344,6 @@ namespace aspect
 
               const types::particle_index globally_generated_particles =
                 partial_and_total_sum.second;
-
 
               AssertThrow (particle_handler->get_next_free_particle_index()
                            <= std::numeric_limits<types::particle_index>::max() - globally_generated_particles,
@@ -357,6 +358,7 @@ namespace aspect
             if (cell->is_locally_owned())
               {
                 const unsigned int n_particles_in_cell = particle_handler->n_particles_in_cell(cell);
+                const auto [min_particles_per_cell, max_particles_per_cell] = population->particle_count_bounds(cell);
 
                 // Add particles if necessary
                 if ((particle_load_balancing & ParticleLoadBalancing::add_particles) &&
@@ -771,6 +773,24 @@ namespace aspect
     Manager<dim>::AdvectionScratchData::AdvectionScratchData(const AdvectionScratchData &scratch_data)
       : AdvectionScratchData(scratch_data.simulator)
     {}
+
+
+
+    template <int dim>
+    unsigned int
+    Manager<dim>::get_min_particles_per_cell() const
+    {
+      return min_particles_per_cell;
+    }
+
+
+
+    template <int dim>
+    unsigned int
+    Manager<dim>::get_max_particles_per_cell() const
+    {
+      return max_particles_per_cell;
+    }
 
 
 
@@ -1214,8 +1234,8 @@ namespace aspect
                                "Lower limit for particle number per cell. This limit is "
                                "useful for adaptive meshes to prevent fine cells from being empty "
                                "of particles. It will be checked and enforced after mesh "
-                               "refinement and after particle movement. "
-                               "If there are "
+                               "refinement and after particle movement, but only if the load "
+                               "balancing strategy includes adding particles. If there are "
                                "\\texttt{n\\_number\\_of\\_particles} $<$ \\texttt{min\\_particles\\_per\\_cell} "
                                "particles in one cell then "
                                "\\texttt{min\\_particles\\_per\\_cell} - \\texttt{n\\_number\\_of\\_particles} "
@@ -1229,7 +1249,8 @@ namespace aspect
                                "useful for adaptive meshes to prevent coarse cells from slowing down "
                                "the whole model. It will be checked and enforced after mesh "
                                "refinement, after MPI transfer of particles and after particle "
-                               "movement. If there are "
+                               "movement, but only if the load balancing strategy includes removing "
+                               "particles. If there are "
                                "\\texttt{n\\_number\\_of\\_particles} $>$ \\texttt{max\\_particles\\_per\\_cell} "
                                "particles in one cell then "
                                "\\texttt{n\\_number\\_of\\_particles} - \\texttt{max\\_particles\\_per\\_cell} "
@@ -1269,6 +1290,7 @@ namespace aspect
             Generator::declare_parameters<dim>(prm);
             Integrator::declare_parameters<dim>(prm);
             Interpolator::declare_parameters<dim>(prm);
+            Population::declare_parameters<dim>(prm);
 
             Property::Manager<dim>::declare_parameters(prm);
           }
@@ -1454,6 +1476,14 @@ namespace aspect
         interpolator->set_particle_manager_index(particle_manager_index);
         interpolator->parse_parameters(prm);
         interpolator->initialize();
+
+        // Create a population object depending on the specified parameter
+        population = Population::create_particle_population<dim> (prm);
+        if (SimulatorAccess<dim> *sim = dynamic_cast<SimulatorAccess<dim>*>(population.get()))
+          sim->initialize_simulator (this->get_simulator());
+        population->set_particle_manager_index(particle_manager_index);
+        population->parse_parameters(prm);
+        population->initialize();
 
         this->get_computing_timer().leave_subsection("Particles: Initialization");
 
