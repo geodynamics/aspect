@@ -1044,6 +1044,14 @@ namespace aspect
     Assert(!this->get_parameters().include_melt_transport
            || this->introspection().variable("compaction pressure").block_index == 1, ExcNotImplemented());
 
+    // Solve the singular system for translations in the nullspace instead
+    // of using the constraint from Simulator::setup_nullspace_constraints().
+    const auto &translation_modes = A_block_matrix.get_nullspace_modes();
+    const std::vector<types::global_dof_index> translation_constrained_dofs
+      = MatrixFreeStokesOperators::NullspaceTranslations::make_rhs_consistent(distributed_stokes_rhs.block(0),
+                                                                              translation_modes,
+                                                                              this->get_current_constraints());
+
     // create a completely distributed vector that will be used for
     // the scaled and denormalized solution and later used as a
     // starting guess for the linear solver
@@ -1062,6 +1070,12 @@ namespace aspect
 
         this->denormalize_pressure (last_pressure_normalization_adjustment,
                                     linearized_stokes_initial_guess);
+
+        // Removing the nullspace after the last solve made the degrees of
+        // freedom constrained for the nullspace nonzero. Shift the velocity
+        // by a translation, which does not change the residual, rather than
+        // setting these degrees of freedom to zero below:
+        this->apply_nullspace_constraints_to_velocity(linearized_stokes_initial_guess);
       }
     else
       {
@@ -1108,6 +1122,11 @@ namespace aspect
         // Compute residual l2_norm
         stokes_matrix.vmult(solution_copy,initial_copy);
         solution_copy.sadd(-1,1,rhs_copy);
+        // As in the matrix-based solvers, the rows of the degrees of
+        // freedom constrained for the nullspace removal do not contribute
+        // to the residual:
+        MatrixFreeStokesOperators::NullspaceTranslations::set_entries_to_zero(solution_copy.block(0),
+                                                                              translation_constrained_dofs);
         outputs.initial_nonlinear_residual = solution_copy.l2_norm();
 
         // Note: the residual is computed with a zero velocity, effectively computing
@@ -1122,6 +1141,8 @@ namespace aspect
         initial_copy.block(0) = 0.;
         stokes_matrix.vmult(solution_copy,initial_copy);
         solution_copy.block(0).sadd(-1,1,rhs_copy.block(0));
+        MatrixFreeStokesOperators::NullspaceTranslations::set_entries_to_zero(solution_copy.block(0),
+                                                                              translation_constrained_dofs);
 
         const double residual_u = solution_copy.block(0).l2_norm();
 
@@ -1135,7 +1156,14 @@ namespace aspect
         // if we are solving for the Newton update, then the initial guess of the solution
         // vector is the zero vector, and the starting (nonlinear) residual is simply
         // the norm of the (Newton) right hand side vector
-        const double residual_u = distributed_stokes_rhs.block(0).l2_norm();
+        // (without the rows of the degrees of freedom constrained for the
+        // nullspace removal, as in the matrix-based solvers)
+        dealii::LinearAlgebra::distributed::BlockVector<double> rhs_copy(2);
+        stokes_matrix.initialize_dof_vector(rhs_copy);
+        internal::ChangeVectorTypes::copy(rhs_copy,distributed_stokes_rhs);
+        MatrixFreeStokesOperators::NullspaceTranslations::set_entries_to_zero(rhs_copy.block(0),
+                                                                              translation_constrained_dofs);
+        const double residual_u = rhs_copy.block(0).l2_norm();
         const double residual_p = distributed_stokes_rhs.block(1).l2_norm();
         solver_tolerance = this->get_parameters().linear_stokes_solver_tolerance *
                            std::sqrt(residual_u*residual_u+residual_p*residual_p);
@@ -1487,6 +1515,11 @@ namespace aspect
                                            inverse_velocity_block_cheap.n_iterations() + inverse_velocity_block_expensive.n_iterations(),
                                            solver_control_cheap,
                                            solver_control_expensive);
+
+    // Apply the constraint from Simulator::setup_nullspace_constraints():
+    MatrixFreeStokesOperators::NullspaceTranslations::apply_constraints(solution_copy.block(0),
+                                                                        translation_modes,
+                                                                        translation_constrained_dofs);
 
     // distribute hanging node and other constraints
     solution_copy.update_ghost_values();
@@ -1848,10 +1881,24 @@ namespace aspect
   {
     this->get_computing_timer().enter_subsection("Build Stokes preconditioner");
 
+    // Regularize the level operators for translations in their nullspace,
+    // and the active A block for the translations removed by the user.
+    std::vector<unsigned int> all_components(dim);
+    std::iota(all_components.begin(), all_components.end(), 0U);
+
     for (auto l = min_level; l <= max_level; ++l)
       {
         mg_matrices_Schur_complement[l].compute_diagonal();
         mg_matrices_A_block[l].compute_diagonal();
+        mg_matrices_A_block[l].set_translation_nullspace(all_components);
+      }
+
+    const std::vector<unsigned int> removed_components
+      = MatrixFreeStokesOperators::NullspaceTranslations::get_removed_translation_components(this->get_parameters().nullspace_removal, dim);
+    if (removed_components.size() > 0)
+      {
+        A_block_matrix.compute_diagonal();
+        A_block_matrix.set_translation_nullspace(removed_components);
       }
     this->get_computing_timer().leave_subsection("Build Stokes preconditioner");
   }

@@ -1,0 +1,8 @@
+Fixed: When translations were removed from the nullspace, the nonlinear
+solver could fail to converge even for linear models, because the
+Stokes solvers set the velocity degree of freedom that is constrained for
+the nullspace removal to zero before computing the nonlinear residual.
+The velocity is now shifted by a translation instead, which does not
+change the residual. This fixes https://github.com/geodynamics/aspect/issues/5371.
+<br>
+(Max Rudolph, 2026/12/12)

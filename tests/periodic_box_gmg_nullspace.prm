@@ -1,0 +1,107 @@
+# MPI: 2
+
+# Test the local smoothing GMG Stokes solver in a box that is periodic in
+# x direction and has tangential velocity boundary conditions at the top and
+# bottom, so that a translation in x direction is in the nullspace of the
+# velocity block. The coarse mesh has two cells in x direction, the viscosity
+# varies by two orders of magnitude (a stronger lid on top of a weaker
+# interior), and the net x translation is removed.
+#
+# Previously, the multigrid level operators did not include the periodicity
+# constraints, the level operators were singular, and the solver used a
+# constraint on a single velocity degree of freedom that the multigrid
+# hierarchy cannot represent. In this setup the solver needed 200+16 GMRES
+# iterations (and for stronger viscosity contrasts the eigenvalue estimate
+# for the Chebyshev smoother failed with NaN). The solver should now
+# converge in a number of iterations comparable to a box without periodic
+# boundaries.
+
+set Dimension                              = 2
+set End time                               = 0
+set Use years instead of seconds           = false
+set Nonlinear solver scheme                = single Advection, single Stokes
+set Pressure normalization                 = surface
+set Surface pressure                       = 0
+
+subsection Geometry model
+  set Model name = box
+
+  subsection Box
+    set X extent      = 2
+    set Y extent      = 1
+    set X repetitions = 2
+    set X periodic    = true
+  end
+end
+
+subsection Mesh refinement
+  set Initial global refinement = 4
+  set Initial adaptive refinement = 0
+end
+
+subsection Boundary velocity model
+  set Tangential velocity boundary indicators = bottom, top
+end
+
+subsection Nullspace removal
+  set Remove nullspace = net x translation
+end
+
+subsection Boundary temperature model
+  set Fixed temperature boundary indicators = bottom, top
+  set List of model names = box
+
+  subsection Box
+    set Bottom temperature = 1
+    set Top temperature    = 0
+  end
+end
+
+subsection Initial temperature model
+  set List of model names = function
+
+  subsection Function
+    set Variable names      = x,y
+    set Function constants  = pi=3.1415926536
+    set Function expression = (1-y) + 0.1*sin(pi*y)*cos(pi*x)
+  end
+end
+
+subsection Gravity model
+  set Model name = vertical
+
+  subsection Vertical
+    set Magnitude = 1
+  end
+end
+
+subsection Material model
+  set Model name = simple
+  set Material averaging = harmonic average only viscosity
+
+  subsection Simple model
+    set Reference density             = 1
+    set Reference specific heat       = 1
+    set Reference temperature         = 1
+    set Thermal conductivity          = 1
+    set Thermal expansion coefficient = 1
+    set Thermal viscosity exponent    = 7
+    set Viscosity                     = 1
+  end
+end
+
+subsection Solver parameters
+  subsection Stokes solver parameters
+    set Stokes solver type                  = block GMG
+    set Linear solver tolerance             = 1e-8
+    set Number of cheap Stokes solver steps = 200
+  end
+
+  subsection Matrix Free
+    set Output details = true
+  end
+end
+
+subsection Postprocess
+  set List of postprocessors = velocity statistics, pressure statistics
+end

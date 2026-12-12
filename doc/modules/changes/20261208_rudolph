@@ -1,0 +1,8 @@
+Fixed: The matrix-free GMG Stokes solver converged very slowly or failed
+in boxes with periodic boundaries. The PR corrects the GMG implementation
+with a translation null space (for instance a 2D Cartesian box with periodic
+side boundaries and free-slip top and bottom boundaries). The GMG solver
+now converges and the number of GMRES iterations is reduced from more than 200
+to about 20 in a periodic box with a strong lid.
+<br>
+(Max Rudolph, 2026/12/08)

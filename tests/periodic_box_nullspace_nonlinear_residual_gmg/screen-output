@@ -1,0 +1,23 @@
+
+Number of active cells: 16 (on 3 levels)
+Number of degrees of freedom: 268 (162+25+81)
+
+*** Timestep 0:  t=0 years, dt=0 years
+   Solving temperature system... 0 iterations.
+   Solving Stokes system (GMG)... 6+0 iterations.
+      Relative nonlinear residuals (temperature, Stokes system): 2.00951e-16, 1
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 1
+
+   Solving temperature system... 0 iterations.
+   Solving Stokes system (GMG)... 0+0 iterations.
+      Relative nonlinear residuals (temperature, Stokes system): 2.00951e-16, 5.34201e-08
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 5.34201e-08
+
+
+   Postprocessing:
+     RMS, max velocity: 0.00455 m/year, 0.00789 m/year
+
+Termination requested by criterion: end time
+
+
+

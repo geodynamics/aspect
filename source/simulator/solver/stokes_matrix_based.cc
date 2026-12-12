@@ -467,6 +467,12 @@ namespace aspect
 
           this->denormalize_pressure (last_pressure_normalization_adjustment,
                                       linearized_stokes_initial_guess);
+
+          // Removing the nullspace after the last solve made the degrees of
+          // freedom constrained for the nullspace nonzero. Shift the velocity
+          // by a translation, which does not change the residual, rather than
+          // setting these degrees of freedom to zero below:
+          this->apply_nullspace_constraints_to_velocity(linearized_stokes_initial_guess);
         }
       else
         {

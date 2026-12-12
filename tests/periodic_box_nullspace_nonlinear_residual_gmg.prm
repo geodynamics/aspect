@@ -1,0 +1,111 @@
+# Like periodic_box_nullspace_nonlinear_residual, but with the block GMG
+# solver.
+#
+# Test the nonlinear residual of the Stokes system in a box that is periodic
+# in x direction, with prescribed tangential tractions at the top and bottom,
+# so that a translation in x direction is in the nullspace and the net x
+# translation is removed (see https://github.com/geodynamics/aspect/issues/5371).
+#
+# Removing the net translation after each Stokes solve makes the velocity
+# degree of freedom that is constrained to zero for the nullspace removal
+# nonzero. Previously, the solvers set this degree of freedom back to zero
+# before they computed the nonlinear residual, so that the residual of the
+# (unchanged) solution stayed at about 0.93 and the nonlinear solver never
+# converged even though the model is linear. The solvers now shift the
+# velocity by a translation instead, and the nonlinear solver converges in
+# the second iteration.
+
+set Dimension                              = 2
+set End time                               = 0
+set Use years instead of seconds           = true
+set Nonlinear solver scheme                = iterated Advection and Stokes
+set Max nonlinear iterations               = 10
+set Surface pressure                       = 0
+set Adiabatic surface temperature          = 1100
+
+subsection Geometry model
+  set Model name = box
+
+  subsection Box
+    set X extent   = 100000
+    set Y extent   = 100000
+    set X periodic = true
+  end
+end
+
+subsection Boundary temperature model
+  set Fixed temperature boundary indicators = top, bottom
+  set List of model names = initial temperature
+
+  subsection Initial temperature
+    set Minimal temperature = 1100
+  end
+end
+
+subsection Gravity model
+  set Model name = vertical
+
+  subsection Vertical
+    set Magnitude = 0.0
+  end
+end
+
+# A tangential traction of 50 MPa at the top boundary and -50 MPa at the
+# bottom boundary.
+subsection Boundary traction model
+  set Prescribed traction boundary indicators = top x: function, bottom x: function
+
+  subsection Function
+    set Variable names      = x,y
+    set Function constants  = traction = 50e6, y_extent = 1e5
+    set Function expression = if (y>y_extent/2, traction, -traction); 0
+  end
+end
+
+subsection Boundary velocity model
+  set Prescribed velocity boundary indicators = top y: function, bottom y: function
+
+  subsection Function
+    set Variable names      = x,y
+    set Function expression = 0; 0
+  end
+end
+
+subsection Initial temperature model
+  set List of model names = adiabatic
+
+  subsection Adiabatic
+    set Age top boundary layer = 0
+  end
+end
+
+subsection Material model
+  set Model name = simpler
+
+  subsection Simpler model
+    set Reference density             = 3400
+    set Thermal conductivity          = 0
+    set Thermal expansion coefficient = 0
+    set Reference temperature         = 1100
+    set Viscosity                     = 1e22
+  end
+end
+
+subsection Mesh refinement
+  set Initial adaptive refinement = 0
+  set Initial global refinement   = 2
+end
+
+subsection Nullspace removal
+  set Remove nullspace = net x translation
+end
+
+subsection Solver parameters
+  subsection Stokes solver parameters
+    set Stokes solver type = block GMG
+  end
+end
+
+subsection Postprocess
+  set List of postprocessors = velocity statistics
+end
