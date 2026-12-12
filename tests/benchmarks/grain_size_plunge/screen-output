@@ -276,9 +276,9 @@ Number of degrees of freedom: 40 (18+4+9+9)
 
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 1+0 iterations.
-      Newton system information: Norm of the rhs: 4.06765e+12
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0.00130736, 0.81353
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.81353
+      Newton system information: Norm of the rhs: 4.76757e+07
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 0.00130736, 9.53515e-06
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.00130736
 
    Solving temperature system... 0 iterations.
    Solving grain_size system ... 1 iterations.
@@ -302,17 +302,9 @@ Number of degrees of freedom: 40 (18+4+9+9)
 
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 1+0 iterations.
-      Newton system information: Norm of the rhs: 4.06772e+12
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.07453e-16, 2.28817e-06, 0.813544
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.813544
-
-   Solving temperature system... 0 iterations.
-   Solving grain_size system ... 1 iterations.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 1+0 iterations.
-      Newton system information: Norm of the rhs: 2.47189e+06, Derivative scaling factor: 0
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.46692e-16, 2.70691e-09, 4.94377e-07
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 4.94377e-07
+      Newton system information: Norm of the rhs: 5.56174e+06
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.07453e-16, 2.28817e-06, 1.11235e-06
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 2.28817e-06
 
 
    Postprocessing:
@@ -328,17 +320,9 @@ Number of degrees of freedom: 40 (18+4+9+9)
 
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 1+0 iterations.
-      Newton system information: Norm of the rhs: 4.06775e+12
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 7.33458e-17, 3.11984e-06, 0.81355
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.81355
-
-   Solving temperature system... 0 iterations.
-   Solving grain_size system ... 1 iterations.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 1+0 iterations.
-      Newton system information: Norm of the rhs: 1.17197e+07, Derivative scaling factor: 0
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0, 6.94872e-10, 2.34395e-06
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 2.34395e-06
+      Newton system information: Norm of the rhs: 2.88536e+07
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 7.33458e-17, 3.11626e-06, 5.77073e-06
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 5.77073e-06
 
 
    Postprocessing:
@@ -354,17 +338,9 @@ Number of degrees of freedom: 40 (18+4+9+9)
 
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 1+0 iterations.
-      Newton system information: Norm of the rhs: 4.06774e+12
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 7.33458e-16, 3.45764e-06, 0.813549
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.813549
-
-   Solving temperature system... 0 iterations.
-   Solving grain_size system ... 1 iterations.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 1+0 iterations.
-      Newton system information: Norm of the rhs: 9.35999e+06, Derivative scaling factor: 0
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 7.33458e-16, 1.15975e-09, 1.872e-06
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 1.872e-06
+      Newton system information: Norm of the rhs: 3.49188e+07
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 7.33458e-16, 3.44882e-06, 6.98377e-06
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 6.98377e-06
 
 
    Postprocessing:
@@ -380,17 +356,9 @@ Number of degrees of freedom: 40 (18+4+9+9)
 
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 1+0 iterations.
-      Newton system information: Norm of the rhs: 4.06772e+12
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 9.39284e-16, 3.62082e-06, 0.813545
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.813545
-
-   Solving temperature system... 0 iterations.
-   Solving grain_size system ... 1 iterations.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 1+0 iterations.
-      Newton system information: Norm of the rhs: 3.10074e+06, Derivative scaling factor: 0
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 9.39284e-16, 4.83175e-09, 6.20147e-07
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 6.20147e-07
+      Newton system information: Norm of the rhs: 2.73631e+07
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.29812e-16, 3.61242e-06, 5.47262e-06
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 5.47262e-06
 
 
    Postprocessing:
@@ -406,17 +374,9 @@ Number of degrees of freedom: 40 (18+4+9+9)
 
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 1+0 iterations.
-      Newton system information: Norm of the rhs: 4.06771e+12
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.31205e-15, 3.71788e-06, 0.813542
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.813542
-
-   Solving temperature system... 0 iterations.
-   Solving grain_size system ... 1 iterations.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 1+0 iterations.
-      Newton system information: Norm of the rhs: 1.43161e+06, Derivative scaling factor: 0
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.18266e-15, 7.50958e-09, 2.86323e-07
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 2.86323e-07
+      Newton system information: Norm of the rhs: 1.31545e+07
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.31205e-15, 3.71477e-06, 2.6309e-06
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 3.71477e-06
 
 
    Postprocessing:
@@ -432,17 +392,9 @@ Number of degrees of freedom: 40 (18+4+9+9)
 
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 1+0 iterations.
-      Newton system information: Norm of the rhs: 4.06771e+12
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.28093e-15, 3.79005e-06, 0.813541
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.813541
-
-   Solving temperature system... 0 iterations.
-   Solving grain_size system ... 1 iterations.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 1+0 iterations.
-      Newton system information: Norm of the rhs: 2.6708e+06, Derivative scaling factor: 0
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.25333e-15, 8.3844e-09, 5.3416e-07
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 5.3416e-07
+      Newton system information: Norm of the rhs: 797478
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.28093e-15, 3.79213e-06, 1.59496e-07
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 3.79213e-06
 
 
    Postprocessing:
@@ -458,17 +410,9 @@ Number of degrees of freedom: 40 (18+4+9+9)
 
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 1+0 iterations.
-      Newton system information: Norm of the rhs: 4.06771e+12
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.44474e-15, 3.85507e-06, 0.813542
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.813542
-
-   Solving temperature system... 0 iterations.
-   Solving grain_size system ... 1 iterations.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 1+0 iterations.
-      Newton system information: Norm of the rhs: 1.74328e+06, Derivative scaling factor: 0
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.51028e-15, 8.06395e-09, 3.48656e-07
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 3.48656e-07
+      Newton system information: Norm of the rhs: 9.92601e+06
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.54723e-15, 3.85838e-06, 1.9852e-06
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 3.85838e-06
 
 
    Postprocessing:
@@ -484,17 +428,9 @@ Number of degrees of freedom: 40 (18+4+9+9)
 
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 1+0 iterations.
-      Newton system information: Norm of the rhs: 4.06771e+12
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.67415e-15, 3.92039e-06, 0.813543
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.813543
-
-   Solving temperature system... 0 iterations.
-   Solving grain_size system ... 1 iterations.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 1+0 iterations.
-      Newton system information: Norm of the rhs: 358438, Derivative scaling factor: 0
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.64006e-15, 7.48312e-09, 7.16875e-08
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 7.16875e-08
+      Newton system information: Norm of the rhs: 1.27639e+07
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.7107e-15, 3.92044e-06, 2.55278e-06
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 3.92044e-06
 
 
    Postprocessing:
@@ -510,17 +446,9 @@ Number of degrees of freedom: 40 (18+4+9+9)
 
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 1+0 iterations.
-      Newton system information: Norm of the rhs: 4.06771e+12
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.51955e-15, 1.46266e-06, 0.813543
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.813543
-
-   Solving temperature system... 0 iterations.
-   Solving grain_size system ... 1 iterations.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 1+0 iterations.
-      Newton system information: Norm of the rhs: 199617, Derivative scaling factor: 0
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.34038e-15, 1.6689e-09, 3.99234e-08
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 3.99234e-08
+      Newton system information: Norm of the rhs: 9.61257e+06
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.47844e-15, 1.45855e-06, 1.92251e-06
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 1.92251e-06
 
 
    Postprocessing:

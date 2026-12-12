@@ -492,7 +492,45 @@ namespace aspect
          */
         void assemble_system_matrix(LinearAlgebra::SparseMatrix &system_matrix) const;
 
+        /**
+         * For each velocity component $d$ in @p translation_components, test
+         * whether the translation $t_d$ (one in all unconstrained degrees of
+         * freedom of component $d$, zero elsewhere) is in the nullspace of
+         * the operator. For every such $t$, the operator becomes
+         * $A + w w^T$ with $w = D t / \sqrt{t^T D t}$, where $D$ is the
+         * diagonal of $A$. This makes the operator positive definite, gives
+         * $t$ the generalized eigenvalue one with respect to $D$, and leaves
+         * all other eigenpairs of $D^{-1}A$ unchanged. The vectors $w$ are
+         * updated whenever the diagonal is recomputed.
+         *
+         * The diagonal must have been computed before calling this function.
+         * Returns the number of translations in the nullspace.
+         */
+        unsigned int
+        set_translation_nullspace (const std::vector<unsigned int> &translation_components);
+
+        /**
+         * Return the translations $t$ found by set_translation_nullspace().
+         */
+        const std::vector<dealii::LinearAlgebra::distributed::Vector<number>> &
+        get_nullspace_modes () const;
+
       private:
+        /**
+         * Compute the vectors $w$ from the nullspace modes and the diagonal.
+         */
+        void compute_weighted_nullspace_modes ();
+
+        /**
+         * Translations in the nullspace of the operator.
+         */
+        std::vector<dealii::LinearAlgebra::distributed::Vector<number>> nullspace_modes;
+
+        /**
+         * The vectors $w$ of the regularization $A + w w^T$.
+         */
+        std::vector<dealii::LinearAlgebra::distributed::Vector<number>> weighted_nullspace_modes;
+
         /**
          * Defines the inner-most operator on a single cell batch with
          * the loop over quadrature points.
@@ -544,6 +582,59 @@ namespace aspect
         const OperatorCellData<dim,number> *cell_data;
 
     };
+
+
+
+    /**
+     * Helper functions for removing translations from the nullspace in the
+     * matrix-free solvers. Instead of using the velocity degree of freedom
+     * that Simulator::setup_nullspace_constraints() constrains to zero, the
+     * solvers solve the singular, consistent system and then shift the
+     * solution by a translation so that this degree of freedom is zero.
+     */
+    namespace NullspaceTranslations
+    {
+      /**
+       * Return the velocity components whose translation (net translation
+       * or linear momentum) is removed according to the flags
+       * @p nullspace_removal (see Parameters::nullspace_removal).
+       */
+      std::vector<unsigned int>
+      get_removed_translation_components (const unsigned int nullspace_removal,
+                                          const unsigned int dim);
+
+      /**
+       * For each translation in @p modes, find the degree of freedom that
+       * Simulator::setup_nullspace_constraints() constrained in
+       * @p constraints (or numbers::invalid_dof_index if there is none),
+       * and set the entry of the velocity right hand side @p rhs in this
+       * degree of freedom so that @p rhs is orthogonal to the translation.
+       * Returns the degrees of freedom found.
+       */
+      std::vector<types::global_dof_index>
+      make_rhs_consistent (aspect::LinearAlgebra::Vector &rhs,
+                           const std::vector<dealii::LinearAlgebra::distributed::Vector<double>> &modes,
+                           const AffineConstraints<double> &constraints);
+
+      /**
+       * Add multiples of the translations in @p modes to the velocity
+       * @p solution so that it is zero in @p constrained_dofs, as returned
+       * by make_rhs_consistent().
+       */
+      void
+      apply_constraints (dealii::LinearAlgebra::distributed::Vector<double> &solution,
+                         const std::vector<dealii::LinearAlgebra::distributed::Vector<double>> &modes,
+                         const std::vector<types::global_dof_index> &constrained_dofs);
+
+      /**
+       * Set the entries of @p vector in @p constrained_dofs, as returned by
+       * make_rhs_consistent(), to zero. This is used to exclude the rows of
+       * these degrees of freedom from residuals.
+       */
+      void
+      set_entries_to_zero (dealii::LinearAlgebra::distributed::Vector<double> &vector,
+                           const std::vector<types::global_dof_index> &constrained_dofs);
+    }
   }
 
 }

@@ -1098,6 +1098,14 @@ namespace aspect
                             LinearAlgebra::BlockVector &distributed_stokes_solution) const;
 
       /**
+       * Add a translation to the velocity in block zero of @p vector so that
+       * it satisfies the constraints that are added for the removal of
+       * translations from the nullspace. See
+       * Simulator::apply_nullspace_constraints_to_velocity().
+       */
+      void apply_nullspace_constraints_to_velocity(LinearAlgebra::BlockVector &vector) const;
+
+      /**
        * Adjust the pressure variable (which is only determined up to
        * a constant by the equations) by adding a constant to it in
        * such a way that the pressure on the surface or within the

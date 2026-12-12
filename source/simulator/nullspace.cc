@@ -98,6 +98,13 @@ namespace aspect
   template <int dim>
   void Simulator<dim>::setup_nullspace_constraints(AffineConstraints<double> &constraints)
   {
+    // Remember the constrained degrees of freedom if we are setting up the
+    // constraints of the Simulator (the matrix-free solvers also call this
+    // function for their own constraint objects):
+    const bool store_constrained_dofs = (&constraints == &this->constraints);
+    if (store_constrained_dofs)
+      nullspace_constrained_velocity_dofs.fill(numbers::invalid_dof_index);
+
     if (parameters.nullspace_removal & NullspaceRemoval::any_translation)
       {
         // Note: We want to add a single Dirichlet zero constraint for each
@@ -190,9 +197,43 @@ namespace aspect
                          ExcInternalError());
                   constraints.constrain_dof_to_zero(global_idx);
                 }
+
+              if (store_constrained_dofs)
+                nullspace_constrained_velocity_dofs[d] = global_idx;
             }
       }
   }
+
+
+  template <int dim>
+  void Simulator<dim>::apply_nullspace_constraints_to_velocity(LinearAlgebra::BlockVector &vector) const
+  {
+    Assert(introspection.block_indices.velocities == 0, ExcNotImplemented());
+
+    for (unsigned int d=0; d<dim; ++d)
+      if (nullspace_constrained_velocity_dofs[d] != numbers::invalid_dof_index)
+        {
+          const types::global_dof_index index = nullspace_constrained_velocity_dofs[d];
+
+          double value = 0.;
+          if (vector.block(0).locally_owned_elements().is_element(index))
+            value = vector.block(0)(index);
+          value = Utilities::MPI::sum(value, mpi_communicator);
+
+          if (value == 0.)
+            continue;
+
+          // Subtract the translation with velocity 'value' in direction d,
+          // which is in the nullspace of the Stokes system if the
+          // translation is removed:
+          LinearAlgebra::Vector correction(vector.block(0));
+          correction = 0.;
+          internal::Translation<dim> translation(value * Point<dim>::unit_vector(d));
+          interpolate_onto_velocity_system(translation, correction);
+          vector.block(0).add(-1.0, correction);
+        }
+  }
+
 
 
   template <int dim>
@@ -504,7 +545,8 @@ namespace aspect
 #define INSTANTIATE(dim) \
   template struct RotationProperties<dim>; \
   template void Simulator<dim>::remove_nullspace (LinearAlgebra::BlockVector &,LinearAlgebra::BlockVector &vector) const; \
-  template void Simulator<dim>::setup_nullspace_constraints (AffineConstraints<double> &);
+  template void Simulator<dim>::setup_nullspace_constraints (AffineConstraints<double> &); \
+  template void Simulator<dim>::apply_nullspace_constraints_to_velocity (LinearAlgebra::BlockVector &) const;
 
   ASPECT_INSTANTIATE(INSTANTIATE)
 

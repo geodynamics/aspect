@@ -381,8 +381,12 @@ namespace aspect
        * Fill the given @p constraints with constraints coming from the velocity boundary
        * conditions that do not change over time. This function is used by
        * setup_dofs();
+       *
+       * If @p add_nullspace_constraints is true, also add the constraints
+       * from setup_nullspace_constraints().
        */
-      void compute_initial_velocity_boundary_constraints (AffineConstraints<double> &constraints);
+      void compute_initial_velocity_boundary_constraints (AffineConstraints<double> &constraints,
+                                                          const bool add_nullspace_constraints = true);
 
       /**
        * Fill the given @p constraints with constraints coming from the velocity boundary
@@ -1395,6 +1399,22 @@ namespace aspect
        */
       void setup_nullspace_constraints(AffineConstraints<double> &constraints);
 
+      /**
+       * Add a translation to the velocity in block zero of @p vector so that
+       * it is zero in the velocity degrees of freedom that
+       * setup_nullspace_constraints() constrained to zero. Removing the
+       * nullspace with remove_nullspace() makes these degrees of freedom
+       * nonzero; this function undoes that without changing the residual
+       * of the Stokes system, because the translations are in its nullspace.
+       * The solvers call it before they compute the nonlinear residual of
+       * the current solution, so that applying the constraints does not
+       * change that solution.
+       *
+       * This function is implemented in
+       * <code>source/simulator/nullspace.cc</code>.
+       */
+      void apply_nullspace_constraints_to_velocity(LinearAlgebra::BlockVector &vector) const;
+
 
       /**
        * Eliminate the nullspace of the velocity in the given vector. Both
@@ -2032,6 +2052,13 @@ namespace aspect
        */
       AffineConstraints<double>                                 constraints;
       AffineConstraints<double>                                 current_constraints;
+
+      /**
+       * For each velocity component, the degree of freedom that
+       * setup_nullspace_constraints() constrained to zero in
+       * 'constraints', or numbers::invalid_dof_index if there is none.
+       */
+      std::array<types::global_dof_index,dim>                   nullspace_constrained_velocity_dofs;
 
       /**
        * A place to store the latest correction computed by normalize_pressure().

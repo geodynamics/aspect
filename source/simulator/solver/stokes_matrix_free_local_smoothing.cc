@@ -36,6 +36,49 @@
 
 namespace aspect
 {
+  namespace
+  {
+    /**
+     * Return whether a translation of velocity component @p component
+     * satisfies all @p constraints.
+     */
+    template <int dim>
+    bool
+    translation_satisfies_constraints (const DoFHandler<dim> &dof_handler,
+                                       const AffineConstraints<double> &constraints,
+                                       const unsigned int component,
+                                       const MPI_Comm mpi_communicator)
+    {
+      const FiniteElement<dim> &fe = dof_handler.get_fe();
+      std::vector<types::global_dof_index> local_dof_indices(fe.n_dofs_per_cell());
+      IndexSet translation_dofs(dof_handler.n_dofs());
+      for (const auto &cell : dof_handler.active_cell_iterators())
+        if (cell->is_locally_owned() || cell->is_ghost())
+          {
+            cell->get_dof_indices(local_dof_indices);
+            for (unsigned int i=0; i<fe.n_dofs_per_cell(); ++i)
+              if (fe.system_to_component_index(i).first == component)
+                translation_dofs.add_index(local_dof_indices[i]);
+          }
+      translation_dofs.compress();
+
+      bool satisfied = true;
+      for (const auto &line : constraints.get_lines())
+        if (dof_handler.locally_owned_dofs().is_element(line.index))
+          {
+            double constrained_value = 0.;
+            for (const auto &entry : line.entries)
+              if (translation_dofs.is_element(entry.first))
+                constrained_value += entry.second;
+            if (std::abs((translation_dofs.is_element(line.index) ? 1. : 0.) - constrained_value) > 1e-8)
+              satisfied = false;
+          }
+
+      return !Utilities::MPI::logical_or(!satisfied, mpi_communicator);
+    }
+  }
+
+
 
   template <int dim, int velocity_degree>
   void
@@ -930,6 +973,14 @@ namespace aspect
     Assert(!this->get_parameters().include_melt_transport
            || this->introspection().variable("compaction pressure").block_index == 1, ExcNotImplemented());
 
+    // Solve the singular system for translations in the nullspace instead
+    // of using the constraint from Simulator::setup_nullspace_constraints().
+    const auto &translation_modes = A_block_matrix.get_nullspace_modes();
+    const std::vector<types::global_dof_index> translation_constrained_dofs
+      = MatrixFreeStokesOperators::NullspaceTranslations::make_rhs_consistent(distributed_stokes_rhs.block(0),
+                                                                              translation_modes,
+                                                                              this->get_current_constraints());
+
     // create a completely distributed vector that will be used for
     // the scaled and denormalized solution and later used as a
     // starting guess for the linear solver
@@ -948,6 +999,12 @@ namespace aspect
 
         this->denormalize_pressure (last_pressure_normalization_adjustment,
                                     linearized_stokes_initial_guess);
+
+        // Removing the nullspace after the last solve made the degrees of
+        // freedom constrained for the nullspace nonzero. Shift the velocity
+        // by a translation, which does not change the residual, rather than
+        // setting these degrees of freedom to zero below:
+        this->apply_nullspace_constraints_to_velocity(linearized_stokes_initial_guess);
       }
     else
       {
@@ -994,6 +1051,11 @@ namespace aspect
         // Compute residual l2_norm
         stokes_matrix.vmult(solution_copy,initial_copy);
         solution_copy.sadd(-1,1,rhs_copy);
+        // As in the matrix-based solvers, the rows of the degrees of
+        // freedom constrained for the nullspace removal do not contribute
+        // to the residual:
+        MatrixFreeStokesOperators::NullspaceTranslations::set_entries_to_zero(solution_copy.block(0),
+                                                                              translation_constrained_dofs);
         outputs.initial_nonlinear_residual = solution_copy.l2_norm();
 
         // Note: the residual is computed with a zero velocity, effectively computing
@@ -1008,6 +1070,8 @@ namespace aspect
         initial_copy.block(0) = 0.;
         stokes_matrix.vmult(solution_copy,initial_copy);
         solution_copy.block(0).sadd(-1,1,rhs_copy.block(0));
+        MatrixFreeStokesOperators::NullspaceTranslations::set_entries_to_zero(solution_copy.block(0),
+                                                                              translation_constrained_dofs);
 
         const double residual_u = solution_copy.block(0).l2_norm();
 
@@ -1021,7 +1085,14 @@ namespace aspect
         // if we are solving for the Newton update, then the initial guess of the solution
         // vector is the zero vector, and the starting (nonlinear) residual is simply
         // the norm of the (Newton) right hand side vector
-        const double residual_u = distributed_stokes_rhs.block(0).l2_norm();
+        // (without the rows of the degrees of freedom constrained for the
+        // nullspace removal, as in the matrix-based solvers)
+        dealii::LinearAlgebra::distributed::BlockVector<double> rhs_copy(2);
+        stokes_matrix.initialize_dof_vector(rhs_copy);
+        internal::ChangeVectorTypes::copy(rhs_copy,distributed_stokes_rhs);
+        MatrixFreeStokesOperators::NullspaceTranslations::set_entries_to_zero(rhs_copy.block(0),
+                                                                              translation_constrained_dofs);
+        const double residual_u = rhs_copy.block(0).l2_norm();
         const double residual_p = distributed_stokes_rhs.block(1).l2_norm();
         solver_tolerance = this->get_parameters().linear_stokes_solver_tolerance *
                            std::sqrt(residual_u*residual_u+residual_p*residual_p);
@@ -1397,6 +1468,11 @@ namespace aspect
                                            solver_control_cheap,
                                            solver_control_expensive);
 
+    // Apply the constraint from Simulator::setup_nullspace_constraints():
+    MatrixFreeStokesOperators::NullspaceTranslations::apply_constraints(solution_copy.block(0),
+                                                                        translation_modes,
+                                                                        translation_constrained_dofs);
+
     // distribute hanging node and other constraints
     solution_copy.update_ghost_values();
     internal::ChangeVectorTypes::copy(distributed_stokes_solution,solution_copy);
@@ -1482,56 +1558,74 @@ namespace aspect
       DoFTools::extract_locally_relevant_dofs(dof_handler_v, locally_relevant_dofs);
 #endif
 
-      constraints_v.reinit(dof_handler_v.locally_owned_dofs(), locally_relevant_dofs);
+      // Omit the constraint from Simulator::setup_nullspace_constraints()
+      // if all removed translations satisfy the other constraints; solve()
+      // applies it to the solution instead.
+      const auto make_velocity_constraints = [&](const bool add_nullspace_constraints)
+      {
+        constraints_v.clear();
+        constraints_v.reinit(dof_handler_v.locally_owned_dofs(), locally_relevant_dofs);
 
-      this->get_geometry_model().make_periodicity_constraints(dof_handler_v,
-                                                              constraints_v);
-      DoFTools::make_hanging_node_constraints (dof_handler_v,
-                                               constraints_v);
-      sim.compute_initial_velocity_boundary_constraints(constraints_v);
-      sim.compute_current_velocity_boundary_constraints(constraints_v);
+        this->get_geometry_model().make_periodicity_constraints(dof_handler_v,
+                                                                constraints_v);
+        DoFTools::make_hanging_node_constraints (dof_handler_v,
+                                                 constraints_v);
+        sim.compute_initial_velocity_boundary_constraints(constraints_v, add_nullspace_constraints);
+        sim.compute_current_velocity_boundary_constraints(constraints_v);
 
-      if (!this->get_parameters().mesh_deformation_enabled)
-        {
-          VectorTools::compute_no_normal_flux_constraints(dof_handler_v,
-                                                          /* first_vector_component= */
-                                                          0,
-                                                          this->get_boundary_velocity_manager().get_tangential_boundary_velocity_indicators(),
-                                                          constraints_v,
-                                                          this->get_mapping(),
-                                                          /* use_manifold_for_normal= */
-                                                          true);
-        }
-      else
-        {
-          // If mesh deformation is active, we need to distinguish between tangential velocity boundaries
-          // where mesh deformation is active and where it is not. For the first case, we cannot use the manifold
-          // normal vectors since those do not include the mesh deformation.
-          VectorTools::compute_no_normal_flux_constraints(dof_handler_v,
-                                                          /* first_vector_component= */
-                                                          0,
-                                                          this->get_mesh_deformation_handler().get_tangential_velocity_with_active_mesh_deformation_boundary_indicators(),
-                                                          constraints_v,
-                                                          this->get_mapping(),
-                                                          /* use_manifold_for_normal= */
-                                                          false);
+        if (!this->get_parameters().mesh_deformation_enabled)
+          {
+            VectorTools::compute_no_normal_flux_constraints(dof_handler_v,
+                                                            /* first_vector_component= */
+                                                            0,
+                                                            this->get_boundary_velocity_manager().get_tangential_boundary_velocity_indicators(),
+                                                            constraints_v,
+                                                            this->get_mapping(),
+                                                            /* use_manifold_for_normal= */
+                                                            true);
+          }
+        else
+          {
+            // If mesh deformation is active, we need to distinguish between tangential velocity boundaries
+            // where mesh deformation is active and where it is not. For the first case, we cannot use the manifold
+            // normal vectors since those do not include the mesh deformation.
+            VectorTools::compute_no_normal_flux_constraints(dof_handler_v,
+                                                            /* first_vector_component= */
+                                                            0,
+                                                            this->get_mesh_deformation_handler().get_tangential_velocity_with_active_mesh_deformation_boundary_indicators(),
+                                                            constraints_v,
+                                                            this->get_mapping(),
+                                                            /* use_manifold_for_normal= */
+                                                            false);
 
-          VectorTools::compute_no_normal_flux_constraints(dof_handler_v,
-                                                          /* first_vector_component= */
-                                                          0,
-                                                          this->get_mesh_deformation_handler().get_tangential_velocity_without_active_mesh_deformation_boundary_indicators(),
-                                                          constraints_v,
-                                                          this->get_mapping(),
-                                                          /* use_manifold_for_normal= */
-                                                          true);
-        }
+            VectorTools::compute_no_normal_flux_constraints(dof_handler_v,
+                                                            /* first_vector_component= */
+                                                            0,
+                                                            this->get_mesh_deformation_handler().get_tangential_velocity_without_active_mesh_deformation_boundary_indicators(),
+                                                            constraints_v,
+                                                            this->get_mapping(),
+                                                            /* use_manifold_for_normal= */
+                                                            true);
+          }
 
-      this->get_prescribed_solution().constrain_solution(constraints_v);
+        this->get_prescribed_solution().constrain_solution(constraints_v);
 
-      // Let plugins add more constraints if they so choose:
-      this->get_signals().post_constraints_creation(*this, constraints_v);
+        // Let plugins add more constraints if they so choose:
+        this->get_signals().post_constraints_creation(*this, constraints_v);
 
-      constraints_v.close ();
+        constraints_v.close ();
+      };
+
+      make_velocity_constraints(/*add_nullspace_constraints=*/ false);
+
+      bool translations_in_nullspace = true;
+      for (const unsigned int d : MatrixFreeStokesOperators::NullspaceTranslations::get_removed_translation_components(this->get_parameters().nullspace_removal, dim))
+        if (!translation_satisfies_constraints(dof_handler_v, constraints_v, d,
+                                               this->get_mpi_communicator()))
+          translations_in_nullspace = false;
+
+      if (!translations_in_nullspace)
+        make_velocity_constraints(/*add_nullspace_constraints=*/ true);
     }
 
     // Set up pressure DoFHandler
@@ -1728,13 +1822,18 @@ namespace aspect
             DoFTools::extract_locally_relevant_level_dofs(dof_handler_v, level, relevant_dofs);
 #endif
 
-            // Keep the established level-operator setup for Cartesian
-            // periodicity and for geometries without explicit level constraints.
+            // Level constraints for Cartesian periodicity and for geometries
+            // without explicit level constraints: Dirichlet boundary values
+            // and the periodicity constraints from MGConstrainedDoFs.
             if (!have_explicit_level_periodicity_v)
               {
                 level_constraints_v.reinit(dof_handler_v.locally_owned_mg_dofs(level), relevant_dofs);
                 for (const auto index : mg_constrained_dofs_A_block.get_boundary_indices(level))
                   level_constraints_v.constrain_dof_to_zero(index);
+                // Let Dirichlet values win over periodicity.
+                level_constraints_v.merge(mg_constrained_dofs_A_block.get_level_constraints(level),
+                                          AffineConstraints<double>::left_object_wins,
+                                          /*allow_different_local_lines=*/true);
                 level_constraints_v.close();
               }
 
@@ -1820,8 +1919,10 @@ namespace aspect
 
             level_constraints_p.reinit(dof_handler_p.locally_owned_mg_dofs(level), relevant_dofs);
 
-            // The pressure level operator uses empty constraints. Scalar
-            // periodicity is handled by the Schur-complement transfer.
+            // Periodicity constraints from MGConstrainedDoFs:
+            level_constraints_p.merge(mg_constrained_dofs_Schur_complement.get_level_constraints(level),
+                                      AffineConstraints<double>::no_conflicts_allowed,
+                                      /*allow_different_local_lines=*/true);
             level_constraints_p.close();
           }
 
@@ -1895,10 +1996,24 @@ namespace aspect
   {
     this->get_computing_timer().enter_subsection("Build Stokes preconditioner");
 
+    // Regularize the level operators for translations in their nullspace,
+    // and the active A block for the translations removed by the user.
+    std::vector<unsigned int> all_components(dim);
+    std::iota(all_components.begin(), all_components.end(), 0U);
+
     for (unsigned int level=0; level < this->get_triangulation().n_global_levels(); ++level)
       {
         mg_matrices_Schur_complement[level].compute_diagonal();
         mg_matrices_A_block[level].compute_diagonal();
+        mg_matrices_A_block[level].set_translation_nullspace(all_components);
+      }
+
+    const std::vector<unsigned int> removed_components
+      = MatrixFreeStokesOperators::NullspaceTranslations::get_removed_translation_components(this->get_parameters().nullspace_removal, dim);
+    if (removed_components.size() > 0)
+      {
+        A_block_matrix.compute_diagonal();
+        A_block_matrix.set_translation_nullspace(removed_components);
       }
 
     this->get_computing_timer().leave_subsection("Build Stokes preconditioner");

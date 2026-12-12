@@ -916,6 +916,8 @@ namespace aspect
   MatrixFreeStokesOperators::ABlockOperator<dim,degree_v,number>::clear ()
   {
     this->cell_data = nullptr;
+    nullspace_modes.clear();
+    weighted_nullspace_modes.clear();
     MatrixFreeOperators::Base<dim,dealii::LinearAlgebra::distributed::Vector<number>>::clear();
   }
 
@@ -1098,6 +1100,10 @@ namespace aspect
   {
     MatrixFreeOperators::Base<dim,dealii::LinearAlgebra::distributed::Vector<number>>::
     data->cell_loop(&ABlockOperator::local_apply, this, dst, src);
+
+    // Regularization A + w w^T, see set_translation_nullspace():
+    for (const auto &w : weighted_nullspace_modes)
+      dst.add(w * src, w);
   }
 
 
@@ -1132,6 +1138,8 @@ namespace aspect
                           "should be zero or negative."));
         local_element = 1./local_element;
       }
+
+    compute_weighted_nullspace_modes();
   }
 
 
@@ -1162,8 +1170,226 @@ namespace aspect
                           "should be zero or negative."));
         local_element = 1./local_element;
       }
+
+    compute_weighted_nullspace_modes();
   }
 
+
+
+  template <int dim, int degree_v, typename number>
+  unsigned int
+  MatrixFreeStokesOperators::ABlockOperator<dim,degree_v,number>
+  ::set_translation_nullspace (const std::vector<unsigned int> &translation_components)
+  {
+    nullspace_modes.clear();
+    weighted_nullspace_modes.clear();
+
+    if (translation_components.empty())
+      return 0;
+
+    Assert(this->inverse_diagonal_entries.get() != nullptr
+           && this->inverse_diagonal_entries->m() > 0,
+           ExcMessage("The diagonal has to be computed before calling this function."));
+
+    const MatrixFree<dim,number> &matrix_free = *this->get_matrix_free();
+    const DoFHandler<dim> &dof_handler = matrix_free.get_dof_handler(0);
+    const FiniteElement<dim> &fe = dof_handler.get_fe();
+    const unsigned int level = matrix_free.get_mg_level();
+    const types::subdomain_id my_subdomain = dof_handler.get_triangulation().locally_owned_subdomain();
+
+    // Degrees of freedom constrained in this operator, including
+    // refinement edges on multigrid levels:
+    dealii::LinearAlgebra::distributed::Vector<number> constrained_dofs;
+    this->initialize_dof_vector(constrained_dofs);
+    this->set_constrained_entries_to_one(constrained_dofs);
+
+    std::vector<types::global_dof_index> local_dof_indices(fe.n_dofs_per_cell());
+    for (const unsigned int component : translation_components)
+      {
+        AssertIndexRange(component, dim);
+
+        dealii::LinearAlgebra::distributed::Vector<number> translation;
+        this->initialize_dof_vector(translation);
+
+        const auto set_translation_entries = [&](const auto &cells)
+        {
+          for (const auto &cell : cells)
+            if (level == numbers::invalid_unsigned_int ? cell->is_locally_owned()
+                : cell->level_subdomain_id() == my_subdomain)
+              {
+                cell->get_active_or_mg_dof_indices(local_dof_indices);
+                for (unsigned int i=0; i<fe.n_dofs_per_cell(); ++i)
+                  if (fe.system_to_component_index(i).first == component
+                      && translation.in_local_range(local_dof_indices[i]))
+                    translation(local_dof_indices[i]) = 1.;
+              }
+        };
+        if (level == numbers::invalid_unsigned_int)
+          set_translation_entries(dof_handler.active_cell_iterators());
+        else
+          set_translation_entries(dof_handler.mg_cell_iterators_on_level(level));
+
+        for (unsigned int i=0; i<translation.locally_owned_size(); ++i)
+          if (constrained_dofs.local_element(i) != 0.)
+            translation.local_element(i) = 0.;
+
+        // t is in the nullspace if D^{-1} A t is small. In rows where a
+        // boundary condition prevents the translation, D^{-1} A t is of
+        // order one, so a fixed threshold works in single precision, too.
+        // (vmult() copies the constrained entries of t, which are zero.)
+        dealii::LinearAlgebra::distributed::Vector<number> residual;
+        this->initialize_dof_vector(residual);
+        this->vmult(residual, translation);
+        residual.scale(this->inverse_diagonal_entries->get_vector());
+
+        if (translation.linfty_norm() > 0. && residual.linfty_norm() < 1e-3)
+          nullspace_modes.emplace_back(std::move(translation));
+      }
+
+    compute_weighted_nullspace_modes();
+
+    return nullspace_modes.size();
+  }
+
+
+
+  template <int dim, int degree_v, typename number>
+  void
+  MatrixFreeStokesOperators::ABlockOperator<dim,degree_v,number>
+  ::compute_weighted_nullspace_modes ()
+  {
+    weighted_nullspace_modes.clear();
+
+    if (nullspace_modes.empty())
+      return;
+
+    const dealii::LinearAlgebra::distributed::Vector<number> &inverse_diagonal =
+      this->inverse_diagonal_entries->get_vector();
+
+    for (const auto &translation : nullspace_modes)
+      {
+        // Translations in different directions have disjoint support,
+        // so the rank-one updates do not interact.
+        dealii::LinearAlgebra::distributed::Vector<number> w(translation);
+        for (unsigned int i=0; i<w.locally_owned_size(); ++i)
+          w.local_element(i) /= inverse_diagonal.local_element(i);
+
+        const number t_D_t = w * translation;
+        Assert(t_D_t > 0., ExcInternalError());
+        w /= std::sqrt(t_D_t);
+
+        weighted_nullspace_modes.emplace_back(std::move(w));
+      }
+  }
+
+
+
+  template <int dim, int degree_v, typename number>
+  const std::vector<dealii::LinearAlgebra::distributed::Vector<number>> &
+  MatrixFreeStokesOperators::ABlockOperator<dim,degree_v,number>
+  ::get_nullspace_modes () const
+  {
+    return nullspace_modes;
+  }
+
+
+
+  namespace MatrixFreeStokesOperators
+  {
+    namespace NullspaceTranslations
+    {
+      std::vector<unsigned int>
+      get_removed_translation_components (const unsigned int nullspace_removal,
+                                          const unsigned int dim)
+      {
+        const unsigned int flags[] = {(Parameters<3>::NullspaceRemoval::linear_momentum_x
+                                       |Parameters<3>::NullspaceRemoval::net_translation_x),
+                                      (Parameters<3>::NullspaceRemoval::linear_momentum_y
+                                       |Parameters<3>::NullspaceRemoval::net_translation_y),
+                                      (Parameters<3>::NullspaceRemoval::linear_momentum_z
+                                       |Parameters<3>::NullspaceRemoval::net_translation_z)
+                                     };
+        std::vector<unsigned int> components;
+        for (unsigned int d=0; d<dim; ++d)
+          if (nullspace_removal & flags[d])
+            components.push_back(d);
+        return components;
+      }
+
+
+
+      std::vector<types::global_dof_index>
+      make_rhs_consistent (aspect::LinearAlgebra::Vector &rhs,
+                           const std::vector<dealii::LinearAlgebra::distributed::Vector<double>> &modes,
+                           const AffineConstraints<double> &constraints)
+      {
+        std::vector<types::global_dof_index> constrained_dofs;
+        if (modes.empty())
+          return constrained_dofs;
+
+        dealii::LinearAlgebra::distributed::Vector<double> rhs_copy(modes[0]);
+        internal::ChangeVectorTypes::copy(rhs_copy, rhs);
+
+        for (const auto &mode : modes)
+          {
+            types::global_dof_index constrained_dof = numbers::invalid_dof_index;
+            for (unsigned int i=0; i<mode.locally_owned_size(); ++i)
+              if (mode.local_element(i) != 0.
+                  && constraints.is_constrained(mode.get_partitioner()->local_to_global(i)))
+                {
+                  constrained_dof = mode.get_partitioner()->local_to_global(i);
+                  break;
+                }
+            constrained_dof = Utilities::MPI::min(constrained_dof, mode.get_mpi_communicator());
+
+            const double translation_times_rhs = mode * rhs_copy;
+            if (constrained_dof != numbers::invalid_dof_index
+                && rhs_copy.in_local_range(constrained_dof))
+              rhs_copy(constrained_dof) -= translation_times_rhs;
+
+            constrained_dofs.push_back(constrained_dof);
+          }
+
+        internal::ChangeVectorTypes::copy(rhs, rhs_copy);
+        return constrained_dofs;
+      }
+
+
+
+      void
+      apply_constraints (dealii::LinearAlgebra::distributed::Vector<double> &solution,
+                         const std::vector<dealii::LinearAlgebra::distributed::Vector<double>> &modes,
+                         const std::vector<types::global_dof_index> &constrained_dofs)
+      {
+        AssertDimension(modes.size(), constrained_dofs.size());
+        for (unsigned int k=0; k<modes.size(); ++k)
+          {
+            if (constrained_dofs[k] == numbers::invalid_dof_index)
+              continue;
+
+            double value = 0.;
+            if (solution.in_local_range(constrained_dofs[k]))
+              value = solution(constrained_dofs[k]);
+            value = Utilities::MPI::sum(value, solution.get_mpi_communicator());
+
+            solution.add(-value, modes[k]);
+          }
+      }
+
+
+
+
+      void
+      set_entries_to_zero (dealii::LinearAlgebra::distributed::Vector<double> &vector,
+                           const std::vector<types::global_dof_index> &constrained_dofs)
+      {
+        for (const types::global_dof_index dof : constrained_dofs)
+          if (dof != numbers::invalid_dof_index
+              && vector.in_local_range(dof))
+            vector(dof) = 0.;
+      }
+    }
+  }
 }
 
 // explicit instantiations
