@@ -90,6 +90,7 @@ benchmarks/time_dependent_annulus/README.md
 benchmarks/shear_bands/README.md
 benchmarks/viscoelastic_plastic_shear_bands/README.md
 benchmarks/grain_size_pinned_state/README.md
+benchmarks/goldsby_kohlstedt/README.md
 benchmarks/viscoelastic_stress_build_up/README.md
 benchmarks/viscoelastic_sheared_torsion/README.md
 benchmarks/viscoelastic_relaxation/README.md
