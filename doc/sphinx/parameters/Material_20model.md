@@ -5872,7 +5872,7 @@ If the function you are describing represents a vector-valued function with mult
 
 ::::{dropdown} __Parameter:__ {ref}`Prefactors for basal slip<parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Prefactors_20for_20basal_20slip>`
 :name: parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Prefactors_20for_20basal_20slip
-**Default value:** 2.19e-7
+**Default value:** 2.18959e-7
 
 **Pattern:** [List of <[Double 0...MAX_DOUBLE (inclusive)]> of length 0...4294967295 (inclusive)]
 
@@ -5899,7 +5899,7 @@ If the function you are describing represents a vector-valued function with mult
 
 ::::{dropdown} __Parameter:__ {ref}`Prefactors for grain boundary sliding<parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Prefactors_20for_20grain_20boundary_20sliding>`
 :name: parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Prefactors_20for_20grain_20boundary_20sliding
-**Default value:** 6.18e-14
+**Default value:** 6.18108e-14
 
 **Pattern:** [List of <[Double 0...MAX_DOUBLE (inclusive)]> of length 0...4294967295 (inclusive)]
 
@@ -5908,7 +5908,7 @@ If the function you are describing represents a vector-valued function with mult
 
 ::::{dropdown} __Parameter:__ {ref}`Prefactors for grain boundary sliding above transition temperature<parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Prefactors_20for_20grain_20boundary_20sliding_20above_20transition_20temperature>`
 :name: parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Prefactors_20for_20grain_20boundary_20sliding_20above_20transition_20temperature
-**Default value:** 4.75e15
+**Default value:** 4.75468e15
 
 **Pattern:** [List of <[Double 0...MAX_DOUBLE (inclusive)]> of length 0...4294967295 (inclusive)]
 

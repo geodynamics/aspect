@@ -15,7 +15,7 @@
 # the top, so that both the low- and high-temperature parameters of
 # dislocation creep (transition at 258 K) and grain boundary sliding
 # (transition at 255 K) are used. The viscosities in the graphical output
-# (7.18972e17, 6.09802e16, 5.89799e15, 7.73035e14 and 1.32142e14 Pa s at the
+# (7.18945e17, 6.09800e16, 5.89799e15, 7.73035e14 and 1.32142e14 Pa s at the
 # five temperatures below) agree with the following Python code to the
 # printed precision:
 #
@@ -26,8 +26,8 @@
 #     diff = 42*sigma*1.97e-5/(R*T*d**2) * (9.10e-4*np.exp(-59.4e3/(R*T))
 #            + np.pi*9.04e-10/d * 6e-4*np.exp(-49e3/(R*T)))
 #     disl = (4e-19*np.exp(-60e3/(R*T)) if T < 258 else 6e4*np.exp(-180e3/(R*T))) * sigma**4
-#     gbs = (6.18e-14*np.exp(-49e3/(R*T)) if T < 255 else 4.75e15*np.exp(-192e3/(R*T))) * sigma**1.8 * d**-1.4
-#     basal = 2.19e-7*np.exp(-60e3/(R*T)) * sigma**2.4
+#     gbs = (6.18108e-14*np.exp(-49e3/(R*T)) if T < 255 else 4.75468e15*np.exp(-192e3/(R*T))) * sigma**1.8 * d**-1.4
+#     basal = 2.18959e-7*np.exp(-60e3/(R*T)) * sigma**2.4
 #     return diff + 1/(1/basal + 1/gbs) + disl
 # def viscosity(edot_ii, T):
 #     sigma = np.exp(brentq(lambda x: np.log(edot_axial(np.exp(x), T)) - np.log(2/np.sqrt(3)*edot_ii), -20, 40))

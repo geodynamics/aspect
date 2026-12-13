@@ -328,7 +328,7 @@ namespace aspect
                              "Units: \\si{\\kelvin}.");
 
           // Grain boundary sliding, Table 5
-          prm.declare_entry ("Prefactors for grain boundary sliding", "6.18e-14",
+          prm.declare_entry ("Prefactors for grain boundary sliding", "6.18108e-14",
                              Patterns::List(Patterns::Double (0.)),
                              "The prefactor $A$ of grain boundary sliding below the transition temperature. "
                              "The default value is \\SI{3.9e-3}{\\mega\\pascal}$^{-1.8}$ "
@@ -340,7 +340,7 @@ namespace aspect
                              "The activation energy $Q$ of grain boundary sliding below the transition "
                              "temperature. " + list_description +
                              "Units: \\si{\\joule\\per\\mole}.");
-          prm.declare_entry ("Prefactors for grain boundary sliding above transition temperature", "4.75e15",
+          prm.declare_entry ("Prefactors for grain boundary sliding above transition temperature", "4.75468e15",
                              Patterns::List(Patterns::Double (0.)),
                              "The prefactor $A$ of grain boundary sliding above the transition temperature. "
                              "The default value is \\SI{3.0e26}{\\mega\\pascal}$^{-1.8}$ "
@@ -368,7 +368,7 @@ namespace aspect
                              "Units: \\si{\\kelvin}.");
 
           // Basal slip, Table 5
-          prm.declare_entry ("Prefactors for basal slip", "2.19e-7",
+          prm.declare_entry ("Prefactors for basal slip", "2.18959e-7",
                              Patterns::List(Patterns::Double (0.)),
                              "The prefactor $A$ of basal slip. The default value is "
                              "\\SI{5.5e7}{\\mega\\pascal}$^{-2.4}$ \\si{\\per\\second} converted to "
