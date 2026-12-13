@@ -5813,7 +5813,7 @@ If the function you are describing represents a vector-valued function with mult
 
 **Pattern:** [List of <[Double -MAX_DOUBLE...MAX_DOUBLE (inclusive)]> of length 0...4294967295 (inclusive)]
 
-**Documentation:** The activation volume $V$, used for all four mechanisms. Goldsby and Kohlstedt (2001) do not give values, so the default is zero. List of values for background material and compositional fields, for a total of N+1 values, where N is the number of all compositional fields or only those corresponding to chemical compositions. If only one value is given, then all use the same value. Units: \si{\meter\cubed\per\mole}.
+**Documentation:** The activation volume $V$, used for all four mechanisms. Goldsby and Kohlstedt (2001) do not include an activation volume in their flow laws, so the default is zero. They use a value of \SI{-13e-6}{\meter\cubed\per\mole} from Kirby et al. (1987) only to normalize high-pressure data for dislocation creep to atmospheric pressure. A negative activation volume makes ice weaker with increasing pressure. List of values for background material and compositional fields, for a total of N+1 values, where N is the number of all compositional fields or only those corresponding to chemical compositions. If only one value is given, then all use the same value. Units: \si{\meter\cubed\per\mole}.
 ::::
 
 ::::{dropdown} __Parameter:__ {ref}`Grain boundary diffusion activation energies<parameters:Material_20model/Visco_20Plastic/Goldsby_20Kohlstedt/Grain_20boundary_20diffusion_20activation_20energies>`

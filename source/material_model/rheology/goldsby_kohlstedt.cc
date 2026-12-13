@@ -386,7 +386,12 @@ namespace aspect
           prm.declare_entry ("Activation volumes", "0",
                              Patterns::List(Patterns::Double ()),
                              "The activation volume $V$, used for all four mechanisms. Goldsby and "
-                             "Kohlstedt (2001) do not give values, so the default is zero. " + list_description +
+                             "Kohlstedt (2001) do not include an activation volume in their flow "
+                             "laws, so the default is zero. They use a value of "
+                             "\\SI{-13e-6}{\\meter\\cubed\\per\\mole} from Kirby et al. "
+                             "(1987) only to normalize high-pressure data for dislocation creep to "
+                             "atmospheric pressure. A negative activation volume makes ice weaker "
+                             "with increasing pressure. " + list_description +
                              "Units: \\si{\\meter\\cubed\\per\\mole}.");
         }
         prm.leave_subsection();
