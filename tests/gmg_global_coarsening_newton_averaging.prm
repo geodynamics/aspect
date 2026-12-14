@@ -1,0 +1,6 @@
+# Exercise cellwise averaging of the viscosity derivatives in the Newton operator.
+include $ASPECT_SOURCE_DIR/tests/gmg_global_coarsening_newton.prm
+
+subsection Material model
+  set Material averaging = harmonic average
+end
