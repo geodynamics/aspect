@@ -12,6 +12,7 @@
 //
 // ------------------------------------------------------
 
+#include <aspect/simulator.h>
 #include <aspect/particle/property/elastic_stress.h>
 #include <aspect/material_model/visco_plastic.h>
 #include <aspect/material_model/viscoelastic.h>
@@ -91,6 +92,7 @@ namespace aspect
               Particle::Manager<dim> &particle_manager = this->get_particle_manager(this->get_particle_manager_index());
               this->update_particles(particle_manager);
               this->interpolate_particle_properties(stress_fields_to_interpolate);
+              //const_cast<Simulator<dim> &> (this->get_simulator()).interpolate_particle_properties(stress_fields_to_interpolate);
             }
         }
         );
