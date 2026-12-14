@@ -2203,11 +2203,7 @@ namespace aspect
     // Compute the reactions of any compositional field for which operator splitting
     // is requested after the nonlinear solver loop instead of before. This is for example used to apply
     // the full stress update when elasticity is included. The temperature field is not included.
-    if (advection_fields_after_nonlinear_solver.size() > 0)
-      {
-        compute_reactions (advection_fields_after_nonlinear_solver);
-        pcout << std::endl;
-      }
+    compute_reactions (advection_fields_after_nonlinear_solver);
 
   }
 

@@ -167,6 +167,13 @@ namespace aspect
         prm.leave_subsection();
       }
       prm.leave_subsection();
+
+      if (this->introspection().compositional_name_exists("porosity"))
+        {
+          AssertThrow (this->get_parameters().use_operator_splitting[0] == this->get_parameters().use_operator_splitting[AdvectionField::composition(this->introspection().compositional_index_for_name("porosity")).field_index()],
+                       ExcMessage ("The 'latent heat melt' heating model requires the use of operator splitting for the "
+                                   "compositional field 'porosity' to equal that of the temperature field."));
+        }
     }
 
 

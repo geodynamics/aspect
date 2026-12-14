@@ -686,8 +686,9 @@ namespace aspect
         prm.declare_entry ("Reaction solve strategy", "before nonlinear solver",
                            Patterns::List (Patterns::Selection("before nonlinear solver|after nonlinear solver")),
                            "Whether the reaction solve should be done before the nonlinear solver "
-                           "(default) or after the nonlinear solver. The latter strategy should be "
-                           "used for stress fields when ``Enable elasticity'' is set to true. "
+                           "(default) or after the nonlinear solver. For temperature, the strategy can "
+                           "only be ``before nonlinear solver'', while the latter strategy should be "
+                           "used for stresses tracked on fields when ``Enable elasticity'' is set to true. "
                            "Each entry of the strategy parameter is only considered if the corresponding "
                            "entry of the parameter ``Use operator splitting'' is set to true. "
                            "Units: none.");
@@ -2342,7 +2343,13 @@ namespace aspect
           if (x_compositional_field_methods[i] == "field")
             compositional_field_methods[i] = AdvectionFieldMethod::fem_field;
           else if (x_compositional_field_methods[i] == "particles")
-            compositional_field_methods[i] = AdvectionFieldMethod::particles;
+            {
+              compositional_field_methods[i] = AdvectionFieldMethod::particles;
+              // The temperature field aways comes first in the list of operator splitting
+              // settings, so add plus one to the compositional field index.
+              AssertThrow (use_operator_splitting[i+1] == false,
+                           ExcMessage ("A field tracked on particles cannot be used in operator splitting."));
+            }
           else if (x_compositional_field_methods[i] == "volume of fluid")
             {
               AssertThrow (dim==2,
