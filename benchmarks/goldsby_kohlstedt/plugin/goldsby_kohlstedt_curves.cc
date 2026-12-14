@@ -86,8 +86,8 @@ namespace aspect
          * the given grain size, with or without diffusional flow.
          */
         std::unique_ptr<MaterialModel::Rheology::GoldsbyKohlstedt<dim>>
-                                                                     create_rheology (const double grain_size,
-                                                                                      const bool with_diffusion) const;
+        create_rheology (const double grain_size,
+                         const bool with_diffusion) const;
 
         /**
          * Viscosity of the material model of the simulation at zero
@@ -129,8 +129,8 @@ namespace aspect
 
     template <int dim>
     std::unique_ptr<MaterialModel::Rheology::GoldsbyKohlstedt<dim>>
-                                                                 Curves<dim>::create_rheology (const double grain_size,
-                                                                     const bool with_diffusion) const
+    Curves<dim>::create_rheology (const double grain_size,
+                                  const bool with_diffusion) const
     {
       ParameterHandler prm;
       MaterialModel::Rheology::GoldsbyKohlstedt<dim>::declare_parameters(prm);
