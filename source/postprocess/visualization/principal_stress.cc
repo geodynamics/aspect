@@ -15,7 +15,6 @@
 #include <aspect/postprocess/visualization/principal_stress.h>
 
 #include <deal.II/base/symmetric_tensor.h>
-#include <aspect/material_model/rheology/elasticity.h>
 #include <aspect/utilities.h>
 
 namespace aspect

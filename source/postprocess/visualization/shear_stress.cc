@@ -14,7 +14,7 @@
 
 
 #include <aspect/postprocess/visualization/shear_stress.h>
-#include <aspect/material_model/rheology/elasticity.h>
+#include <aspect/utilities.h>
 
 namespace aspect
 {
