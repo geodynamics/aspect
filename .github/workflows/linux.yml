@@ -41,6 +41,8 @@ jobs:
         sudo apt-get install -yq --no-install-recommends build-essential mold texlive-plain-generic texlive-base texlive-latex-recommended texlive-latex-base texlive-fonts-recommended texlive-bibtex-extra lmodern texlive-latex-extra texlive-science graphviz python3-pip libdeal.ii-dev doxygen latexmk biber inkscape
         doxygen --version
 
+        sudo apt-get install -yq --no-install-recommends reuse
+
         wget https://github.com/tjhei/astyle/releases/download/v2.04/astyle_2.04_linux.tar.gz
         tar xf astyle_2.04_linux.tar.gz
         cd astyle/build/gcc && make
