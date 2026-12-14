@@ -125,26 +125,425 @@ namespace aspect
 
 
 
+    template <typename CellIterator, int dim, typename number>
+    void
+    fill_projected_viscosity(const SimulatorAccess<dim> &simulator,
+                             const DoFHandler<dim> &dof_handler_projection,
+                             const MatrixFree<dim, number> &matrix_free,
+                             const dealii::LinearAlgebra::distributed::Vector<number> &projected_viscosity,
+                             const double minimum_viscosity,
+                             const double maximum_viscosity,
+                             Table<2, VectorizedArray<number>> &viscosity)
+    {
+      // This function needs to work for level DoF indices and active
+      // DoF indices. Local smoothing uses level DoF indices. Both the
+      // active mesh and the separate triangulations of global
+      // coarsening use active indices. We support both cases through
+      // the template parameter CellIterator, which either refers to a
+      // level_cell_iterator, or an active_cell_iterator and
+      // determines the DoF indices used in
+      // get_active_or_mg_dof_indices.
+
+      const auto &quadrature = simulator.introspection().quadratures.velocities;
+      const auto &fe = dof_handler_projection.get_fe();
+      const bool constant_per_cell = fe.degree == 0;
+      viscosity.reinit(matrix_free.n_cell_batches(), constant_per_cell ? 1 : quadrature.size());
+
+      FEValues<dim> fe_values(simulator.get_mapping(), fe, quadrature, update_values);
+      std::vector<types::global_dof_index> indices(fe.dofs_per_cell);
+      std::vector<number> values(quadrature.size());
+
+      for (unsigned int cell=0; cell<matrix_free.n_cell_batches(); ++cell)
+        for (unsigned int i=0; i<matrix_free.n_active_entries_per_cell_batch(cell); ++i)
+          {
+            const auto matrix_free_cell = matrix_free.get_cell_iterator(cell,i);
+            const CellIterator projection_cell(&dof_handler_projection.get_triangulation(),
+                                               matrix_free_cell->level(),
+                                               matrix_free_cell->index(),
+                                               &dof_handler_projection);
+            projection_cell->get_active_or_mg_dof_indices(indices);
+
+            if (constant_per_cell)
+              viscosity(cell,0)[i] = projected_viscosity(indices[0]);
+            else
+              {
+                fe_values.reinit(projection_cell);
+                fe_values.get_function_values(projected_viscosity, indices, values);
+
+                // Limit the DGQ1 reconstruction to the range on the active mesh.
+                for (unsigned int q=0; q<quadrature.size(); ++q)
+                  viscosity(cell,q)[i] = std::clamp(values[q],
+                                                    static_cast<number>(minimum_viscosity),
+                                                    static_cast<number>(maximum_viscosity));
+              }
+          }
+    }
+
+
+
     template <int dim, typename number>
     void
-    fill_active_cell_data(const DoFHandler<dim> &dof_handler,
+    fill_level_cell_data(const SimulatorAccess<dim> &simulator,
+                         const DoFHandler<dim> &dof_handler_projection,
+                         const MatrixFree<dim, number> &matrix_free,
+                         const dealii::LinearAlgebra::distributed::Vector<number> &level_viscosity_vector,
+                         const double minimum_viscosity,
+                         const double maximum_viscosity,
+                         OperatorCellData<dim, number> &level_cell_data)
+    {
+      level_cell_data.is_compressible = simulator.get_material_model().is_compressible();
+      level_cell_data.pressure_scaling = simulator.get_pressure_scaling();
+
+      // Only the active operator includes Newton, dilation and free surface terms.
+      level_cell_data.enable_newton_derivatives = false;
+      level_cell_data.enable_prescribed_dilation = false;
+      level_cell_data.average_newton_factors = false;
+      level_cell_data.apply_stabilization_free_surface_faces = false;
+
+      if (matrix_free.get_mg_level() == numbers::invalid_unsigned_int)
+        fill_projected_viscosity<typename DoFHandler<dim>::active_cell_iterator>(
+          simulator, dof_handler_projection, matrix_free, level_viscosity_vector,
+          minimum_viscosity, maximum_viscosity, level_cell_data.viscosity);
+      else
+        fill_projected_viscosity<typename DoFHandler<dim>::level_cell_iterator>(
+          simulator, dof_handler_projection, matrix_free, level_viscosity_vector,
+          minimum_viscosity, maximum_viscosity, level_cell_data.viscosity);
+    }
+
+
+
+    // Store a scalar tensor in one SIMD lane. Visit each independent
+    // component once, including for the optional dilation derivatives.
+    template <int dim, typename number>
+    void
+    set_tensor_lane(SymmetricTensor<2,dim,VectorizedArray<number>> &destination,
+                    const unsigned int lane,
+                    const SymmetricTensor<2,dim> &value)
+    {
+      for (unsigned int c=0; c<value.n_independent_components; ++c)
+        {
+          AssertIsFinite(value.access_raw_entry(c));
+          destination.access_raw_entry(c)[lane] = value.access_raw_entry(c);
+        }
+    }
+
+
+
+    template <int dim, typename number>
+    void
+    fill_newton_and_dilation_data(const SimulatorAccess<dim> &simulator,
+                                  const MatrixFree<dim, double> &matrix_free,
+                                  OperatorCellData<dim, number> &active_cell_data)
+    {
+      const auto &parameters = simulator.get_parameters();
+      active_cell_data.enable_newton_derivatives =
+        Parameters<dim>::is_defect_correction(parameters.nonlinear_solver)
+        && simulator.get_newton_handler().parameters.newton_derivative_scaling_factor != 0;
+      active_cell_data.enable_prescribed_dilation = parameters.enable_prescribed_dilation;
+      active_cell_data.average_newton_factors = parameters.material_averaging != MaterialModel::MaterialAveraging::none;
+
+      if (!active_cell_data.enable_newton_derivatives && !active_cell_data.enable_prescribed_dilation)
+        {
+          active_cell_data.newton_factor_wrt_pressure_table.reinit(TableIndices<2>(0,0));
+          active_cell_data.strain_rate_table.reinit(TableIndices<2>(0,0));
+          active_cell_data.newton_factor_wrt_strain_rate_table.reinit(TableIndices<2>(0,0));
+          active_cell_data.dilation_lhs_term_table.reinit(TableIndices<2>(0,0));
+          active_cell_data.dilation_derivative_wrt_pressure_table.reinit(TableIndices<2>(0,0));
+          active_cell_data.dilation_derivative_wrt_strain_rate_table.reinit(TableIndices<2>(0,0));
+          return;
+        }
+
+      const auto &quadrature_formula = simulator.introspection().quadratures.velocities;
+      FEValues<dim> fe_values (simulator.get_mapping(),
+                               simulator.get_fe(),
+                               quadrature_formula,
+                               update_values   |
+                               update_gradients |
+                               update_quadrature_points |
+                               update_JxW_values);
+
+      const unsigned int n_cells = matrix_free.n_cell_batches();
+      const unsigned int n_q_points = quadrature_formula.size();
+
+      MaterialModel::MaterialModelInputs<dim> in(n_q_points, simulator.introspection().n_compositional_fields);
+      MaterialModel::MaterialModelOutputs<dim> out(n_q_points, simulator.introspection().n_compositional_fields);
+      if (parameters.enable_elasticity &&
+          out.template has_additional_output_object<MaterialModel::ElasticOutputs<dim>>() == false)
+        out.additional_outputs.push_back(std::make_unique<MaterialModel::ElasticOutputs<dim>>(out.n_evaluation_points()));
+
+      if (active_cell_data.enable_newton_derivatives)
+        {
+          simulator.get_newton_handler().create_material_model_outputs(out);
+
+          active_cell_data.strain_rate_table.reinit(TableIndices<2>(n_cells, n_q_points));
+          active_cell_data.newton_factor_wrt_pressure_table.reinit(TableIndices<2>(n_cells, n_q_points));
+          active_cell_data.newton_factor_wrt_strain_rate_table.reinit(TableIndices<2>(n_cells, n_q_points));
+
+          if (active_cell_data.enable_prescribed_dilation)
+            {
+              active_cell_data.dilation_derivative_wrt_pressure_table.reinit(TableIndices<2>(n_cells, n_q_points));
+              active_cell_data.dilation_derivative_wrt_strain_rate_table.reinit(TableIndices<2>(n_cells, n_q_points));
+            }
+
+          active_cell_data.symmetrize_newton_system =
+            (simulator.get_newton_handler().parameters.velocity_block_stabilization & Newton::Parameters::Stabilization::symmetric)
+            != Newton::Parameters::Stabilization::none;
+        }
+
+      if (active_cell_data.enable_prescribed_dilation)
+        {
+          if (out.template has_additional_output_object<MaterialModel::PrescribedPlasticDilation<dim>>() == false)
+            out.additional_outputs.push_back(std::make_unique<MaterialModel::PrescribedPlasticDilation<dim>>(out.n_evaluation_points()));
+
+          active_cell_data.dilation_lhs_term_table.reinit(TableIndices<2>(n_cells, n_q_points));
+        }
+
+      const double newton_derivative_scaling_factor = active_cell_data.enable_newton_derivatives ?
+                                                      simulator.get_newton_handler().parameters.newton_derivative_scaling_factor :
+                                                      numbers::signaling_nan<double>();
+
+      for (unsigned int cell=0; cell<n_cells; ++cell)
+        {
+          const unsigned int n_components_filled = matrix_free.n_active_entries_per_cell_batch(cell);
+
+          for (unsigned int i=0; i<n_components_filled; ++i)
+            {
+              typename DoFHandler<dim>::active_cell_iterator matrix_free_cell =
+                matrix_free.get_cell_iterator(cell,i);
+              const typename DoFHandler<dim>::active_cell_iterator simulator_cell(&simulator.get_triangulation(),
+                                                                                  matrix_free_cell->level(),
+                                                                                  matrix_free_cell->index(),
+                                                                                  &simulator.get_dof_handler());
+
+              fe_values.reinit(simulator_cell);
+              in.reinit(fe_values, simulator_cell, simulator.introspection(), simulator.get_current_linearization_point());
+
+              simulator.get_material_model().fill_additional_material_model_inputs(in, simulator.get_current_linearization_point(), fe_values, simulator.introspection());
+              simulator.get_material_model().evaluate(in, out);
+
+              MaterialModel::MaterialAveraging::average(parameters.material_averaging,
+                                                        in.current_cell,
+                                                        fe_values.get_quadrature(),
+                                                        simulator.get_mapping(),
+                                                        in.requested_properties,
+                                                        out);
+
+              Assert(std::isfinite(in.strain_rate[0].norm()),
+                     ExcMessage("Invalid strain_rate in the MaterialModelInputs. This is likely because it was "
+                                "not filled by the caller."));
+
+              if (active_cell_data.enable_newton_derivatives)
+                {
+                  const std::shared_ptr<const MaterialModel::MaterialModelDerivatives<dim>> derivatives
+                    = out.template get_additional_output_object<MaterialModel::MaterialModelDerivatives<dim>>();
+
+                  Assert(derivatives != nullptr,
+                         ExcMessage ("Error: The Newton method requires the material to "
+                                     "compute derivatives."));
+
+                  const std::shared_ptr<const MaterialModel::ElasticOutputs<dim>> elastic_out
+                    = out.template get_additional_output_object<MaterialModel::ElasticOutputs<dim>>();
+
+                  for (unsigned int q=0; q<n_q_points; ++q)
+                    {
+                      const SymmetricTensor<2,dim> effective_strain_rate
+                        = (elastic_out == nullptr ? in.strain_rate[q] : elastic_out->viscoelastic_strain_rate[q]);
+
+                      // use the spd factor when the stabilization is PD or SPD.
+                      const double alpha =  (simulator.get_newton_handler().parameters.velocity_block_stabilization
+                                             & Newton::Parameters::Stabilization::PD)
+                                            != Newton::Parameters::Stabilization::none
+                                            ?
+                                            Utilities::compute_spd_factor<dim>(out.viscosities[q],
+                                                                               effective_strain_rate,
+                                                                               derivatives->viscosity_derivative_wrt_strain_rate[q],
+                                                                               simulator.get_newton_handler().parameters.SPD_safety_factor)
+                                            :
+                                            1.0;
+
+                      // Without material averaging the derivatives act pointwise
+                      // and the material model leaves the averaging weights unset.
+                      const double averaging_weight = active_cell_data.average_newton_factors ?
+                                                      derivatives->viscosity_derivative_averaging_weights[q] : 1.0;
+
+                      active_cell_data.newton_factor_wrt_pressure_table(cell,q)[i]
+                        = derivatives->viscosity_derivative_wrt_pressure[q] *
+                          averaging_weight *
+                          newton_derivative_scaling_factor;
+                      Assert(std::isfinite(active_cell_data.newton_factor_wrt_pressure_table(cell,q)[i]),
+                             ExcMessage("active_cell_data.newton_factor_wrt_pressure_table is not finite: " + std::to_string(active_cell_data.newton_factor_wrt_pressure_table(cell,q)[i]) +
+                                        ". Relevant variables are derivatives->viscosity_derivative_wrt_pressure[q] = " + std::to_string(derivatives->viscosity_derivative_wrt_pressure[q]) +
+                                        ", averaging weight = " + std::to_string(averaging_weight) +
+                                        ", and newton_derivative_scaling_factor = " + std::to_string(newton_derivative_scaling_factor)));
+
+                      set_tensor_lane(active_cell_data.strain_rate_table(cell,q), i, effective_strain_rate);
+                      set_tensor_lane(active_cell_data.newton_factor_wrt_strain_rate_table(cell,q), i,
+                                      derivatives->viscosity_derivative_wrt_strain_rate[q] *
+                                      averaging_weight * newton_derivative_scaling_factor * alpha);
+
+                      if (active_cell_data.enable_prescribed_dilation)
+                        {
+                          active_cell_data.dilation_derivative_wrt_pressure_table(cell,q)[i]
+                            = derivatives->dilation_derivative_wrt_pressure[q] * newton_derivative_scaling_factor;
+                          Assert(std::isfinite(active_cell_data.dilation_derivative_wrt_pressure_table(cell,q)[i]),
+                                 ExcMessage("active_cell_data.dilation_derivative_wrt_pressure_table is not finite: " + std::to_string(active_cell_data.dilation_derivative_wrt_pressure_table(cell,q)[i]) +
+                                            ". Relevant variables are derivatives->dilation_derivative_wrt_pressure[q] = " + std::to_string(derivatives->dilation_derivative_wrt_pressure[q]) +
+                                            " and newton_derivative_scaling_factor = " + std::to_string(newton_derivative_scaling_factor)));
+
+                          set_tensor_lane(active_cell_data.dilation_derivative_wrt_strain_rate_table(cell,q), i,
+                                          derivatives->dilation_derivative_wrt_strain_rate[q] *
+                                          newton_derivative_scaling_factor);
+                        }
+                    }
+                }
+
+              if (active_cell_data.enable_prescribed_dilation)
+                {
+                  const std::shared_ptr<const MaterialModel::PrescribedPlasticDilation<dim>> prescribed_dilation
+                    = out.template get_additional_output_object<MaterialModel::PrescribedPlasticDilation<dim>>();
+
+                  for (unsigned int q = 0; q < n_q_points; ++q)
+                    {
+                      active_cell_data.dilation_lhs_term_table(cell,q)[i] = prescribed_dilation->dilation_lhs_term[q];
+                      Assert(std::isfinite(active_cell_data.dilation_lhs_term_table(cell,q)[i]),
+                             ExcMessage("active_cell_data.dilation_lhs_term_table is not finite: " + std::to_string(active_cell_data.dilation_lhs_term_table(cell,q)[i])));
+                    }
+                }
+            }
+        }
+    }
+
+
+
+    template <int dim, typename number>
+    void
+    fill_free_surface_data(const SimulatorAccess<dim> &simulator,
+                           const MatrixFree<dim, double> &matrix_free,
+                           OperatorCellData<dim, number> &active_cell_data)
+    {
+      active_cell_data.apply_stabilization_free_surface_faces =
+        simulator.get_parameters().mesh_deformation_enabled
+        && !simulator.get_mesh_deformation_handler().get_free_surface_boundary_indicators().empty();
+      if (!active_cell_data.apply_stabilization_free_surface_faces)
+        return;
+
+      const double free_surface_theta = simulator.get_mesh_deformation_handler().get_free_surface_theta();
+
+      const Quadrature<dim-1> &face_quadrature_formula = simulator.introspection().face_quadratures.velocities;
+
+      const unsigned int n_face_q_points = face_quadrature_formula.size();
+
+      // We need the gradients for the material model inputs.
+      FEFaceValues<dim> fe_face_values (simulator.get_mapping(),
+                                        simulator.get_fe(),
+                                        face_quadrature_formula,
+                                        update_values   |
+                                        update_gradients |
+                                        update_quadrature_points |
+                                        update_JxW_values);
+
+      const unsigned int n_faces_boundary = matrix_free.n_boundary_face_batches();
+      const unsigned int n_faces_interior = matrix_free.n_inner_face_batches();
+
+      active_cell_data.free_surface_boundary_indicators =
+        simulator.get_mesh_deformation_handler().get_free_surface_boundary_indicators();
+
+      MaterialModel::MaterialModelInputs<dim> face_material_inputs(n_face_q_points, simulator.introspection().n_compositional_fields);
+      face_material_inputs.requested_properties = MaterialModel::MaterialProperties::density;
+      MaterialModel::MaterialModelOutputs<dim> face_material_outputs(n_face_q_points, simulator.introspection().n_compositional_fields);
+
+      active_cell_data.free_surface_stabilization_term_table.reinit(n_faces_boundary, n_face_q_points);
+
+      for (unsigned int face=n_faces_interior; face<n_faces_boundary + n_faces_interior; ++face)
+        {
+          const unsigned int n_components_filled = matrix_free.n_active_entries_per_face_batch(face);
+
+          for (unsigned int i=0; i<n_components_filled; ++i)
+            {
+              // The first element of the pair is the active cell iterator
+              // the second element of the pair is the face number
+              const auto cell_face_pair = matrix_free.get_face_iterator(face, i, true);
+
+              typename DoFHandler<dim>::active_cell_iterator matrix_free_cell =
+                cell_face_pair.first;
+              const typename DoFHandler<dim>::active_cell_iterator simulator_cell(&simulator.get_triangulation(),
+                                                                                  matrix_free_cell->level(),
+                                                                                  matrix_free_cell->index(),
+                                                                                  &simulator.get_dof_handler());
+
+              const types::boundary_id boundary_indicator = matrix_free.get_boundary_id(face);
+              Assert(boundary_indicator == simulator_cell->face(cell_face_pair.second)->boundary_id(), ExcInternalError());
+
+              // only apply on free surface faces
+              if (active_cell_data.free_surface_boundary_indicators.find(boundary_indicator)
+                  == active_cell_data.free_surface_boundary_indicators.end())
+                continue;
+
+              fe_face_values.reinit(simulator_cell, cell_face_pair.second);
+
+              face_material_inputs.reinit  (fe_face_values,
+                                            simulator_cell,
+                                            simulator.introspection(),
+                                            simulator.get_solution());
+              face_material_inputs.requested_properties = MaterialModel::MaterialProperties::density;
+              simulator.get_material_model().evaluate(face_material_inputs, face_material_outputs);
+
+              for (unsigned int q = 0; q < n_face_q_points; ++q)
+                {
+                  const Tensor<1,dim>
+                  gravity = simulator.get_gravity_model().gravity_vector(fe_face_values.quadrature_point(q));
+                  const double g_norm = gravity.norm();
+
+                  const Tensor<1,dim> g_hat = (g_norm == 0.0 ? Tensor<1,dim>() : gravity/g_norm);
+
+                  const double pressure_perturbation = face_material_outputs.densities[q] *
+                                                       simulator.get_timestep() *
+                                                       free_surface_theta *
+                                                       g_norm;
+                  for (unsigned int d = 0; d < dim; ++d)
+                    active_cell_data.free_surface_stabilization_term_table(face - n_faces_interior, q)[d][i]
+                      = pressure_perturbation * g_hat[d];
+                }
+            }
+        }
+    }
+
+
+
+    template <int dim, typename number>
+    void
+    fill_active_cell_data(const SimulatorAccess<dim> &simulator,
                           const DoFHandler<dim> &dof_handler_projection,
-                          const Introspection<dim> &introspection,
-                          const Quadrature<dim> &quadrature_formula,
-                          const MaterialModel::Interface<dim> &material_model,
-                          const MaterialModel::MaterialAveraging::AveragingOperation &material_averaging,
-                          const Mapping<dim> &mapping,
                           const MatrixFree<dim, double> &matrix_free,
                           const MatrixFree<dim, double> &matrix_free_schur,
                           const MatrixFree<dim, double> &matrix_free_A,
-                          const LinearAlgebra::BlockVector &current_linearization_point,
-                          const MPI_Comm &mpi_comm,
                           dealii::LinearAlgebra::distributed::Vector<double> &active_viscosity_vector,
                           OperatorCellData<dim, number> &active_cell_data,
                           double &minimum_viscosity,
                           double &maximum_viscosity)
     {
-#ifndef DEBUG
+      const auto &dof_handler = simulator.get_dof_handler();
+      const auto &introspection = simulator.introspection();
+      const auto &quadrature_formula = introspection.quadratures.velocities;
+      const auto &material_model = simulator.get_material_model();
+      const auto material_averaging = simulator.get_parameters().material_averaging;
+      const auto &mapping = simulator.get_mapping();
+      const auto &current_linearization_point = simulator.get_current_linearization_point();
+      const auto mpi_comm = simulator.get_mpi_communicator();
+
+      active_cell_data.is_compressible = material_model.is_compressible();
+      active_cell_data.pressure_scaling = simulator.get_pressure_scaling();
+
+#ifdef DEBUG
+      // The active operators share a single set of coefficient tables.
+      for (unsigned int cell=0; cell<matrix_free.n_cell_batches(); ++cell)
+        for (unsigned int i=0; i<matrix_free.n_active_entries_per_cell_batch(cell); ++i)
+          {
+            const auto id = matrix_free.get_cell_iterator(cell,i)->id();
+            Assert(matrix_free_schur.get_cell_iterator(cell,i,1)->id() == id, ExcInternalError());
+            Assert(matrix_free_A.get_cell_iterator(cell,i)->id() == id, ExcInternalError());
+          }
+#else
       (void)matrix_free_schur;
       (void)matrix_free_A;
 #endif
@@ -152,27 +551,12 @@ namespace aspect
       double minimum_viscosity_local = std::numeric_limits<double>::max();
       double maximum_viscosity_local = std::numeric_limits<double>::lowest();
 
-      const bool active_no_averaging = (material_averaging
-                                        ==
-                                        MaterialModel::MaterialAveraging::AveragingOperation::none);
+      const bool active_no_averaging = material_averaging == MaterialModel::MaterialAveraging::none;
 
-      {
-        // allocate space for viscosities
-
-        const unsigned int n_cells = matrix_free.n_cell_batches();
-        const unsigned int n_q_points = quadrature_formula.size();
-
-        // One value per cell is required for DGQ0 projection and n_q_points
-        // values per cell for DGQ1.
-        if (active_no_averaging || dof_handler_projection.get_fe().degree == 1)
-          {
-            active_cell_data.viscosity.reinit(TableIndices<2>(n_cells, n_q_points));
-          }
-        else if (dof_handler_projection.get_fe().degree == 0)
-          active_cell_data.viscosity.reinit(TableIndices<2>(n_cells, 1));
-        else
-          Assert(false, ExcInternalError());
-      }
+      // The active operator uses the original quadrature values when
+      // averaging is disabled. The multigrid levels still need the DG field.
+      if (active_no_averaging)
+        active_cell_data.viscosity.reinit(matrix_free.n_cell_batches(), quadrature_formula.size());
 
       // Fill the DGQ0 or DGQ1 vector of viscosity values on the active mesh
       {
@@ -225,8 +609,6 @@ namespace aspect
 
           if (active_no_averaging)
             {
-              // also copy the viscosity to the CellData
-
               const unsigned int index = matrix_free.get_matrix_free_cell_index(cell);
               const unsigned int lane_size = VectorizedArray<number>::size();
               const unsigned int cell_index = index / lane_size;
@@ -252,72 +634,13 @@ namespace aspect
       minimum_viscosity = dealii::Utilities::MPI::min(minimum_viscosity_local, mpi_comm);
       maximum_viscosity = dealii::Utilities::MPI::max(maximum_viscosity_local, mpi_comm);
 
-      FEValues<dim> fe_values_projection (mapping,
-                                          dof_handler_projection.get_fe(),
-                                          quadrature_formula,
-                                          update_values);
+      if (!active_no_averaging)
+        fill_projected_viscosity<typename DoFHandler<dim>::active_cell_iterator>(
+          simulator, dof_handler_projection, matrix_free, active_viscosity_vector,
+          minimum_viscosity, maximum_viscosity, active_cell_data.viscosity);
 
-      // Create active mesh viscosity table.
-      {
-        const unsigned int n_cells = matrix_free.n_cell_batches();
-        const unsigned int n_q_points = quadrature_formula.size();
-        std::vector<double> values_on_quad (n_q_points);
-
-        std::vector<types::global_dof_index> local_dof_indices(dof_handler_projection.get_fe().dofs_per_cell);
-        for (unsigned int cell=0; cell<n_cells; ++cell)
-          {
-            const unsigned int n_components_filled = matrix_free.n_active_entries_per_cell_batch(cell);
-
-            for (unsigned int i=0; i<n_components_filled; ++i)
-              {
-                typename DoFHandler<dim>::active_cell_iterator FEQ_cell =
-                  matrix_free.get_cell_iterator(cell,i);
-                typename DoFHandler<dim>::active_cell_iterator DG_cell(&dof_handler_projection.get_triangulation(),
-                                                                       FEQ_cell->level(),
-                                                                       FEQ_cell->index(),
-                                                                       &dof_handler_projection);
-                DG_cell->get_active_or_mg_dof_indices(local_dof_indices);
-
-#ifdef DEBUG
-                {
-                  // Verify that all MatrixFree objects iterate over cells in the same way:
-                  typename DoFHandler<dim>::active_cell_iterator s_cell =
-                    matrix_free_schur.get_cell_iterator(cell,i,1);
-                  double distance_s = s_cell->center().distance(FEQ_cell->center());
-                  Assert(distance_s < 1e-10, ExcInternalError());
-
-                  typename DoFHandler<dim>::active_cell_iterator A_cell =
-                    matrix_free_A.get_cell_iterator(cell,i);
-                  double distance_A = A_cell->center().distance(FEQ_cell->center());
-                  Assert(distance_A < 1e-10, ExcInternalError());
-                }
-#endif
-
-                // For DGQ0, we simply use the viscosity at the single
-                // support point of the element. For DGQ1, we must project
-                // back to quadrature point values.
-                if (active_no_averaging)
-                  {
-                    // do nothing, filled above already!
-                  }
-                else if (dof_handler_projection.get_fe().degree == 0)
-                  active_cell_data.viscosity(cell, 0)[i] = active_viscosity_vector(local_dof_indices[0]);
-                else
-                  {
-                    fe_values_projection.reinit(DG_cell);
-                    fe_values_projection.get_function_values(active_viscosity_vector,
-                                                             local_dof_indices,
-                                                             values_on_quad);
-
-                    // Do not allow viscosity to be greater than or less than the limits
-                    // of the evaluated viscosity on the active level.
-                    for (unsigned int q=0; q<n_q_points; ++q)
-                      active_cell_data.viscosity(cell, q)[i]
-                        = std::clamp(values_on_quad[q], minimum_viscosity, maximum_viscosity);
-                  }
-              }
-          }
-      }
+      fill_newton_and_dilation_data(simulator, matrix_free, active_cell_data);
+      fill_free_surface_data(simulator, matrix_free, active_cell_data);
     }
   }
 
@@ -1179,23 +1502,22 @@ namespace aspect
   template class MatrixFreeStokesOperators::MassMatrixOperator<dim,1,GMGNumberType>; \
   template class MatrixFreeStokesOperators::MassMatrixOperator<dim,2,GMGNumberType>; \
   template struct MatrixFreeStokesOperators::OperatorCellData<dim, GMGNumberType>; \
+  template void MatrixFreeStokesOperators::fill_level_cell_data<dim, GMGNumberType>( \
+      const SimulatorAccess<dim> &, \
+      const DoFHandler<dim> &, \
+      const MatrixFree<dim, GMGNumberType> &, \
+      const dealii::LinearAlgebra::distributed::Vector<GMGNumberType> &, \
+      const double, const double, \
+      MatrixFreeStokesOperators::OperatorCellData<dim, GMGNumberType> &); \
   template void MatrixFreeStokesOperators::fill_active_cell_data<dim, GMGNumberType>( \
+      const SimulatorAccess<dim> &, \
       const DoFHandler<dim> &, \
-      const DoFHandler<dim> &, \
-      const Introspection<dim> &, \
-      const Quadrature<dim> &, \
-      const MaterialModel::Interface<dim> &, \
-      const MaterialModel::MaterialAveraging::AveragingOperation &, \
-      const Mapping<dim> &, \
       const MatrixFree<dim, double> &, \
       const MatrixFree<dim, double> &, \
       const MatrixFree<dim, double> &, \
-      const LinearAlgebra::BlockVector &, \
-      const MPI_Comm &, \
       dealii::LinearAlgebra::distributed::Vector<double> &, \
       MatrixFreeStokesOperators::OperatorCellData<dim, GMGNumberType> &, \
-      double &, \
-      double &);
+      double &, double &);
 
   ASPECT_INSTANTIATE(INSTANTIATE)
 
