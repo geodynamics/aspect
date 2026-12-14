@@ -202,29 +202,36 @@ namespace aspect
     };
 
     /**
-     * Evaluate the material model on the active mesh, project viscosities onto
-     * @p dof_handler_projection, fill @p active_viscosity_vector and
-     * @p active_cell_data.viscosity, and update @p minimum_viscosity /
-     * @p maximum_viscosity. @p matrix_free_schur and @p matrix_free_A are used
-     * only for DEBUG consistency checks of MatrixFree cell iteration order.
+     * Fill the active Stokes operator coefficients and project viscosity onto
+     * @p dof_handler_projection for transfer to the multigrid levels. Return
+     * the global viscosity bounds used to limit the projected DGQ1 values.
+     * The two block operators share this data and must use the same cell order.
      */
     template <int dim, typename number>
-    void fill_active_cell_data(const DoFHandler<dim> &dof_handler,
-                               const DoFHandler<dim> &dof_handler_projection,
-                               const Introspection<dim> &introspection,
-                               const Quadrature<dim> &quadrature_formula,
-                               const MaterialModel::Interface<dim> &material_model,
-                               const MaterialModel::MaterialAveraging::AveragingOperation &material_averaging,
-                               const Mapping<dim> &mapping,
-                               const MatrixFree<dim, double> &matrix_free,
-                               const MatrixFree<dim, double> &matrix_free_schur,
-                               const MatrixFree<dim, double> &matrix_free_A,
-                               const LinearAlgebra::BlockVector &current_linearization_point,
-                               const MPI_Comm &mpi_comm,
-                               dealii::LinearAlgebra::distributed::Vector<double> &active_viscosity_vector,
-                               OperatorCellData<dim, number> &active_cell_data,
-                               double &minimum_viscosity,
-                               double &maximum_viscosity);
+    void
+    fill_active_cell_data(const SimulatorAccess<dim> &simulator,
+                          const DoFHandler<dim> &dof_handler_projection,
+                          const MatrixFree<dim, double> &matrix_free,
+                          const MatrixFree<dim, double> &matrix_free_schur,
+                          const MatrixFree<dim, double> &matrix_free_A,
+                          dealii::LinearAlgebra::distributed::Vector<double> &active_viscosity_vector,
+                          OperatorCellData<dim, number> &active_cell_data,
+                          double &minimum_viscosity,
+                          double &maximum_viscosity);
+
+    /**
+     * Fill the coefficients of the velocity and pressure operators on one
+     * multigrid level using the viscosity transferred by the solver.
+     */
+    template <int dim, typename number>
+    void
+    fill_level_cell_data(const SimulatorAccess<dim> &simulator,
+                         const DoFHandler<dim> &dof_handler_projection,
+                         const MatrixFree<dim, number> &matrix_free,
+                         const dealii::LinearAlgebra::distributed::Vector<number> &level_viscosity_vector,
+                         const double minimum_viscosity,
+                         const double maximum_viscosity,
+                         OperatorCellData<dim, number> &level_cell_data);
 
     /**
      * Operator for the entire Stokes block.
