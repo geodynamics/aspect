@@ -606,59 +606,65 @@ namespace aspect
                       ExcMessage("The freezing rate is not taken into account in models with fractional melting. "
                                  "Changing its value from the default of 0.0 is not allowed."));
 
-        AssertThrow(this->introspection().compositional_name_exists("porosity"),
-                    ExcMessage("Reaction model `Katz 2003 mantle melting' only "
-                               "works if there is a compositional field called `porosity'."));
-
-        const unsigned int porosity_idx_reactions = AdvectionField::composition(this->introspection().compositional_index_for_name("porosity")).field_index();
-
-        AssertThrow(this->get_parameters().use_operator_splitting[porosity_idx_reactions],
-                    ExcMessage("Melt transport in the reaction model `Katz 2003 mantle melting' only works with operator splitting for the field `porosity'."));
-
-        // TODO the fixed_step reaction solver timestep can also be determined by the reaction_steps_per_advection_step
-        // parameter instead of the reaction_time_step.
-        if (this->get_parameters().reaction_solver_type[porosity_idx_reactions] == Parameters<dim>::ReactionSolverType::fixed_step)
-          {
-            AssertThrow(melting_time_scale >= this->get_parameters().reaction_time_step[porosity_idx_reactions],
-                        ExcMessage("The reaction time step " + Utilities::to_string(this->get_parameters().reaction_time_step[porosity_idx_reactions])
-                                   + " in the operator splitting scheme is too large to compute melting rates! "
-                                   "You have to choose it in such a way that it is smaller than the 'Melting time scale for "
-                                   "operator splitting' chosen in the material model, which is currently "
-                                   + Utilities::to_string(melting_time_scale) + "."));
-
-            AssertThrow(freezing_rate * this->get_parameters().reaction_time_step[porosity_idx_reactions] <= 1.0,
-                        ExcMessage("The reaction time step " + Utilities::to_string(this->get_parameters().reaction_time_step[porosity_idx_reactions])
-                                   + " in the operator splitting scheme is too large to compute freezing rates! "
-                                   "You have to choose it in such a way that it is smaller than the inverse of the "
-                                   "'Freezing rate' chosen in the material model, which is currently "
-                                   + Utilities::to_string(1.0/freezing_rate) + "."));
-          }
-
         if (this->include_melt_transport())
           {
+            AssertThrow(this->introspection().compositional_name_exists("porosity"),
+                        ExcMessage("Reaction model `Katz 2003 mantle melting' with melt transport only "
+                                   "works if there is a compositional field called `porosity'."));
+
+            const unsigned int porosity_idx_reactions = AdvectionField::composition(this->introspection().compositional_index_for_name("porosity")).field_index();
+
+            AssertThrow(this->introspection().compositional_name_exists("peridotite"),
+                        ExcMessage("Reaction model `Katz 2003 mantle melting' with melt transport only "
+                                   "works if there is a compositional field called `peridotite'."));
+
             const unsigned int peridotite_idx_reactions = AdvectionField::composition(this->introspection().compositional_index_for_name("peridotite")).field_index();
+
+            AssertThrow(this->get_parameters().use_operator_splitting[porosity_idx_reactions] &&
+                        this->get_parameters().use_operator_splitting[peridotite_idx_reactions] ,
+                        ExcMessage("Melt transport in the reaction model `Katz 2003 mantle melting' with melt transport only "
+                                   "works with operator splitting for the fields `porosity' and `peridotite'."));
+
             AssertThrow(this->get_parameters().reaction_solver_type[peridotite_idx_reactions] == this->get_parameters().reaction_solver_type[porosity_idx_reactions],
-                        ExcMessage("Reaction model `Katz 2003 mantle melting' only "
+                        ExcMessage("Reaction model `Katz 2003 mantle melting' with melt transport only "
                                    "works if the reaction solver type is equal for the fields `porosity' and `peridotite'."));
 
+            // TODO the fixed_step reaction solver timestep can also be determined by the reaction_steps_per_advection_step
+            // parameter instead of the reaction_time_step. However, the melting_time_scale and freezing_rate are only compared
+            // against the reaction_time_step. Okay for the default value of zero reaction_steps_per_advection_step.
             if (this->get_parameters().reaction_solver_type[porosity_idx_reactions] == Parameters<dim>::ReactionSolverType::fixed_step)
               {
+                AssertThrow(melting_time_scale >= this->get_parameters().reaction_time_step[porosity_idx_reactions],
+                            ExcMessage("The reaction time step " + Utilities::to_string(this->get_parameters().reaction_time_step[porosity_idx_reactions])
+                                       + " in the operator splitting scheme is too large to compute melting rates! "
+                                       "You have to choose it in such a way that it is smaller than the 'Melting time scale for "
+                                       "operator splitting' chosen in the material model, which is currently "
+                                       + Utilities::to_string(melting_time_scale) + "."));
+
+                AssertThrow(freezing_rate * this->get_parameters().reaction_time_step[porosity_idx_reactions] <= 1.0,
+                            ExcMessage("The reaction time step " + Utilities::to_string(this->get_parameters().reaction_time_step[porosity_idx_reactions])
+                                       + " in the operator splitting scheme is too large to compute freezing rates! "
+                                       "You have to choose it in such a way that it is smaller than the inverse of the "
+                                       "'Freezing rate' chosen in the material model, which is currently "
+                                       + Utilities::to_string(1.0/freezing_rate) + "."));
+
                 AssertThrow(this->get_parameters().reaction_time_step[peridotite_idx_reactions] == this->get_parameters().reaction_time_step[porosity_idx_reactions],
-                            ExcMessage("Reaction model `Katz 2003 mantle melting' only "
+                            ExcMessage("Reaction model `Katz 2003 mantle melting' with melt transport only "
                                        "works if the reaction timestep is equal for the fields `porosity' and `peridotite'."));
+
                 AssertThrow(this->get_parameters().reaction_steps_per_advection_step[peridotite_idx_reactions] == this->get_parameters().reaction_steps_per_advection_step[porosity_idx_reactions],
-                            ExcMessage("Reaction model `Katz 2003 mantle melting' only "
+                            ExcMessage("Reaction model `Katz 2003 mantle melting' with melt transport only "
                                        "works if the reaction steps per advection step are equal for the fields `porosity' and `peridotite'."));
               }
             else if (this->get_parameters().reaction_solver_type[porosity_idx_reactions] == Parameters<dim>::ReactionSolverType::ARKode)
               {
                 AssertThrow(this->get_parameters().ARKode_relative_tolerance[peridotite_idx_reactions] == this->get_parameters().ARKode_relative_tolerance[porosity_idx_reactions],
-                            ExcMessage("Reaction model `Katz 2003 mantle melting' only "
+                            ExcMessage("Reaction model `Katz 2003 mantle melting' with melt transport only "
                                        "works if the ARKode relative tolerances are equal for the fields `porosity' and `peridotite'."));
               }
 
             AssertThrow(this->get_parameters().reaction_strategy[peridotite_idx_reactions] == this->get_parameters().reaction_strategy[porosity_idx_reactions],
-                        ExcMessage("Reaction model `Katz 2003 mantle melting' only "
+                        ExcMessage("Reaction model `Katz 2003 mantle melting' with melt transport only "
                                    "works if the reaction strategy is equal for the fields `porosity' and `peridotite'."));
           }
       }
