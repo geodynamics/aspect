@@ -91,7 +91,7 @@ namespace aspect
               }
           }
 
-        return F_corrected;
+        return std::min(F_corrected, 1.0);
       }
 
 
@@ -281,9 +281,6 @@ namespace aspect
         else if (bracket_high < F_cpx_out)
           {
             peridotite_melt_fraction = solve_root(func_cpx, bracket_low, bracket_high);
-
-            if (peridotite_melt_fraction > 0.0)
-              peridotite_melt_fraction = check_water_saturation(pressure, temperature, peridotite_melt_fraction, T_solidus, T_lherz_liquidus, T_liquidus, F_cpx_out, T_cpx_out);
           }
         else
           {
@@ -303,11 +300,11 @@ namespace aspect
             else
               {
                 peridotite_melt_fraction = solve_root(func_opx, bracket_low_opx, bracket_high_opx);
-
-                if (peridotite_melt_fraction > 0.0)
-                  peridotite_melt_fraction = check_water_saturation(pressure, temperature, peridotite_melt_fraction, T_solidus, T_lherz_liquidus, T_liquidus, F_cpx_out, T_cpx_out);
               }
           }
+        if (peridotite_melt_fraction > 0.0)
+          peridotite_melt_fraction = check_water_saturation(pressure, temperature, peridotite_melt_fraction, T_solidus, T_lherz_liquidus, T_liquidus, F_cpx_out, T_cpx_out);
+
         return peridotite_melt_fraction;
       }
 

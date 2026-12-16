@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """
-This script compares the original ASPECT hydrous melt fraction postprocessor results
-with the extension of the water saturation limit.
+This script compares the original hydrous melt fraction formulation results
+with the extension of the water saturation correction to the opx branch as well,
+i.e ASPECT implementation.
 
+Reproducing the comparison plots requires original_hydrous_melt_fraction.gnuplot,
+which is not included here. The file can be retrieved from the earlier commit aff4bad5a.
 For a fair comparison, the two Gnuplot files must come from the same benchmark setup.
 """
 

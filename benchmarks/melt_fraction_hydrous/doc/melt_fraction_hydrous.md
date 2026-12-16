@@ -164,7 +164,7 @@ This ASPECT implementation therefore sets
 F_{\mathrm{cpx-out}} = 1 \qquad \text{when} \qquad R_{\mathrm{cpx}} \leq 0.
 ```
 
-In the code, assuming $M_{\mathrm{cpx}}geq 0$, $F_{\mathrm{cpx-out}}$ is constrained to the physical range $0 \leq F_{\mathrm{cpx-out}} \leq 1$, meaning that once the expression would exceed 1, it is kept at 1, and once it drops below 0, it is kept at 0. Thus, this extension is consistent with the limiting behaviour as $R_{\mathrm{cpx}}$ decreases and avoids the artificial jump. It was also verified that the extension maintains the original model behaviour when $R_{\mathrm{cpx}}>0$.
+In the code, assuming $M_{\mathrm{cpx}} \geq 0$, $F_{\mathrm{cpx-out}}$ is constrained to the physical range $0 \leq F_{\mathrm{cpx-out}} \leq 1$, meaning that once the expression would exceed 1, it is kept at 1, and once it drops below 0, it is kept at 0. Thus, this extension is consistent with the limiting behaviour as $R_{\mathrm{cpx}}$ decreases and avoids the artificial jump. It was also verified that the extension maintains the original model behaviour when $R_{\mathrm{cpx}}>0$.
 
 To verify that this extension does not introduce an artificial discontinuity in melt fraction, $F$ is evaluated around the pressure at which $R_{\mathrm{cpx}}=0$. The four selected temperatures (approximately 1700, 1750, 1800, and 1900 °C) span conditions from no melting to high melt fractions. Only the example of the depleted mantle is shown here although the same output arises with the 50/50 setting (due to its parametrization, the primitive mantle is not affected by this issue).
 
@@ -179,7 +179,7 @@ The figure was generated with
 
 ## Extension of water saturation correction to post clinopyroxene exhaustion.
 ### Motivation
-In the previous hydrous implementation, as in {cite:t}`ball:etal:2022`, the water-saturation correction was applied only when the original calculation used the clinopyroxene regime. The branch used when the clinopyroxene was exhausted did not call this correction. Since there is no reason in Katz et al. (2003) for this difference, this extension adds this call. This is therefore a new extension of the saturation correction, not an unchanged reproduction of Ball et al. (2022).
+In the original hydrous implementation of {cite:t}`ball:etal:2022` as described above, the water-saturation correction was applied only when the original calculation used the clinopyroxene regime. The branch used when the clinopyroxene was exhausted did not call this correction. Since there is no reason in Katz et al. (2003) for this difference, ASPECT therefore implements this correction. This section describes the extension of the saturation correction, not an unchanged reproduction of Ball et al. (2022).
 
 The sections below develop the mathematical foundation of the implementation and the numerical behaviour observed in the ASPECT benchmark.
 
@@ -193,6 +193,7 @@ The saturation limit is
 
 X_{\mathrm{H_2O}}^{\mathrm{sat}}=k_{1}P^{\lambda}+k_{2}P,
 ```
+Here, $k_1$ and $k_2$ are tunable parameters that control the pressure dependence of the water saturation limit.
 
 and then, the induced temperature depression is
 ```{math}
@@ -274,24 +275,8 @@ The extended implementation was evaluated using the existing `melt_fraction_post
 
 At 0.25 GPa and 1457.53 K, the calculated water content is below the saturation limit, and both implementations agree on melt fraction value. At the surface and 1457.53 K, the original corrected result lies in `cpx` and is unchanged by this extension. At the surface and 1513.78 K, the new implementation reduces the fraction while remaining in `opx`. At 1485.65 K, the previous fraction lies above $F_{\mathrm{cpx\_out}}\simeq0.172776$, but the new corrected fraction lies below it. So everything matches our expectations.
 
-#### Global comparison
-The validation script {download}`validate_water_saturation.py <validate_water_saturation.py>` compares the Gnuplot output of the original ASPECT implementation, preserved as {download}`original_hydrous_melt_fraction.gnuplot <../original_hydrous_melt_fraction.gnuplot>`, with the output of the extended implementation test. It uses the primitive-mantle parameters of this benchmark and generates the comparisons presented below:
-
-| Metric | Result |
-|---|---:|
-| Gnuplot data rows compared | 4096 |
-| Unchanged rows | 4054 |
-| Rows with decreased $F$ | 42 |
-| Rows with increased $F$ | 0 |
-| Maximum reduction in $F$ | 0.016344 |
-| Changed rows originally classified as `opx` | 42 |
-| Changed rows with calculated oversaturation | 42 |
-| Changed rows crossing `opx` to `cpx` | 2 |
-
-All changes are confined to the surface ($y=8$), where the fifth Gnuplot column shows $P\simeq0$ Pa. Because Gnuplot output may list the same mesh vertex multiple times, the row counts should not be interpreted as distinct mesh points.
-
 #### Plots
-With the parameter values and pressure resolution used in this benchmark, differences between the current and previous version of the postprocessor are observed **only** at the surface ($P\simeq0$). This is explained by the pressure dependence of the water saturation limit. However, the correction itself is not restricted to zero pressure. With the current parameters, it may also affect melt fractions at small, nonzero pressures that are not sampled by the benchmark. Different parameter choices could extend the pressure range over which the correction becomes relevant.
+With the parameter values and pressure resolution used in this benchmark, differences between the published version of the melting parametrization in Ball et al., 2022 (without saturation correction in the opx regime) and the version of the parametrization implemented in ASPECT (with saturation correction in the opx regime) are observed **only** at the surface ($P\simeq0$). This is explained by the pressure dependence of the water saturation limit. However, the correction itself is not restricted to zero pressure. With the current parameters, it may also affect melt fractions at small, nonzero pressures that are not sampled by the benchmark. Different parameter choices could extend the pressure range over which the correction becomes relevant.
 
 At the surface, the water saturation limit is approximately zero, and therefore the saturation-limited temperature depression is also approximately zero:
 ```{math}
