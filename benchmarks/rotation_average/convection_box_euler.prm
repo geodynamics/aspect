@@ -1,7 +1,7 @@
 include $ASPECT_SOURCE_DIR/benchmarks/rotation_average/convection_box_orthorhombic.prm
 set Output directory         = $ASPECT_SOURCE_DIR/benchmarks/rotation_average/output-convection-box-euler-angles
 
-# # # Compositional fields # # #
+############### Compositional fields
 
 # We set the compositional fields with euler angles instead of quaternions.
 # water is required for the drex algorithm to work.
@@ -25,7 +25,7 @@ subsection Initial composition model
   end
 end
 
-# # # Discretization # # #
+############### Discretization
 
 # Also keep euler angles as degree 0 polynomials
 # for comparability.
@@ -34,7 +34,7 @@ subsection Discretization
   set Use discontinuous composition discretization = true, true, true, false, true,
 end
 
-# # # Particles # # #
+############### Particles
 
 # We output rotation as euler angles.
 # We use the cell average to interpolate the angles

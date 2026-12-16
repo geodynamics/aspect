@@ -82,7 +82,7 @@ Select one of the following models:
 
 &lsquo;quadratic least squares&rsquo;: Interpolates particle properties onto a vector of points using a quadratic least squares method. Note that deal.II must be configured with BLAS/LAPACK.
 
-&lsquo;quaternion average&rsquo;: Return an average rotation represented by quaternions, with the option to take into account a crystal symmetry group. All other properties are averaged with a base interpolation scheme.
+&lsquo;quaternion average&rsquo;: Interpolator for any quaternion componentsrepresenting an orientation stored on particleswith the option to take into account a crystal symmetry group.All non-quaternion properties are averaged with a base interpolation scheme.
 
 &lsquo;bilinear least squares&rsquo;: Deprecated, now an alias for &lsquo;linear least squares&rsquo;. This alias will be removed in the future.
 ::::

@@ -8,7 +8,7 @@ set Pressure normalization                 = surface
 set Surface pressure                       = 0
 set Nonlinear solver tolerance             = 1e-5
 
-# # # Configuration of a 2D convection box # # #
+############### Configuration of a 2D convection box
 
 subsection Solver parameters
   set Temperature solver tolerance = 1e-7
@@ -79,7 +79,7 @@ subsection Formulation
   set Formulation = Boussinesq approximation
 end
 
-# # # Mesh refinement # # #
+############### Mesh refinement
 
 # we set an 8x8 grid and omit mesh refinement
 subsection Mesh refinement
@@ -88,7 +88,7 @@ subsection Mesh refinement
   set Time steps between mesh refinement       = 0
 end
 
-# # # Compositional fields # # #
+############### Compositional fields
 
 # The quaternions output by the bingham average are interpolated to the grid
 # Quaternions can be written with a scalar part q.w
@@ -117,7 +117,7 @@ subsection Initial composition model
   end
 end
 
-# # # Discretization # # #
+############### Discretization
 
 # for quaternions it is recommended to use discontinuous degree 0 polynomials
 # in other words a constant value per cell
@@ -131,7 +131,7 @@ subsection Discretization
                                                      false, true,
 end
 
-# # # Post Process # # #
+############### Post Processing
 
 # We use particles to track the crystal preferred orientation
 subsection Postprocess
@@ -159,7 +159,7 @@ subsection Postprocess
   end
 end
 
-# # # Particles # # #
+############### Particles
 
 # The Bingham average and crystal preferred orientation plugins are required
 # to generate an "average" crystal orientation on each particle.
@@ -185,9 +185,9 @@ subsection Particles
   end
 
   # Cells without particles are currently not supported.
-  # A particle generator that is not random uniform is recommended
-  # to avoid a cell with zero particles in the zeroth timestep.
-  # We also need a relatively high number of particles per cell.
+  # We need to choose a particle generator that ensures
+  # there is no cell with zero particles in the zeroth timestep.
+  # We also need more than one particles per cell to avoid empty cells.
   set Particle generator name       = reference cell
   set Minimum particles per cell    = 6
   set Maximum particles per cell    = 7

@@ -59,7 +59,7 @@ With the objective function we can compare different estimates for the average.
 
 ## Quaternions
 
-To efficiently solve this minimization problem we represent rotations by unit quaternions, $\mathbf{q} \in \mathbb{H}$. Similar to complex numbers, quaternions can be seen as 4-dimensional numbers, $\mathbf{q} = w + x\mathbf{i} + y\mathbf{j} + z\mathbf{k}$. The quaternion algebra (e.g. $\mathbf{i}\mathbf{j} = \mathbf{k}$) defines the quaternion product $\circ$, which can be related to an active rotation of a vector $\mathbf{v}$. By representing the vector as a quaternion with no scalar part $\mathbf{v} = 0 + v_x\mathbf{i} + v_y\mathbf{j} + v_z\mathbf{k}$, we can write,
+To efficiently solve this minimization problem we represent rotations by unit quaternions, $\mathbf{q} \in S^3 \subset \mathbb{H}$. Similar to complex numbers, quaternions can be seen as 4-dimensional numbers, $\mathbf{q} = w + x\mathbf{i} + y\mathbf{j} + z\mathbf{k}$. The quaternion algebra (e.g. $\mathbf{i}\mathbf{j} = \mathbf{k}$) defines the quaternion product $\circ$, which can be related to an active rotation of a vector $\mathbf{v}$. By representing the vector as a quaternion with no scalar part $\mathbf{v} = 0 + v_x\mathbf{i} + v_y\mathbf{j} + v_z\mathbf{k}$, we can write,
 ```{math}
 \mathbf{v}' = \mathbf{R}\cdot \mathbf{v} = \mathbf{q}\circ \mathbf{v} \circ \mathbf{q}^{-1} \text{ .}
 ```
@@ -169,7 +169,8 @@ We compare 3 methods to average a crystal orientation subject to orthorhombic sy
 1. We output the rotation as Euler angles and use a cell average.
 2. Using a general rotation average (triclinic average/Markley average).
 3. Using the new average for orthorhombic crystal symmetry.
-At this point, the only implemented rotation average was the Euler-angle average (possibly with linear least squares). The triclinic average is a well-established method in aviation and computer graphics, and the orthorhombic average is a new experimental feature described in the section above.
+
+At this point, the only implemented average for rotations was averaging Euler-angles with a scalar averagaging scheme such as a cell average or linear least squares. The triclinic average is a well-established method in aviation and computer graphics, and the orthorhombic average is a the algorithm described in the section above.
 
 ```{figure-md} fig:rotation_average_t1
 <img src="average_comparison.*" style="width:100.0%" />
@@ -187,8 +188,8 @@ Expected output of a 2D convection box model in its steady state phase. White ar
 ```
 A more thorough evaluation of the new algorithm to coupled anisotropic viscous flow will be given in a future paper.
 
-## Possible next steps
+## Possible extensions
 
-- implement a distance weighting
-- enable using different symmetry groups for different minerals
-- generalize how the quaternions are called instead of requiring that cpo bingham average is active and the properties are named cpo mineral x q.w/q.n
+- The particle values could be weighted by distance to the interpolation points to increase the accuracy of the interpolation.
+- Other symmetry groups for different minerals could be implemented (e.g. monoclinic symmetry for cliopyroxene or cubic symmetry for iron).
+- At the moment we rely on the existence of the CPO bingham average plugin and hard-coded particle property names. We could generalize the interpolation to  other rotation quantities.
