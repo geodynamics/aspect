@@ -38,7 +38,7 @@ jobs:
         sudo apt-get install -y software-properties-common
         sudo add-apt-repository ppa:ginggs/deal.ii-9.7.1-backports
         sudo apt-get update
-        sudo apt-get install -yq --no-install-recommends build-essential mold texlive-plain-generic texlive-base texlive-latex-recommended texlive-latex-base texlive-fonts-recommended texlive-bibtex-extra lmodern texlive-latex-extra texlive-science graphviz python3-pip libdeal.ii-dev doxygen latexmk biber inkscape reuse
+        sudo apt-get install -yq --no-install-recommends build-essential mold texlive-plain-generic texlive-base texlive-latex-recommended texlive-latex-base texlive-fonts-recommended texlive-bibtex-extra lmodern texlive-latex-extra texlive-science graphviz python3-pip libdeal.ii-dev doxygen latexmk biber inkscape git libmagic-dev python3-venv
         doxygen --version
 
         wget https://github.com/tjhei/astyle/releases/download/v2.04/astyle_2.04_linux.tar.gz
@@ -93,6 +93,12 @@ jobs:
     - name: headers
       run: |
         cd .reuse
+        git clone https://codeberg.org/fsfe/reuse-tool.git
+        python3 -m venv $GITHUB_WORKSPACE/.reuse
+        ls
+        cd reuse-tool
+        ../bin/pip install .
+        cd ..
         ./update_copyright_dealii.sh
         git diff > changes-headers.diff
     - name: archive reuse header results
