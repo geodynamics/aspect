@@ -27,3 +27,9 @@ add_test(NAME unit_tests
          COMMAND ${ASPECT_BINARY} --test
          WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
       )
+
+add_test(NAME command_line_threads
+         COMMAND ${CMAKE_COMMAND} -DASPECT_BINARY=${ASPECT_BINARY}
+                 -P ${CMAKE_CURRENT_SOURCE_DIR}/threads.cmake
+         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+      )

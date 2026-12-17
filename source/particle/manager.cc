@@ -20,6 +20,7 @@
 #include <aspect/particle/distribution.h>
 
 #include <deal.II/base/quadrature_lib.h>
+#include <deal.II/base/work_stream.h>
 #include <deal.II/fe/fe_values.h>
 #include <deal.II/grid/grid_tools.h>
 #include <deal.II/fe/mapping_cartesian.h>
@@ -65,6 +66,7 @@ namespace aspect
                            particle_handler(std::move(other.particle_handler)),
                            particle_handler_backup(), // can not move
                            property_manager(std::move(other.property_manager)),
+                           population(std::move(other.population)),
                            particle_load_balancing(other.particle_load_balancing),
                            min_particles_per_cell(other.min_particles_per_cell),
                            max_particles_per_cell(other.max_particles_per_cell),
@@ -133,6 +135,7 @@ namespace aspect
       generator->update();
       integrator->update();
       interpolator->update();
+      population->update();
       property_manager->update();
     }
 
@@ -322,6 +325,7 @@ namespace aspect
                 if (cell->is_locally_owned())
                   {
                     const unsigned int particles_in_cell = particle_handler->n_particles_in_cell(cell);
+                    const auto [min_particles_per_cell, max_particles_per_cell] = population->particle_count_bounds(cell);
 
                     if (particles_in_cell < min_particles_per_cell)
                       particles_to_add_locally += static_cast<types::particle_index> (min_particles_per_cell - particles_in_cell);
@@ -332,7 +336,6 @@ namespace aspect
               // of the number of newly generated particles of all
               // processes with a lower rank.
 
-
               const std::pair<types::particle_index,types::particle_index>
               partial_and_total_sum = Utilities::MPI::partial_and_total_sum (particles_to_add_locally, this->get_mpi_communicator());
 
@@ -341,7 +344,6 @@ namespace aspect
 
               const types::particle_index globally_generated_particles =
                 partial_and_total_sum.second;
-
 
               AssertThrow (particle_handler->get_next_free_particle_index()
                            <= std::numeric_limits<types::particle_index>::max() - globally_generated_particles,
@@ -356,6 +358,7 @@ namespace aspect
             if (cell->is_locally_owned())
               {
                 const unsigned int n_particles_in_cell = particle_handler->n_particles_in_cell(cell);
+                const auto [min_particles_per_cell, max_particles_per_cell] = population->particle_count_bounds(cell);
 
                 // Add particles if necessary
                 if ((particle_load_balancing & ParticleLoadBalancing::add_particles) &&
@@ -757,15 +760,51 @@ namespace aspect
 
 
     template <int dim>
+    Manager<dim>::AdvectionScratchData::AdvectionScratchData(const SimulatorAccess<dim> &simulator)
+      : simulator(simulator),
+        evaluator(construct_solution_evaluator(simulator,
+                                               update_values)),
+        solution_values(simulator.get_fe().dofs_per_cell)
+    {}
+
+
+
+    template <int dim>
+    Manager<dim>::AdvectionScratchData::AdvectionScratchData(const AdvectionScratchData &scratch_data)
+      : AdvectionScratchData(scratch_data.simulator)
+    {}
+
+
+
+    template <int dim>
+    unsigned int
+    Manager<dim>::get_min_particles_per_cell() const
+    {
+      return min_particles_per_cell;
+    }
+
+
+
+    template <int dim>
+    unsigned int
+    Manager<dim>::get_max_particles_per_cell() const
+    {
+      return max_particles_per_cell;
+    }
+
+
+
+    template <int dim>
     void
     Manager<dim>::local_advect_particles(const typename DoFHandler<dim>::active_cell_iterator &cell,
                                          const typename ParticleHandler<dim>::particle_iterator &begin_particle,
                                          const typename ParticleHandler<dim>::particle_iterator &end_particle,
-                                         SolutionEvaluator<dim> &evaluator)
+                                         AdvectionScratchData &scratch_data)
     {
       const unsigned int n_particles_in_cell = particle_handler->n_particles_in_cell(cell);
 
-      small_vector<Point<dim>> positions;
+      auto &positions = scratch_data.positions;
+      positions.clear();
       positions.reserve(n_particles_in_cell);
       for (auto particle = begin_particle; particle!=end_particle; ++particle)
         positions.push_back(particle->get_reference_location());
@@ -778,21 +817,24 @@ namespace aspect
 
 
       const bool use_fluid_velocity = (particle_velocity == ParticleVelocity::fluid);
+      auto &evaluator = *scratch_data.evaluator;
       auto &velocity_evaluator = evaluator.get_velocity_or_fluid_velocity_evaluator(use_fluid_velocity);
       auto &mapping_info = evaluator.get_mapping_info();
       mapping_info.reinit(cell, {positions.data(),positions.size()});
 
-      std::vector<Tensor<1,dim>> velocities;
-      std::vector<Tensor<1,dim>> old_velocities;
+      auto &solution_values = scratch_data.solution_values;
+      auto &velocities = scratch_data.velocities;
+      auto &old_velocities = scratch_data.old_velocities;
+      velocities.clear();
+      old_velocities.clear();
 
       if (required_solution_vectors[1] == true)
         {
-          small_vector<double> old_solution_values(this->get_fe().dofs_per_cell);
           cell->get_dof_values(this->get_old_solution(),
-                               old_solution_values.begin(),
-                               old_solution_values.end());
+                               solution_values.begin(),
+                               solution_values.end());
 
-          velocity_evaluator.evaluate({old_solution_values.data(),old_solution_values.size()},
+          velocity_evaluator.evaluate({solution_values.data(),solution_values.size()},
                                       EvaluationFlags::values);
 
           old_velocities.resize(n_particles_in_cell);
@@ -802,7 +844,6 @@ namespace aspect
 
       if (required_solution_vectors[2] == true)
         {
-          small_vector<double> solution_values(this->get_fe().dofs_per_cell);
           cell->get_dof_values(this->get_current_linearization_point(),
                                solution_values.begin(),
                                solution_values.end());
@@ -952,7 +993,6 @@ namespace aspect
     Manager<dim>::advect_particles()
     {
       {
-        // TODO: Change this loop over all cells to use the WorkStream interface
         this->get_computing_timer().enter_subsection("Particles: Advect");
 
         Assert(dealii::internal::FEPointEvaluation::is_fast_path_supported(this->get_mapping()) == true,
@@ -960,11 +1000,16 @@ namespace aspect
                           "of the class FEPointEvaluation. The mapping currently in use does not support this path. "
                           "It is safe to uncomment this assertion, but you can expect a performance penalty."));
 
-        std::unique_ptr<SolutionEvaluator<dim>> evaluator = construct_solution_evaluator(*this,
-                                                             update_values);
+        AdvectionScratchData scratch_data(*this);
 
-        // Loop over all cells and advect the particles cell-wise
-        for (const auto &cell : this->get_dof_handler().active_cell_iterators())
+        // Each worker only modifies its cell's particles. No data needs to be
+        // passed to a copier because particle storage is not resized or sorted
+        // until all workers have finished.
+        struct CopyData {};
+        const auto worker = [this](const typename DoFHandler<dim>::active_cell_iterator &cell,
+                                   AdvectionScratchData &scratch_data,
+                                   CopyData &)
+        {
           if (cell->is_locally_owned())
             {
               const typename ParticleHandler<dim>::particle_iterator_range
@@ -976,9 +1021,48 @@ namespace aspect
                   local_advect_particles(cell,
                                          particles_in_cell.begin(),
                                          particles_in_cell.end(),
-                                         *evaluator);
+                                         scratch_data);
                 }
             }
+        };
+
+#ifdef ASPECT_USE_TPETRA
+        // deal.II TpetraWrappers::Vector currently has a multi-thread
+        // race-condition if multiple threads access indidividual vector
+        // elements. This is because the deal.II internal cached Kokkos
+        // view is initialized on first use, which can simultaneously
+        // happen on multiple threads. This condition is unlikely, but
+        // needs to be fixed in deal.II. Until then, initialize the cached
+        // view through a single-threaded read access of a single cell.
+        if (MultithreadInfo::n_threads() > 1)
+          {
+            // Initialize lazy vector-read caches on the calling thread before
+            // workers access the solution vectors. All cells use the same
+            // finite element, so reading one cell prepares every solution block.
+            const auto required_solution_vectors = integrator->required_solution_vectors();
+            for (const auto &cell : this->get_dof_handler().active_cell_iterators())
+              if (cell->is_locally_owned())
+                {
+                  if (required_solution_vectors[1])
+                    cell->get_dof_values(this->get_old_solution(),
+                                         scratch_data.solution_values.begin(),
+                                         scratch_data.solution_values.end());
+                  if (required_solution_vectors[2])
+                    cell->get_dof_values(this->get_current_linearization_point(),
+                                         scratch_data.solution_values.begin(),
+                                         scratch_data.solution_values.end());
+                  // break out of the loop once a single locally owned cell has been found
+                  break;
+                }
+          }
+#endif
+
+        WorkStream::run(this->get_dof_handler().begin_active(),
+                        this->get_dof_handler().end(),
+                        worker,
+                        std::function<void(const CopyData &)>(),
+                        scratch_data,
+                        CopyData());
 
         this->get_computing_timer().leave_subsection("Particles: Advect");
       }
@@ -1150,8 +1234,8 @@ namespace aspect
                                "Lower limit for particle number per cell. This limit is "
                                "useful for adaptive meshes to prevent fine cells from being empty "
                                "of particles. It will be checked and enforced after mesh "
-                               "refinement and after particle movement. "
-                               "If there are "
+                               "refinement and after particle movement, but only if the load "
+                               "balancing strategy includes adding particles. If there are "
                                "\\texttt{n\\_number\\_of\\_particles} $<$ \\texttt{min\\_particles\\_per\\_cell} "
                                "particles in one cell then "
                                "\\texttt{min\\_particles\\_per\\_cell} - \\texttt{n\\_number\\_of\\_particles} "
@@ -1165,7 +1249,8 @@ namespace aspect
                                "useful for adaptive meshes to prevent coarse cells from slowing down "
                                "the whole model. It will be checked and enforced after mesh "
                                "refinement, after MPI transfer of particles and after particle "
-                               "movement. If there are "
+                               "movement, but only if the load balancing strategy includes removing "
+                               "particles. If there are "
                                "\\texttt{n\\_number\\_of\\_particles} $>$ \\texttt{max\\_particles\\_per\\_cell} "
                                "particles in one cell then "
                                "\\texttt{n\\_number\\_of\\_particles} - \\texttt{max\\_particles\\_per\\_cell} "
@@ -1205,6 +1290,7 @@ namespace aspect
             Generator::declare_parameters<dim>(prm);
             Integrator::declare_parameters<dim>(prm);
             Interpolator::declare_parameters<dim>(prm);
+            Population::declare_parameters<dim>(prm);
 
             Property::Manager<dim>::declare_parameters(prm);
           }
@@ -1390,6 +1476,14 @@ namespace aspect
         interpolator->set_particle_manager_index(particle_manager_index);
         interpolator->parse_parameters(prm);
         interpolator->initialize();
+
+        // Create a population object depending on the specified parameter
+        population = Population::create_particle_population<dim> (prm);
+        if (SimulatorAccess<dim> *sim = dynamic_cast<SimulatorAccess<dim>*>(population.get()))
+          sim->initialize_simulator (this->get_simulator());
+        population->set_particle_manager_index(particle_manager_index);
+        population->parse_parameters(prm);
+        population->initialize();
 
         this->get_computing_timer().leave_subsection("Particles: Initialization");
 

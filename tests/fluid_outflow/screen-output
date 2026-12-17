@@ -31,14 +31,14 @@ Number of degrees of freedom: 4,070 (882+421+882+121+441+441+441+441)
 *** Timestep 1:  t=94.9511 years, dt=94.9511 years
    Solving composition reactions... in 4 substep(s).
    Solving temperature system... 0 iterations.
-   Solving porosity system ... 9 iterations.
+   Solving porosity system ... 10 iterations.
    Skipping bound_fluid composition solve because RHS is zero.
    Skipping solid_phase composition solve because RHS is zero.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 10+0 iterations.
    Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.81354e-16, 0.0753177, 0, 0, 0.0144172
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0753177
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.77239e-16, 0.0751024, 0, 0, 0.0145945
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0751024
 
    Solving temperature system... 0 iterations.
    Solving porosity system ... 9 iterations.
@@ -47,82 +47,8 @@ Number of degrees of freedom: 4,070 (882+421+882+121+441+441+441+441)
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 9+0 iterations.
    Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.67446e-16, 0.0147432, 0, 0, 0.00283842
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.0147432
-
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 8 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 6+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.78044e-16, 0.00239542, 0, 0, 0.000532974
-      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.00239542
-
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 7 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 5+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.7877e-16, 0.0004454, 0, 0, 9.97368e-05
-      Relative nonlinear residual (total system) after nonlinear iteration 4: 0.0004454
-
-
-   Postprocessing:
-     RMS, max velocity:         0.102 m/year, 0.108 m/year
-     Compositions min/max/mass: 1.93e-05/0.009813/6.127e+04 // 0/0/0 // 0/0/0
-
-*** Timestep 2:  t=189.105 years, dt=94.154 years
-   Solving composition reactions... in 4 substep(s).
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 9 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 9+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.08999e-16, 0.00840288, 0, 0, 0.00255958
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.00840288
-
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 8 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 6+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.95504e-16, 0.0015991, 0, 0, 0.000334962
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.0015991
-
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 7 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 4+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.20328e-16, 0.000186932, 0, 0, 3.99168e-05
-      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.000186932
-
-
-   Postprocessing:
-     RMS, max velocity:         0.102 m/year, 0.108 m/year
-     Compositions min/max/mass: 1.93e-05/0.009723/6.126e+04 // 0/0/0 // 0/0/0
-
-*** Timestep 3:  t=282.991 years, dt=93.8857 years
-   Solving composition reactions... in 4 substep(s).
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 9 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 9+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.01739e-16, 0.0112988, 0, 0, 0.00327971
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0112988
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.71247e-16, 0.0148419, 0, 0, 0.00294446
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.0148419
 
    Solving temperature system... 0 iterations.
    Solving porosity system ... 9 iterations.
@@ -131,378 +57,8 @@ Number of degrees of freedom: 4,070 (882+421+882+121+441+441+441+441)
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 6+0 iterations.
    Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.81676e-16, 0.00217605, 0, 0, 0.000402931
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00217605
-
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 7 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 4+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.82382e-16, 0.000234903, 0, 0, 5.11963e-05
-      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.000234903
-
-
-   Postprocessing:
-     RMS, max velocity:         0.102 m/year, 0.108 m/year
-     Compositions min/max/mass: 1.93e-05/0.009586/6.125e+04 // 0/0/0 // 0/0/0
-
-*** Timestep 4:  t=377.343 years, dt=94.3517 years
-   Solving composition reactions... in 4 substep(s).
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 9 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 9+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.82368e-16, 0.0124442, 0, 0, 0.00361458
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0124442
-
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 9 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 6+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.94908e-16, 0.00198285, 0, 0, 0.000395425
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00198285
-
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 7 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 4+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.76477e-16, 0.000240714, 0, 0, 5.0675e-05
-      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.000240714
-
-
-   Postprocessing:
-     RMS, max velocity:         0.102 m/year, 0.108 m/year
-     Compositions min/max/mass: 1.93e-05/0.009581/6.124e+04 // 0/0/0 // 0/0/0
-
-*** Timestep 5:  t=472.947 years, dt=95.604 years
-   Solving composition reactions... in 4 substep(s).
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 9 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 9+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 4.90414e-16, 0.0127561, 0, 0, 0.00356388
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0127561
-
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 9 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 6+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 4.83561e-16, 0.0019415, 0, 0, 0.000362721
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.0019415
-
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 8 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 4+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 4.86065e-16, 0.000246314, 0, 0, 5.062e-05
-      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.000246314
-
-
-   Postprocessing:
-     RMS, max velocity:         0.102 m/year, 0.108 m/year
-     Compositions min/max/mass: 1.93e-05/0.009501/6.122e+04 // 0/0/0 // 0/0/0
-
-*** Timestep 6:  t=569.098 years, dt=96.1518 years
-   Solving composition reactions... in 4 substep(s).
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 9 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 9+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 4.39344e-16, 0.0128616, 0, 0, 0.00331066
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0128616
-
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 9 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 7+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 4.52196e-16, 0.00249001, 0, 0, 0.000408461
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00249001
-
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 7 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 4+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 4.60639e-16, 0.000252335, 0, 0, 5.10083e-05
-      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.000252335
-
-
-   Postprocessing:
-     RMS, max velocity:         0.102 m/year, 0.108 m/year
-     Compositions min/max/mass: 1.93e-05/0.009513/6.122e+04 // 0/0/0 // 0/0/0
-
-*** Timestep 7:  t=665.107 years, dt=96.009 years
-   Solving composition reactions... in 4 substep(s).
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 9 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 9+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 5.99823e-16, 0.0128027, 0, 0, 0.00312567
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0128027
-
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 8 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 7+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 6.10975e-16, 0.00198577, 0, 0, 0.000379579
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00198577
-
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 8 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 4+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 6.23342e-16, 0.000251438, 0, 0, 4.83719e-05
-      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.000251438
-
-
-   Postprocessing:
-     RMS, max velocity:         0.102 m/year, 0.108 m/year
-     Compositions min/max/mass: 1.93e-05/0.009669/6.123e+04 // 0/0/0 // 0/0/0
-
-*** Timestep 8:  t=761.963 years, dt=96.8556 years
-   Solving composition reactions... in 4 substep(s).
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 9 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 9+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.68569e-16, 0.0126617, 0, 0, 0.00348493
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0126617
-
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 8 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 7+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.60358e-16, 0.00193986, 0, 0, 0.000366726
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00193986
-
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 8 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 4+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.6667e-16, 0.000248029, 0, 0, 4.69507e-05
-      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.000248029
-
-
-   Postprocessing:
-     RMS, max velocity:         0.102 m/year, 0.108 m/year
-     Compositions min/max/mass: 1.93e-05/0.009827/6.124e+04 // 0/0/0 // 0/0/0
-
-*** Timestep 9:  t=860.595 years, dt=98.6317 years
-   Solving composition reactions... in 4 substep(s).
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 9 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 9+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.83275e-16, 0.0123742, 0, 0, 0.00434674
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0123742
-
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 8 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 7+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.76159e-16, 0.00200725, 0, 0, 0.00036987
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00200725
-
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 8 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 4+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.77395e-16, 0.00024807, 0, 0, 4.69877e-05
-      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.00024807
-
-
-   Postprocessing:
-     RMS, max velocity:         0.101 m/year, 0.107 m/year
-     Compositions min/max/mass: 1.93e-05/0.009933/6.126e+04 // 0/0/0 // 0/0/0
-
-*** Timestep 10:  t=961.802 years, dt=101.207 years
-   Solving composition reactions... in 4 substep(s).
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 9 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 9+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.36756e-16, 0.012639, 0, 0, 0.00476249
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.012639
-
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 8 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 7+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.04932e-16, 0.00203953, 0, 0, 0.000352069
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00203953
-
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 8 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 4+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.09583e-16, 0.000263061, 0, 0, 4.66635e-05
-      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.000263061
-
-
-   Postprocessing:
-     RMS, max velocity:         0.101 m/year, 0.107 m/year
-     Compositions min/max/mass: 1.93e-05/0.01006/6.128e+04 // 0/0/0 // 0/0/0
-
-*** Timestep 11:  t=1066.24 years, dt=104.439 years
-   Solving composition reactions... in 4 substep(s).
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 9 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 9+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.26964e-16, 0.0136619, 0, 0, 0.00477415
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0136619
-
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 8 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 7+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.04918e-16, 0.00235905, 0, 0, 0.000435714
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00235905
-
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 8 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 4+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.05483e-16, 0.000321623, 0, 0, 5.50219e-05
-      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.000321623
-
-
-   Postprocessing:
-     RMS, max velocity:         0.101 m/year, 0.107 m/year
-     Compositions min/max/mass: 1.93e-05/0.01019/6.131e+04 // 0/0/0 // 0/0/0
-
-*** Timestep 12:  t=1172.22 years, dt=105.982 years
-   Solving composition reactions... in 4 substep(s).
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 9 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 9+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.74588e-16, 0.0143212, 0, 0, 0.00446038
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0143212
-
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 9 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 7+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.69157e-16, 0.00345417, 0, 0, 0.000618017
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00345417
-
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 8 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 4+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.82771e-16, 0.00040625, 0, 0, 7.69382e-05
-      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.00040625
-
-
-   Postprocessing:
-     RMS, max velocity:         0.101 m/year, 0.107 m/year
-     Compositions min/max/mass: 1.93e-05/0.01057/6.137e+04 // 0/0/0 // 0/0/0
-
-*** Timestep 13:  t=1278.53 years, dt=106.309 years
-   Solving composition reactions... in 4 substep(s).
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 9 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 10+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.94782e-16, 0.0143104, 0, 0, 0.00406013
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0143104
-
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 9 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 7+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.80139e-16, 0.00320655, 0, 0, 0.000677179
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00320655
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.77992e-16, 0.00244529, 0, 0, 0.00056316
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.00244529
 
    Solving temperature system... 0 iterations.
    Solving porosity system ... 8 iterations.
@@ -511,52 +67,459 @@ Number of degrees of freedom: 4,070 (882+421+882+121+441+441+441+441)
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 5+0 iterations.
    Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.84235e-16, 0.000451432, 0, 0, 7.90572e-05
-      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.000451432
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.6034e-16, 0.000458295, 0, 0, 0.000106804
+      Relative nonlinear residual (total system) after nonlinear iteration 4: 0.000458295
+
+
+   Postprocessing:
+     RMS, max velocity:         0.102 m/year, 0.108 m/year
+     Compositions min/max/mass: 1.93e-05/0.009898/6.127e+04 // 0/0/0 // 0/0/0
+
+*** Timestep 2:  t=188.845 years, dt=93.8943 years
+   Solving composition reactions... in 4 substep(s).
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 9+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.86438e-16, 0.00899688, 0, 0, 0.00280634
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.00899688
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 6+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.89566e-16, 0.00173478, 0, 0, 0.000367001
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00173478
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 8 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 4+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.86113e-16, 0.000205565, 0, 0, 4.5613e-05
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.000205565
+
+
+   Postprocessing:
+     RMS, max velocity:         0.102 m/year, 0.108 m/year
+     Compositions min/max/mass: 1.93e-05/0.009865/6.126e+04 // 0/0/0 // 0/0/0
+
+*** Timestep 3:  t=282.315 years, dt=93.4699 years
+   Solving composition reactions... in 4 substep(s).
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 9+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.05921e-16, 0.0116593, 0, 0, 0.0033689
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0116593
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 8 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 6+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.84257e-16, 0.00224368, 0, 0, 0.000453692
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00224368
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 8 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 4+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.8538e-16, 0.000238167, 0, 0, 5.32911e-05
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.000238167
+
+
+   Postprocessing:
+     RMS, max velocity:         0.102 m/year, 0.108 m/year
+     Compositions min/max/mass: 1.93e-05/0.009792/6.125e+04 // 0/0/0 // 0/0/0
+
+*** Timestep 4:  t=375.965 years, dt=93.6501 years
+   Solving composition reactions... in 4 substep(s).
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 9+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.84159e-16, 0.0124741, 0, 0, 0.00370641
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0124741
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 6+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.91374e-16, 0.00210534, 0, 0, 0.000453974
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00210534
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 8 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 4+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.90037e-16, 0.00024158, 0, 0, 5.27862e-05
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.00024158
+
+
+   Postprocessing:
+     RMS, max velocity:         0.102 m/year, 0.108 m/year
+     Compositions min/max/mass: 1.93e-05/0.009677/6.124e+04 // 0/0/0 // 0/0/0
+
+*** Timestep 5:  t=470.394 years, dt=94.4289 years
+   Solving composition reactions... in 4 substep(s).
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 9+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.7573e-16, 0.0129182, 0, 0, 0.00371556
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0129182
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 6+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 3.12385e-16, 0.00200476, 0, 0, 0.000409663
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00200476
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 8 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 4+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.79913e-16, 0.000236033, 0, 0, 4.98563e-05
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.000236033
+
+
+   Postprocessing:
+     RMS, max velocity:         0.102 m/year, 0.108 m/year
+     Compositions min/max/mass: 1.93e-05/0.009687/6.123e+04 // 0/0/0 // 0/0/0
+
+*** Timestep 6:  t=566.031 years, dt=95.6367 years
+   Solving composition reactions... in 4 substep(s).
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 9+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 5.51476e-16, 0.0132244, 0, 0, 0.00339035
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0132244
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 7+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 5.4379e-16, 0.00232224, 0, 0, 0.000396804
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00232224
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 8 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 4+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 5.24391e-16, 0.000242401, 0, 0, 4.97183e-05
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.000242401
+
+
+   Postprocessing:
+     RMS, max velocity:         0.102 m/year, 0.108 m/year
+     Compositions min/max/mass: 1.93e-05/0.009776/6.123e+04 // 0/0/0 // 0/0/0
+
+*** Timestep 7:  t=661.071 years, dt=95.0395 years
+   Solving composition reactions... in 4 substep(s).
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 8+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 3.87888e-16, 0.0128722, 0, 0, 0.00324134
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0128722
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 7+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 3.79411e-16, 0.00205192, 0, 0, 0.000416703
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00205192
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 8 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 4+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 3.86244e-16, 0.000240828, 0, 0, 4.96075e-05
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.000240828
+
+
+   Postprocessing:
+     RMS, max velocity:         0.102 m/year, 0.108 m/year
+     Compositions min/max/mass: 1.93e-05/0.00974/6.123e+04 // 0/0/0 // 0/0/0
+
+*** Timestep 8:  t=756.295 years, dt=95.2241 years
+   Solving composition reactions... in 4 substep(s).
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 8+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 5.18354e-16, 0.0122789, 0, 0, 0.00372506
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0122789
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 7+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 5.01776e-16, 0.00205378, 0, 0, 0.000422801
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00205378
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 8 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 4+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 5.18607e-16, 0.00023632, 0, 0, 4.75428e-05
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.00023632
+
+
+   Postprocessing:
+     RMS, max velocity:         0.102 m/year, 0.108 m/year
+     Compositions min/max/mass: 1.93e-05/0.01007/6.125e+04 // 0/0/0 // 0/0/0
+
+*** Timestep 9:  t=852.455 years, dt=96.1604 years
+   Solving composition reactions... in 4 substep(s).
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 9+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 4.56941e-16, 0.0118784, 0, 0, 0.00433523
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0118784
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 7+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 4.34295e-16, 0.00202528, 0, 0, 0.000413528
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00202528
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 8 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 4+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 4.25376e-16, 0.000229441, 0, 0, 4.4671e-05
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.000229441
+
+
+   Postprocessing:
+     RMS, max velocity:         0.102 m/year, 0.108 m/year
+     Compositions min/max/mass: 1.93e-05/0.01038/6.126e+04 // 0/0/0 // 0/0/0
+
+*** Timestep 10:  t=950.243 years, dt=97.788 years
+   Solving composition reactions... in 4 substep(s).
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 9+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 5.31072e-16, 0.0117784, 0, 0, 0.00471163
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0117784
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 7+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 5.32e-16, 0.00204981, 0, 0, 0.000408351
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00204981
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 8 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 4+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 5.06645e-16, 0.000231688, 0, 0, 4.42634e-05
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.000231688
+
+
+   Postprocessing:
+     RMS, max velocity:         0.101 m/year, 0.108 m/year
+     Compositions min/max/mass: 1.93e-05/0.01057/6.129e+04 // 0/0/0 // 0/0/0
+
+*** Timestep 11:  t=1050.29 years, dt=100.049 years
+   Solving composition reactions... in 4 substep(s).
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 9+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 5.47455e-16, 0.012006, 0, 0, 0.00476785
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.012006
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 7+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 5.33678e-16, 0.00216692, 0, 0, 0.000408215
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00216692
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 8 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 4+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 5.44595e-16, 0.000255173, 0, 0, 4.93167e-05
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.000255173
+
+
+   Postprocessing:
+     RMS, max velocity:         0.101 m/year, 0.107 m/year
+     Compositions min/max/mass: 1.93e-05/0.01081/6.132e+04 // 0/0/0 // 0/0/0
+
+*** Timestep 12:  t=1153.26 years, dt=102.964 years
+   Solving composition reactions... in 4 substep(s).
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 9+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.99386e-16, 0.0126458, 0, 0, 0.0045512
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0126458
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 7+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.08855e-16, 0.00231923, 0, 0, 0.000409221
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00231923
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 8 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 4+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.97087e-16, 0.000297459, 0, 0, 5.71543e-05
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.000297459
+
+
+   Postprocessing:
+     RMS, max velocity:         0.101 m/year, 0.107 m/year
+     Compositions min/max/mass: 1.93e-05/0.01155/6.136e+04 // 0/0/0 // 0/0/0
+
+*** Timestep 13:  t=1259.99 years, dt=106.73 years
+   Solving composition reactions... in 4 substep(s).
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 10+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 3.92682e-16, 0.013841, 0, 0, 0.00424059
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.013841
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 7+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 3.74236e-16, 0.00272144, 0, 0, 0.000424044
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00272144
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 8 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 5+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 3.86881e-16, 0.000360428, 0, 0, 6.2389e-05
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.000360428
 
 
    Postprocessing:
      RMS, max velocity:         0.101 m/year, 0.106 m/year
-     Compositions min/max/mass: 1.93e-05/0.01088/6.144e+04 // 0/0/0 // 0/0/0
+     Compositions min/max/mass: 1.93e-05/0.01215/6.143e+04 // 0/0/0 // 0/0/0
 
-*** Timestep 14:  t=1376.24 years, dt=97.7066 years
-   Solving composition reactions... in 4 substep(s).
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 9 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 10+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.22894e-16, 0.0131314, 0, 0, 0.00338755
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0131314
-
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 8 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 8+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.17267e-16, 0.00254234, 0, 0, 0.000442571
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00254234
-
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 8 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 5+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.13594e-16, 0.000454808, 0, 0, 5.99766e-05
-      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.000454808
-
-
-   Postprocessing:
-     RMS, max velocity:         0.1 m/year, 0.105 m/year
-     Compositions min/max/mass: 1.93e-05/0.01104/6.152e+04 // 0/0/0 // 0/0/0
-
-*** Timestep 15:  t=1460.14 years, dt=83.9058 years
+*** Timestep 14:  t=1352.04 years, dt=92.0527 years
    Solving composition reactions... in 4 substep(s).
    Solving temperature system... 0 iterations.
    Solving porosity system ... 9 iterations.
@@ -565,8 +528,45 @@ Number of degrees of freedom: 4,070 (882+421+882+121+441+441+441+441)
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 9+0 iterations.
    Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 4.85966e-16, 0.0108259, 0, 0, 0.00230673
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0108259
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.27417e-16, 0.0117223, 0, 0, 0.00306337
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0117223
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 7+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.22886e-16, 0.00171623, 0, 0, 0.00032049
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00171623
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 8 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 5+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.33075e-16, 0.000252497, 0, 0, 3.65626e-05
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.000252497
+
+
+   Postprocessing:
+     RMS, max velocity:         0.101 m/year, 0.105 m/year
+     Compositions min/max/mass: 1.93e-05/0.01252/6.15e+04 // 0/0/0 // 0/0/0
+
+*** Timestep 15:  t=1432.62 years, dt=80.5787 years
+   Solving composition reactions... in 4 substep(s).
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 9+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.87164e-16, 0.00917961, 0, 0, 0.00214568
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.00917961
 
    Solving temperature system... 0 iterations.
    Solving porosity system ... 8 iterations.
@@ -575,52 +575,52 @@ Number of degrees of freedom: 4,070 (882+421+882+121+441+441+441+441)
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 7+0 iterations.
    Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 4.85695e-16, 0.00142985, 0, 0, 0.000272452
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00142985
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.91322e-16, 0.0011211, 0, 0, 0.000229049
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.0011211
 
    Solving temperature system... 0 iterations.
    Solving porosity system ... 8 iterations.
    Skipping bound_fluid composition solve because RHS is zero.
    Skipping solid_phase composition solve because RHS is zero.
    Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 5+0 iterations.
+   Solving Stokes system (AMG)... 4+0 iterations.
    Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 4.92355e-16, 0.000250638, 0, 0, 3.26245e-05
-      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.000250638
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.98221e-16, 0.00015081, 0, 0, 2.13569e-05
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.00015081
+
+
+   Postprocessing:
+     RMS, max velocity:         0.1 m/year, 0.105 m/year
+     Compositions min/max/mass: 1.93e-05/0.01274/6.157e+04 // 0/0/0 // 0/0/0
+
+*** Timestep 16:  t=1506.22 years, dt=73.5981 years
+   Solving composition reactions... in 4 substep(s).
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 9+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.77937e-16, 0.00764534, 0, 0, 0.00160671
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.00764534
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 8 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 6+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.93199e-16, 0.000814578, 0, 0, 0.00016775
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.000814578
 
 
    Postprocessing:
      RMS, max velocity:         0.1 m/year, 0.104 m/year
-     Compositions min/max/mass: 1.93e-05/0.01103/6.16e+04 // 0/0/0 // 0/0/0
+     Compositions min/max/mass: 1.93e-05/0.01284/6.163e+04 // 0/0/0 // 0/0/0
 
-*** Timestep 16:  t=1536.18 years, dt=76.0332 years
-   Solving composition reactions... in 4 substep(s).
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 9 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 9+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 3.83546e-16, 0.00887778, 0, 0, 0.00163735
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.00887778
-
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 8 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 6+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 4.0297e-16, 0.000940808, 0, 0, 0.000182832
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.000940808
-
-
-   Postprocessing:
-     RMS, max velocity:         0.0999 m/year, 0.104 m/year
-     Compositions min/max/mass: 1.93e-05/0.01093/6.167e+04 // 0/0/0 // 0/0/0
-
-*** Timestep 17:  t=1607.49 years, dt=71.3164 years
+*** Timestep 17:  t=1575.31 years, dt=69.0979 years
    Solving composition reactions... in 4 substep(s).
    Solving temperature system... 0 iterations.
    Solving porosity system ... 9 iterations.
@@ -629,8 +629,8 @@ Number of degrees of freedom: 4,070 (882+421+882+121+441+441+441+441)
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 8+0 iterations.
    Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 3.91252e-16, 0.00748814, 0, 0, 0.00128597
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.00748814
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.8259e-16, 0.00663813, 0, 0, 0.0012672
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.00663813
 
    Solving temperature system... 0 iterations.
    Solving porosity system ... 8 iterations.
@@ -639,25 +639,25 @@ Number of degrees of freedom: 4,070 (882+421+882+121+441+441+441+441)
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 6+0 iterations.
    Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 3.76875e-16, 0.000722034, 0, 0, 0.000132486
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.000722034
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.92093e-16, 0.000640896, 0, 0, 0.000124831
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.000640896
 
 
    Postprocessing:
-     RMS, max velocity:         0.0997 m/year, 0.103 m/year
-     Compositions min/max/mass: 1.93e-05/0.01076/6.175e+04 // 0/0/0 // 0/0/0
+     RMS, max velocity:         0.0999 m/year, 0.104 m/year
+     Compositions min/max/mass: 1.93e-05/0.01285/6.17e+04 // 0/0/0 // 0/0/0
 
-*** Timestep 18:  t=1675.84 years, dt=68.3408 years
+*** Timestep 18:  t=1641.45 years, dt=66.1384 years
    Solving composition reactions... in 4 substep(s).
    Solving temperature system... 0 iterations.
    Solving porosity system ... 9 iterations.
    Skipping bound_fluid composition solve because RHS is zero.
    Skipping solid_phase composition solve because RHS is zero.
    Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 9+0 iterations.
+   Solving Stokes system (AMG)... 8+0 iterations.
    Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 3.05221e-16, 0.00664235, 0, 0, 0.00109359
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.00664235
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.02081e-16, 0.00601047, 0, 0, 0.00105824
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.00601047
 
    Solving temperature system... 0 iterations.
    Solving porosity system ... 8 iterations.
@@ -666,15 +666,15 @@ Number of degrees of freedom: 4,070 (882+421+882+121+441+441+441+441)
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 5+0 iterations.
    Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.95517e-16, 0.000642402, 0, 0, 9.79239e-05
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.000642402
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.89945e-16, 0.000538223, 0, 0, 9.17356e-05
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.000538223
 
 
    Postprocessing:
-     RMS, max velocity:         0.0995 m/year, 0.102 m/year
-     Compositions min/max/mass: 1.93e-05/0.01054/6.182e+04 // 0/0/0 // 0/0/0
+     RMS, max velocity:         0.0997 m/year, 0.103 m/year
+     Compositions min/max/mass: 1.93e-05/0.0128/6.176e+04 // 0/0/0 // 0/0/0
 
-*** Timestep 19:  t=1742.47 years, dt=66.6394 years
+*** Timestep 19:  t=1705.74 years, dt=64.2918 years
    Solving composition reactions... in 4 substep(s).
    Solving temperature system... 0 iterations.
    Solving porosity system ... 9 iterations.
@@ -683,25 +683,79 @@ Number of degrees of freedom: 4,070 (882+421+882+121+441+441+441+441)
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 9+0 iterations.
    Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.98332e-16, 0.0060208, 0, 0, 0.00103951
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0060208
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.10461e-16, 0.00556618, 0, 0, 0.000953315
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.00556618
 
    Solving temperature system... 0 iterations.
    Solving porosity system ... 8 iterations.
    Skipping bound_fluid composition solve because RHS is zero.
    Skipping solid_phase composition solve because RHS is zero.
    Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 6+0 iterations.
+   Solving Stokes system (AMG)... 5+0 iterations.
    Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.904e-16, 0.00064851, 0, 0, 8.51384e-05
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00064851
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.07718e-16, 0.000491188, 0, 0, 7.11649e-05
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.000491188
+
+
+   Postprocessing:
+     RMS, max velocity:         0.0996 m/year, 0.103 m/year
+     Compositions min/max/mass: 1.93e-05/0.01268/6.183e+04 // 0/0/0 // 0/0/0
+
+*** Timestep 20:  t=1769.08 years, dt=63.3337 years
+   Solving composition reactions... in 4 substep(s).
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 9+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.62568e-16, 0.0051956, 0, 0, 0.000912276
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0051956
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 8 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 5+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.66108e-16, 0.000473045, 0, 0, 6.50452e-05
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.000473045
+
+
+   Postprocessing:
+     RMS, max velocity:         0.0994 m/year, 0.102 m/year
+     Compositions min/max/mass: 1.93e-05/0.0125/6.189e+04 // 0/0/0 // 0/0/0
+
+*** Timestep 21:  t=1832.16 years, dt=63.0847 years
+   Solving composition reactions... in 4 substep(s).
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 9+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.34289e-16, 0.00488116, 0, 0, 0.000888836
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.00488116
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 8 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 5+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.4603e-16, 0.000483307, 0, 0, 6.60126e-05
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.000483307
 
 
    Postprocessing:
      RMS, max velocity:         0.0993 m/year, 0.102 m/year
-     Compositions min/max/mass: 1.93e-05/0.01029/6.189e+04 // 0/0/0 // 0/0/0
+     Compositions min/max/mass: 1.93e-05/0.01227/6.196e+04 // 0/0/0 // 0/0/0
 
-*** Timestep 20:  t=1808.41 years, dt=65.9353 years
+*** Timestep 22:  t=1895.61 years, dt=63.4512 years
    Solving composition reactions... in 4 substep(s).
    Solving temperature system... 0 iterations.
    Solving porosity system ... 9 iterations.
@@ -710,8 +764,8 @@ Number of degrees of freedom: 4,070 (882+421+882+121+441+441+441+441)
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 9+0 iterations.
    Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 3.54463e-16, 0.00555913, 0, 0, 0.000998437
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.00555913
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.22159e-16, 0.0046027, 0, 0, 0.000859304
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0046027
 
    Solving temperature system... 0 iterations.
    Solving porosity system ... 8 iterations.
@@ -720,69 +774,42 @@ Number of degrees of freedom: 4,070 (882+421+882+121+441+441+441+441)
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 6+0 iterations.
    Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 3.48372e-16, 0.000652646, 0, 0, 8.20914e-05
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.000652646
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.54881e-16, 0.00050865, 0, 0, 6.84729e-05
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00050865
+
+
+   Postprocessing:
+     RMS, max velocity:         0.0992 m/year, 0.102 m/year
+     Compositions min/max/mass: 1.93e-05/0.01199/6.202e+04 // 0/0/0 // 0/0/0
+
+*** Timestep 23:  t=1960.01 years, dt=64.3936 years
+   Solving composition reactions... in 4 substep(s).
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 9+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.92397e-16, 0.00435161, 0, 0, 0.000818422
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.00435161
+
+   Solving temperature system... 0 iterations.
+   Solving porosity system ... 8 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Skipping solid_phase composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 6+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.8098e-16, 0.000539008, 0, 0, 6.89984e-05
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.000539008
 
 
    Postprocessing:
      RMS, max velocity:         0.0992 m/year, 0.101 m/year
-     Compositions min/max/mass: 1.93e-05/0.01001/6.196e+04 // 0/0/0 // 0/0/0
+     Compositions min/max/mass: 1.93e-05/0.01169/6.209e+04 // 0/0/0 // 0/0/0
 
-*** Timestep 21:  t=1874.42 years, dt=66.0114 years
-   Solving composition reactions... in 4 substep(s).
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 9 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 9+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 4.23091e-16, 0.0051309, 0, 0, 0.000950432
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0051309
-
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 8 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 6+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 4.33202e-16, 0.000658397, 0, 0, 8.24057e-05
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.000658397
-
-
-   Postprocessing:
-     RMS, max velocity:         0.0991 m/year, 0.101 m/year
-     Compositions min/max/mass: 1.93e-05/0.0097/6.204e+04 // 0/0/0 // 0/0/0
-
-*** Timestep 22:  t=1941.15 years, dt=66.7251 years
-   Solving composition reactions... in 4 substep(s).
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 9 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 9+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 3.55949e-16, 0.00476935, 0, 0, 0.000880083
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.00476935
-
-   Solving temperature system... 0 iterations.
-   Solving porosity system ... 8 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Skipping solid_phase composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 6+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 3.36571e-16, 0.00066226, 0, 0, 8.17896e-05
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00066226
-
-
-   Postprocessing:
-     RMS, max velocity:         0.0991 m/year, 0.101 m/year
-     Compositions min/max/mass: 1.93e-05/0.009353/6.211e+04 // 0/0/0 // 0/0/0
-
-*** Timestep 23:  t=2000 years, dt=58.8537 years
+*** Timestep 24:  t=2000 years, dt=39.9931 years
    Solving composition reactions... in 4 substep(s).
    Solving temperature system... 0 iterations.
    Solving porosity system ... 9 iterations.
@@ -791,23 +818,23 @@ Number of degrees of freedom: 4,070 (882+421+882+121+441+441+441+441)
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 8+0 iterations.
    Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.42186e-16, 0.0036422, 0, 0, 0.000647251
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0036422
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.13057e-16, 0.00201849, 0, 0, 0.000387196
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.00201849
 
    Solving temperature system... 0 iterations.
    Solving porosity system ... 8 iterations.
    Skipping bound_fluid composition solve because RHS is zero.
    Skipping solid_phase composition solve because RHS is zero.
    Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 6+0 iterations.
+   Solving Stokes system (AMG)... 5+0 iterations.
    Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.34923e-16, 0.000475751, 0, 0, 5.58486e-05
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.000475751
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.26468e-16, 0.000177952, 0, 0, 2.21736e-05
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.000177952
 
 
    Postprocessing:
-     RMS, max velocity:         0.099 m/year, 0.101 m/year
-     Compositions min/max/mass: 1.93e-05/0.009025/6.217e+04 // 0/0/0 // 0/0/0
+     RMS, max velocity:         0.0991 m/year, 0.101 m/year
+     Compositions min/max/mass: 1.93e-05/0.01148/6.213e+04 // 0/0/0 // 0/0/0
 
 Termination requested by criterion: end time
 

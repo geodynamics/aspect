@@ -1,0 +1,9 @@
+Fixed: The parameter "Reaction solver relative tolerance" was documented
+to change the ARKode internal relative tolerance when operator splitting
+was using the ARKode reaction solver. However, the parameter was not
+applied and instead the default tolerance of 1e-6 was used, which also
+happened to be the default value of the input parameter.
+Now the input parameter is correctly applied, which only changes models that
+actively modify this input parameter.
+<br>
+(Rene Gassmoeller, 2026/11/30)

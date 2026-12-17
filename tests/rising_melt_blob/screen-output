@@ -20,8 +20,8 @@ Number of degrees of freedom: 17,673 (4,290+2,097+4,290+561+2,145+2,145+2,145)
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 0+0 iterations.
    Solving fluid velocity system... 12 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.63865e-16, 1.54902e-16, 1.54902e-16, 9.9118e-08
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 9.9118e-08
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.63865e-16, 1.54902e-16, 1.54902e-16, 9.91185e-08
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 9.91185e-08
 
 
    Postprocessing:
@@ -31,21 +31,21 @@ Number of degrees of freedom: 17,673 (4,290+2,097+4,290+561+2,145+2,145+2,145)
 *** Timestep 1:  t=3443.44 years, dt=3443.44 years
    Solving temperature system... 7 iterations.
    Solving porosity system ... 10 iterations.
-   Solving peridotite system ... 9 iterations.
+   Solving peridotite system ... 8 iterations.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 18+0 iterations.
    Solving fluid velocity system... 12 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0.00023904, 0.0308629, 0.00391777, 0.0163796
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0308629
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 0.000238897, 0.0306312, 0.00104166, 0.016089
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0306312
 
    Solving temperature system... 5 iterations.
    Solving porosity system ... 9 iterations.
-   Solving peridotite system ... 7 iterations.
+   Solving peridotite system ... 8 iterations.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 13+0 iterations.
    Solving fluid velocity system... 12 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 7.90203e-07, 0.00209119, 0.000128709, 0.000678522
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00209119
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 7.18538e-07, 0.002088, 0.000129338, 0.000676287
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.002088
 
    Solving temperature system... 4 iterations.
    Solving porosity system ... 8 iterations.
@@ -53,8 +53,8 @@ Number of degrees of freedom: 17,673 (4,290+2,097+4,290+561+2,145+2,145+2,145)
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 10+0 iterations.
    Solving fluid velocity system... 12 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.79547e-08, 0.000130772, 5.4827e-06, 2.60127e-05
-      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.000130772
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.51725e-08, 0.000132697, 5.57874e-06, 2.61342e-05
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.000132697
 
    Solving temperature system... 3 iterations.
    Solving porosity system ... 7 iterations.
@@ -62,8 +62,8 @@ Number of degrees of freedom: 17,673 (4,290+2,097+4,290+561+2,145+2,145+2,145)
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 6+0 iterations.
    Solving fluid velocity system... 12 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 5.30773e-09, 1.22726e-05, 4.86751e-07, 3.63104e-06
-      Relative nonlinear residual (total system) after nonlinear iteration 4: 1.22726e-05
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 5.14754e-09, 1.28718e-05, 5.09303e-07, 3.79938e-06
+      Relative nonlinear residual (total system) after nonlinear iteration 4: 1.28718e-05
 
    Solving temperature system... 2 iterations.
    Solving porosity system ... 6 iterations.
@@ -71,23 +71,23 @@ Number of degrees of freedom: 17,673 (4,290+2,097+4,290+561+2,145+2,145+2,145)
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 3+0 iterations.
    Solving fluid velocity system... 12 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 3.60532e-10, 9.10972e-07, 2.63005e-08, 2.35883e-07
-      Relative nonlinear residual (total system) after nonlinear iteration 5: 9.10972e-07
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 3.71945e-10, 9.93243e-07, 2.83241e-08, 2.58685e-07
+      Relative nonlinear residual (total system) after nonlinear iteration 5: 9.93243e-07
 
 
    Postprocessing:
-     Compositions min/max/mass: -1.979e-06/0.1989/1.257e+08 // -5.063e-10/0.199/1.256e+08
+     Compositions min/max/mass: -2.61e-06/0.1998/1.257e+08 // -9.767e-12/0.2/1.256e+08
      Writing graphical output:  output-rising_melt_blob/solution/solution-00001
 
-*** Timestep 2:  t=6797.35 years, dt=3353.91 years
+*** Timestep 2:  t=6817.96 years, dt=3374.52 years
    Solving temperature system... 6 iterations.
    Solving porosity system ... 9 iterations.
-   Solving peridotite system ... 9 iterations.
+   Solving peridotite system ... 8 iterations.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 14+0 iterations.
    Solving fluid velocity system... 12 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 9.14339e-06, 0.00168946, 0.00195595, 0.00380948
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.00380948
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 7.21271e-06, 0.00134486, 0.000118341, 0.00360951
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.00360951
 
    Solving temperature system... 4 iterations.
    Solving porosity system ... 8 iterations.
@@ -95,32 +95,32 @@ Number of degrees of freedom: 17,673 (4,290+2,097+4,290+561+2,145+2,145+2,145)
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 9+0 iterations.
    Solving fluid velocity system... 12 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.76481e-08, 0.00011615, 4.93268e-06, 5.42261e-05
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00011615
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.32442e-08, 0.000111202, 3.23899e-06, 5.00905e-05
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.000111202
 
-   Solving temperature system... 3 iterations.
+   Solving temperature system... 2 iterations.
    Solving porosity system ... 6 iterations.
    Solving peridotite system ... 5 iterations.
    Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 5+0 iterations.
+   Solving Stokes system (AMG)... 4+0 iterations.
    Solving fluid velocity system... 12 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.2992e-09, 5.02239e-06, 2.97776e-07, 1.95455e-06
-      Relative nonlinear residual (total system) after nonlinear iteration 3: 5.02239e-06
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.7652e-10, 3.88684e-06, 1.8663e-07, 1.49952e-06
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 3.88684e-06
 
 
    Postprocessing:
-     Compositions min/max/mass: -4.497e-06/0.1981/1.257e+08 // -1.66e-09/0.1987/1.256e+08
+     Compositions min/max/mass: -5.647e-06/0.1995/1.257e+08 // -2.858e-11/0.1999/1.256e+08
      Writing graphical output:  output-rising_melt_blob/solution/solution-00002
 
-*** Timestep 3:  t=10088.6 years, dt=3291.27 years
+*** Timestep 3:  t=10133.6 years, dt=3315.6 years
    Solving temperature system... 6 iterations.
    Solving porosity system ... 9 iterations.
-   Solving peridotite system ... 9 iterations.
+   Solving peridotite system ... 8 iterations.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 14+0 iterations.
    Solving fluid velocity system... 12 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 3.40742e-06, 0.00154026, 0.000881503, 0.00368832
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.00368832
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.49672e-06, 0.00173477, 0.000110448, 0.00356012
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.00356012
 
    Solving temperature system... 4 iterations.
    Solving porosity system ... 8 iterations.
@@ -128,32 +128,32 @@ Number of degrees of freedom: 17,673 (4,290+2,097+4,290+561+2,145+2,145+2,145)
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 9+0 iterations.
    Solving fluid velocity system... 12 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.05135e-08, 0.000110216, 3.3128e-06, 5.04961e-05
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.000110216
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.29948e-08, 0.00011371, 2.97236e-06, 4.81572e-05
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00011371
 
    Solving temperature system... 2 iterations.
    Solving porosity system ... 6 iterations.
    Solving peridotite system ... 5 iterations.
    Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 5+0 iterations.
+   Solving Stokes system (AMG)... 4+0 iterations.
    Solving fluid velocity system... 12 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 4.29342e-10, 4.01228e-06, 1.90562e-07, 1.57461e-06
-      Relative nonlinear residual (total system) after nonlinear iteration 3: 4.01228e-06
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 3.03962e-10, 4.07592e-06, 1.53719e-07, 1.50769e-06
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 4.07592e-06
 
 
    Postprocessing:
-     Compositions min/max/mass: -8.79e-06/0.1974/1.257e+08 // -2.398e-09/0.1985/1.256e+08
+     Compositions min/max/mass: -1.346e-05/0.199/1.257e+08 // -5.908e-11/0.1999/1.256e+08
      Writing graphical output:  output-rising_melt_blob/solution/solution-00003
 
-*** Timestep 4:  t=13329.1 years, dt=3240.44 years
-   Solving temperature system... 6 iterations.
+*** Timestep 4:  t=13396.2 years, dt=3262.62 years
+   Solving temperature system... 5 iterations.
    Solving porosity system ... 9 iterations.
-   Solving peridotite system ... 9 iterations.
+   Solving peridotite system ... 8 iterations.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
    Solving fluid velocity system... 12 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.50664e-06, 0.00170367, 0.00041933, 0.00356014
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.00356014
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.23866e-06, 0.00181704, 0.00011187, 0.00348215
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.00348215
 
    Solving temperature system... 4 iterations.
    Solving porosity system ... 8 iterations.
@@ -161,32 +161,32 @@ Number of degrees of freedom: 17,673 (4,290+2,097+4,290+561+2,145+2,145+2,145)
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 9+0 iterations.
    Solving fluid velocity system... 12 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.60544e-08, 0.000107363, 2.90847e-06, 4.73745e-05
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.000107363
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.67119e-08, 0.00011129, 2.87235e-06, 4.5345e-05
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00011129
 
    Solving temperature system... 2 iterations.
    Solving porosity system ... 6 iterations.
    Solving peridotite system ... 5 iterations.
    Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 3+0 iterations.
+   Solving Stokes system (AMG)... 4+0 iterations.
    Solving fluid velocity system... 12 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.98938e-10, 3.90932e-06, 1.61484e-07, 1.53678e-06
-      Relative nonlinear residual (total system) after nonlinear iteration 3: 3.90932e-06
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.71555e-10, 4.14471e-06, 1.47205e-07, 1.5143e-06
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 4.14471e-06
 
 
    Postprocessing:
-     Compositions min/max/mass: -1.414e-05/0.1965/1.257e+08 // -2.887e-09/0.1984/1.255e+08
+     Compositions min/max/mass: -1.991e-05/0.1984/1.257e+08 // -8.672e-11/0.1999/1.255e+08
      Writing graphical output:  output-rising_melt_blob/solution/solution-00004
 
-*** Timestep 5:  t=16524.3 years, dt=3195.23 years
+*** Timestep 5:  t=16610.3 years, dt=3214.11 years
    Solving temperature system... 5 iterations.
    Solving porosity system ... 9 iterations.
    Solving peridotite system ... 8 iterations.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 14+0 iterations.
    Solving fluid velocity system... 12 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.05919e-06, 0.00174377, 0.000235037, 0.00347564
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.00347564
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.05157e-06, 0.00180174, 0.000110623, 0.00341131
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.00341131
 
    Solving temperature system... 4 iterations.
    Solving porosity system ... 8 iterations.
@@ -194,32 +194,32 @@ Number of degrees of freedom: 17,673 (4,290+2,097+4,290+561+2,145+2,145+2,145)
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 9+0 iterations.
    Solving fluid velocity system... 12 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.37825e-08, 0.000103659, 2.77925e-06, 4.50757e-05
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.000103659
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.18857e-08, 0.000106666, 2.80961e-06, 4.28637e-05
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.000106666
 
    Solving temperature system... 2 iterations.
    Solving porosity system ... 6 iterations.
    Solving peridotite system ... 5 iterations.
    Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 3+0 iterations.
+   Solving Stokes system (AMG)... 4+0 iterations.
    Solving fluid velocity system... 12 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 3.48558e-10, 3.81149e-06, 1.51609e-07, 1.52581e-06
-      Relative nonlinear residual (total system) after nonlinear iteration 3: 3.81149e-06
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.89343e-10, 4.0471e-06, 1.45116e-07, 1.50599e-06
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 4.0471e-06
 
 
    Postprocessing:
-     Compositions min/max/mass: -1.828e-05/0.1955/1.257e+08 // -3.292e-09/0.1984/1.255e+08
+     Compositions min/max/mass: -3.921e-05/0.1977/1.257e+08 // -1.138e-10/0.1999/1.255e+08
      Writing graphical output:  output-rising_melt_blob/solution/solution-00005
 
-*** Timestep 6:  t=19677.7 years, dt=3153.4 years
+*** Timestep 6:  t=19779.8 years, dt=3169.55 years
    Solving temperature system... 5 iterations.
    Solving porosity system ... 9 iterations.
    Solving peridotite system ... 8 iterations.
    Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 15+0 iterations.
+   Solving Stokes system (AMG)... 14+0 iterations.
    Solving fluid velocity system... 12 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 9.79371e-07, 0.0017283, 0.000152832, 0.00342903
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.00342903
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.00427e-06, 0.00175727, 0.000107321, 0.0033615
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0033615
 
    Solving temperature system... 4 iterations.
    Solving porosity system ... 8 iterations.
@@ -227,8 +227,8 @@ Number of degrees of freedom: 17,673 (4,290+2,097+4,290+561+2,145+2,145+2,145)
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 9+0 iterations.
    Solving fluid velocity system... 12 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.66336e-08, 9.97322e-05, 2.72292e-06, 4.36399e-05
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 9.97322e-05
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.38465e-08, 0.000102032, 2.76817e-06, 4.12596e-05
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.000102032
 
    Solving temperature system... 2 iterations.
    Solving porosity system ... 6 iterations.
@@ -236,36 +236,36 @@ Number of degrees of freedom: 17,673 (4,290+2,097+4,290+561+2,145+2,145+2,145)
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 3+0 iterations.
    Solving fluid velocity system... 12 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 3.68576e-10, 3.62054e-06, 1.43564e-07, 1.48129e-06
-      Relative nonlinear residual (total system) after nonlinear iteration 3: 3.62054e-06
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 3.31783e-10, 3.85499e-06, 1.39436e-07, 1.46488e-06
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 3.85499e-06
 
 
    Postprocessing:
-     Compositions min/max/mass: -2.465e-05/0.1943/1.257e+08 // -3.67e-09/0.1984/1.254e+08
+     Compositions min/max/mass: -6.563e-05/0.1968/1.257e+08 // -1.637e-10/0.1999/1.254e+08
      Writing graphical output:  output-rising_melt_blob/solution/solution-00006
 
-*** Timestep 7:  t=20000 years, dt=322.314 years
+*** Timestep 7:  t=20000 years, dt=220.164 years
    Solving temperature system... 4 iterations.
    Solving porosity system ... 8 iterations.
-   Solving peridotite system ... 7 iterations.
+   Solving peridotite system ... 6 iterations.
    Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 11+0 iterations.
+   Solving Stokes system (AMG)... 10+0 iterations.
    Solving fluid velocity system... 12 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 5.54556e-08, 0.000101891, 1.03697e-05, 0.000192532
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.000192532
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 3.76751e-08, 6.4477e-05, 3.92649e-06, 0.0001225
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.0001225
 
    Solving temperature system... 2 iterations.
-   Solving porosity system ... 6 iterations.
+   Solving porosity system ... 5 iterations.
    Solving peridotite system ... 4 iterations.
    Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 3+0 iterations.
+   Solving Stokes system (AMG)... 2+0 iterations.
    Solving fluid velocity system... 12 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.00768e-10, 7.60782e-07, 2.25319e-08, 3.28868e-07
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 7.60782e-07
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 9.29201e-11, 3.66983e-07, 1.01847e-08, 1.52871e-07
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 3.66983e-07
 
 
    Postprocessing:
-     Compositions min/max/mass: -2.565e-05/0.1942/1.257e+08 // -3.708e-09/0.1984/1.254e+08
+     Compositions min/max/mass: -6.733e-05/0.1968/1.257e+08 // -1.686e-10/0.1999/1.254e+08
      Writing graphical output:  output-rising_melt_blob/solution/solution-00007
 
 Termination requested by criterion: end time

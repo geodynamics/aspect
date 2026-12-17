@@ -1,0 +1,33 @@
+
+Number of active cells: 64 (on 4 levels)
+Number of degrees of freedom: 948 (578+81+289)
+
+*** Timestep 0:  t=0 years, dt=0 years
+   Solving temperature system... 0 iterations.
+   Solving Stokes system (GMG)... 13+0 iterations.
+
+   Postprocessing:
+     RMS, max velocity:        0.00225 m/year, 0.00453 m/year
+     Temperature min/avg/max:  273 K, 923 K, 1573 K
+     Writing graphical output: output-visco_plastic_frank_kamenetskii_gravity/solution/solution-00000
+
+*** Timestep 1:  t=1.37891e+07 years, dt=1.37891e+07 years
+   Solving temperature system... 12 iterations.
+   Solving Stokes system (GMG)... 13+0 iterations.
+
+   Postprocessing:
+     RMS, max velocity:       0.0034 m/year, 0.0069 m/year
+     Temperature min/avg/max: 273 K, 923 K, 1573 K
+
+*** Timestep 2:  t=2.28425e+07 years, dt=9.05333e+06 years
+   Solving temperature system... 12 iterations.
+   Solving Stokes system (GMG)... 12+0 iterations.
+
+   Postprocessing:
+     RMS, max velocity:       0.00462 m/year, 0.00941 m/year
+     Temperature min/avg/max: 273 K, 923 K, 1573 K
+
+Termination requested by criterion: end step
+
+
+

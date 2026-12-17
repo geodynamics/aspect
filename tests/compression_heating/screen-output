@@ -45,7 +45,7 @@ Number of degrees of freedom: 7,369 (2,178+1,057+2,178+289+1,089+289+289)
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 40+0 iterations.
    Solving fluid velocity system... 10 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 3.71304e-06, 4.04439e-08, 0, 2.49551e-06
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 3.71304e-06, 4.04438e-08, 0, 2.49657e-06
       Relative nonlinear residual (total system) after nonlinear iteration 2: 3.71304e-06
 
 
