@@ -24,85 +24,51 @@ Number of degrees of freedom: 7,054 (1,302+176+176+1,350+1,350+1,350+1,350)
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Solving Stokes system (GMG)... 118+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.28267e-16, 0, 0, 0, 0, 0.148835
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.148835
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.3049e-16, 0, 0, 0, 0, 0.148853
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.148853
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
-   Solving Stokes system (GMG)... 71+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.38198e-16, 0, 0, 0, 0, 0.00100459
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00100459
+   Solving Stokes system (GMG)... 68+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.29161e-16, 0, 0, 0, 0, 0.000347478
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.000347478
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
-   Solving Stokes system (GMG)... 73+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.32242e-16, 0, 0, 0, 0, 0.00148852
-      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.00148852
+   Solving Stokes system (GMG)... 16+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.25548e-16, 0, 0, 0, 0, 3.70108e-07
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 3.70108e-07
 
-   Solving temperature system... 0 iterations.
-   Advecting particles...  done.
-   Solving Stokes system (GMG)... 71+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.33109e-16, 0, 0, 0, 0, 0.00121216
-      Relative nonlinear residual (total system) after nonlinear iteration 4: 0.00121216
-
-   Solving temperature system... 0 iterations.
-   Advecting particles...  done.
-   Solving Stokes system (GMG)... 77+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.175e-16, 0, 0, 0, 0, 0.00191218
-      Relative nonlinear residual (total system) after nonlinear iteration 5: 0.00191218
-
-
-   WARNING: The nonlinear solver in the current timestep failed to converge.
-   Acting according to the parameter 'Nonlinear solver failure strategy':
-   Continuing to the next timestep even though solution is not fully converged.
 
    Postprocessing:
-     Compositions min/max/mass:    -1.677e+07/1.558e+07/-9.41e+11 // -7.831e+06/8.435e+06/4.84e+11 // -3.424e+06/1.214e+06/-3.753e+12 // 0/1/2.272e+06
-     Number of advected particles: 4472
+     Compositions min/max/mass:    -1.677e+07/1.558e+07/-1.043e+12 // -7.831e+06/8.435e+06/5.338e+11 // -3.424e+06/1.213e+06/-3.75e+12 // 0/1/2.264e+06
+     Number of advected particles: 4471
 
 *** Timestep 2:  t=2000 years, dt=1000 years
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
-   Solving Stokes system (GMG)... 113+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.4866e-16, 0, 0, 0, 0, 0.114593
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.114593
+   Solving Stokes system (GMG)... 116+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.57018e-16, 0, 0, 0, 0, 0.115747
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.115747
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
-   Solving Stokes system (GMG)... 63+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.45042e-16, 0, 0, 0, 0, 0.000209724
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.000209724
+   Solving Stokes system (GMG)... 66+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.51507e-16, 0, 0, 0, 0, 0.000225164
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.000225164
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
-   Solving Stokes system (GMG)... 83+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.42082e-16, 0, 0, 0, 0, 0.000138179
-      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.000138179
+   Solving Stokes system (GMG)... 13+0 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.49388e-16, 0, 0, 0, 0, 3.06006e-07
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 3.06006e-07
 
-   Solving temperature system... 0 iterations.
-   Advecting particles...  done.
-   Solving Stokes system (GMG)... 82+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.35968e-16, 0, 0, 0, 0, 0.000125735
-      Relative nonlinear residual (total system) after nonlinear iteration 4: 0.000125735
-
-   Solving temperature system... 0 iterations.
-   Advecting particles...  done.
-   Solving Stokes system (GMG)... 67+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.47223e-16, 0, 0, 0, 0, 1.99889e-05
-      Relative nonlinear residual (total system) after nonlinear iteration 5: 1.99889e-05
-
-
-   WARNING: The nonlinear solver in the current timestep failed to converge.
-   Acting according to the parameter 'Nonlinear solver failure strategy':
-   Continuing to the next timestep even though solution is not fully converged.
 
    Postprocessing:
-     Compositions min/max/mass:    -2.794e+07/2.646e+07/-1.124e+12 // -1.066e+07/1.119e+07/3.392e+11 // -4.625e+06/1.591e+06/-4.081e+12 // 0/1/2.288e+06
-     Number of advected particles: 4463
+     Compositions min/max/mass:    -2.791e+07/2.644e+07/-1.152e+12 // -1.065e+07/1.117e+07/3.374e+11 // -4.645e+06/1.586e+06/-4.067e+12 // 0/1/2.281e+06
+     Number of advected particles: 4465
 
 Termination requested by criterion: end time
 
 
 
-
-WARNING: During this computation 2 nonlinear solver failures occurred!

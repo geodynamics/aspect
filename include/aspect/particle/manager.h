@@ -181,6 +181,11 @@ namespace aspect
          * @brief Stores a copy of the particle handler in particle_handler_backup. This copy can be
          * used to restore the position and properties of the particles for example after advection
          * solver iterations of the iterated advection scheme or when a timestep has to be repeated.
+         *
+         * This function also stores the state of the random number generators
+         * of the manager and of the particle generator. The simulator calls it
+         * at the beginning of each time step, after update() has
+         * re-initialized these generators.
          */
         void backup_particles ();
 
@@ -189,6 +194,12 @@ namespace aspect
          * in particle_handler_backup. This restores the position and properties of the particles
          * to those in the copy and can be used for example after advection solver iterations
          * of the iterated advection scheme or when a timestep has to be repeated.
+         *
+         * This function also returns the random number generators of the
+         * manager and of the particle generator to the state stored by
+         * backup_particles(). Particles that are added or removed
+         * again after the restore are then chosen in the same way as before,
+         * rather than at random anew in each nonlinear iteration.
          */
         void restore_particles ();
 
@@ -395,6 +406,13 @@ namespace aspect
          * does not need to be restored from a checkpoint.
          */
         std::mt19937 random_number_generator;
+
+        /**
+         * A copy of the random number generator, stored by
+         * backup_particles(). restore_particles() returns the random number
+         * generator to this state.
+         */
+        std::mt19937 random_number_generator_backup;
 
         /**
          * Interpolation scheme for moving particles in this manager

@@ -185,6 +185,15 @@ namespace aspect
     Manager<dim>::backup_particles ()
     {
       copy_particle_handler (*particle_handler.get(), particle_handler_backup);
+
+      // Also store the state of the random number generators, so that
+      // restore_particles() can return them to it. Otherwise, the iterated
+      // advection schemes, which restore and advect the particles in every
+      // nonlinear iteration, would add and remove different particles in
+      // each iteration, and the nonlinear iterations would not converge if
+      // the particle properties affect the solution.
+      random_number_generator_backup = random_number_generator;
+      generator->save_random_number_generator();
     }
 
 
@@ -194,6 +203,9 @@ namespace aspect
     Manager<dim>::restore_particles ()
     {
       copy_particle_handler (particle_handler_backup, *particle_handler.get());
+
+      random_number_generator = random_number_generator_backup;
+      generator->restore_random_number_generator();
     }
 
 

@@ -18,48 +18,14 @@ Number of degrees of freedom: 1,705 (242+111+242+36+36+225+225+225+121+121+121)
    Solving porosity system ... 0 iterations.
    Skipping bound_fluid composition solve because RHS is zero.
    Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 12+0 iterations.
+   Solving Stokes system (AMG)... 0+0 iterations.
    Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.12765e-16, 0, 0, 0, 0, 1.05694e-16, 0, 0.00546372
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.00546372
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 2.12765e-16, 0, 0, 0, 0, 1.05694e-16, 0, 7.67026e-08
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 7.67026e-08
 
-   Solving temperature system... 0 iterations.
-   Advecting particles...  done.
-   Solving porosity system ... 0 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 12+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.91432e-16, 0, 0, 0, 0, 1.05694e-16, 0, 0.151217
-      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.151217
-
-   Solving temperature system... 0 iterations.
-   Advecting particles...  done.
-   Solving porosity system ... 0 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 13+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.85716e-16, 0, 0, 0, 0, 1.05694e-16, 0, 0.175227
-      Relative nonlinear residual (total system) after nonlinear iteration 4: 0.175227
-
-   Solving temperature system... 0 iterations.
-   Advecting particles...  done.
-   Solving porosity system ... 0 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 13+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.8426e-16, 0, 0, 0, 0, 1.05694e-16, 0, 0.000951412
-      Relative nonlinear residual (total system) after nonlinear iteration 5: 0.000951412
-
-
-   WARNING: The nonlinear solver in the current timestep failed to converge.
-   Acting according to the parameter 'Nonlinear solver failure strategy':
-   Continuing to the next timestep even though solution is not fully converged.
 
    Postprocessing:
-     RMS, max velocity:     0.0766 m/year, 0.136 m/year
+     RMS, max velocity:     0.081 m/year, 0.145 m/year
      Writing depth average: output-melt_10percent_viscoelastic_bending_beam_particles/depth_average
 
 *** Timestep 1:  t=500 years, dt=500 years
@@ -70,8 +36,8 @@ Number of degrees of freedom: 1,705 (242+111+242+36+36+225+225+225+121+121+121)
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 14+0 iterations.
    Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.36421e-16, 0, 0, 0, 0, 0.0384411, 0, 0.263242
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.263242
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.34316e-16, 0, 0, 0, 0, 0.0420307, 0, 0.372203
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.372203
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
@@ -80,8 +46,18 @@ Number of degrees of freedom: 1,705 (242+111+242+36+36+225+225+225+121+121+121)
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 13+0 iterations.
    Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.9007e-16, 0, 0, 0, 0, 0.00714373, 0, 0.0537931
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.0537931
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.46016e-16, 0, 0, 0, 0, 0.0219594, 0, 0.242242
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.242242
+
+   Solving temperature system... 0 iterations.
+   Advecting particles...  done.
+   Solving porosity system ... 9 iterations.
+   Skipping bound_fluid composition solve because RHS is zero.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 13+0 iterations.
+   Solving fluid velocity system... 1 iterations.
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.63669e-16, 0, 0, 0, 0, 0.0136422, 0, 0.139326
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.139326
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
@@ -90,8 +66,8 @@ Number of degrees of freedom: 1,705 (242+111+242+36+36+225+225+225+121+121+121)
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 13+0 iterations.
    Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.63772e-16, 0, 0, 0, 0, 0.00264169, 0, 0.019914
-      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.019914
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.36336e-16, 0, 0, 0, 0, 0.00305062, 0, 0.0278881
+      Relative nonlinear residual (total system) after nonlinear iteration 4: 0.0278881
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
@@ -100,18 +76,8 @@ Number of degrees of freedom: 1,705 (242+111+242+36+36+225+225+225+121+121+121)
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 13+0 iterations.
    Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.344e-16, 0, 0, 0, 0, 0.00411429, 0, 0.0291064
-      Relative nonlinear residual (total system) after nonlinear iteration 4: 0.0291064
-
-   Solving temperature system... 0 iterations.
-   Advecting particles...  done.
-   Solving porosity system ... 8 iterations.
-   Skipping bound_fluid composition solve because RHS is zero.
-   Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 13+0 iterations.
-   Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.5868e-16, 0, 0, 0, 0, 0.00287345, 0, 0.0213875
-      Relative nonlinear residual (total system) after nonlinear iteration 5: 0.0213875
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.16907e-16, 0, 0, 0, 0, 0.00135146, 0, 0.0121739
+      Relative nonlinear residual (total system) after nonlinear iteration 5: 0.0121739
 
 
    WARNING: The nonlinear solver in the current timestep failed to converge.
@@ -119,7 +85,7 @@ Number of degrees of freedom: 1,705 (242+111+242+36+36+225+225+225+121+121+121)
    Continuing to the next timestep even though solution is not fully converged.
 
    Postprocessing:
-     RMS, max velocity:     0.0815 m/year, 0.142 m/year
+     RMS, max velocity:     0.0921 m/year, 0.176 m/year
      Writing depth average: output-melt_10percent_viscoelastic_bending_beam_particles/depth_average
 
 Termination requested by criterion: end time
@@ -127,4 +93,4 @@ Termination requested by criterion: end time
 
 
 
-WARNING: During this computation 2 nonlinear solver failures occurred!
+WARNING: During this computation 1 nonlinear solver failures occurred!
