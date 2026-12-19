@@ -653,11 +653,6 @@ namespace aspect
 
     signals.start_timestep(*this);
 
-    // Copy particle handler to restore particle location and properties
-    // before repeating a timestep
-    for (auto &particle_manager : particle_managers)
-      particle_manager.backup_particles();
-
 
     // then interpolate the current boundary velocities. copy constraints
     // into current_constraints and then add to current_constraints
@@ -694,7 +689,15 @@ namespace aspect
       prescribed_stokes_solution->update();
 
     for (auto &particle_manager : particle_managers)
-      particle_manager.update();
+      {
+        particle_manager.update();
+
+        // Copy the particle handler and the state of the random number
+        // generators, which update() has just re-initialized, so that we
+        // can restore particle locations and properties in nonlinear
+        // iterations or before repeating a timestep
+        particle_manager.backup_particles();
+      }
 
     // do the same for the traction boundary conditions and other things
     // that end up in the bilinear form. we update those that end up in

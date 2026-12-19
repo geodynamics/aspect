@@ -29,141 +29,141 @@ Number of degrees of freedom: 4,144 (882+121+441+900+900+900)
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.57008e-16, 0, 0, 0, 0.673608
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.673608
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.57008e-16, 0, 0, 0, 0.675739
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.675739
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.528346
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.528346
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.51776
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.51776
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.537114
-      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.537114
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.582719
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.582719
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.515653
-      Relative nonlinear residual (total system) after nonlinear iteration 4: 0.515653
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.544945
+      Relative nonlinear residual (total system) after nonlinear iteration 4: 0.544945
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.550887
-      Relative nonlinear residual (total system) after nonlinear iteration 5: 0.550887
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.553984
+      Relative nonlinear residual (total system) after nonlinear iteration 5: 0.553984
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.497591
-      Relative nonlinear residual (total system) after nonlinear iteration 6: 0.497591
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.508274
+      Relative nonlinear residual (total system) after nonlinear iteration 6: 0.508274
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.514466
-      Relative nonlinear residual (total system) after nonlinear iteration 7: 0.514466
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.596933
+      Relative nonlinear residual (total system) after nonlinear iteration 7: 0.596933
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.522753
-      Relative nonlinear residual (total system) after nonlinear iteration 8: 0.522753
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.515015
+      Relative nonlinear residual (total system) after nonlinear iteration 8: 0.515015
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.58098
-      Relative nonlinear residual (total system) after nonlinear iteration 9: 0.58098
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.557339
+      Relative nonlinear residual (total system) after nonlinear iteration 9: 0.557339
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.52227
-      Relative nonlinear residual (total system) after nonlinear iteration 10: 0.52227
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.555985
+      Relative nonlinear residual (total system) after nonlinear iteration 10: 0.555985
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.512293
-      Relative nonlinear residual (total system) after nonlinear iteration 11: 0.512293
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.557397
+      Relative nonlinear residual (total system) after nonlinear iteration 11: 0.557397
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.501104
-      Relative nonlinear residual (total system) after nonlinear iteration 12: 0.501104
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.509464
+      Relative nonlinear residual (total system) after nonlinear iteration 12: 0.509464
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.546161
-      Relative nonlinear residual (total system) after nonlinear iteration 13: 0.546161
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.551996
+      Relative nonlinear residual (total system) after nonlinear iteration 13: 0.551996
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.511411
-      Relative nonlinear residual (total system) after nonlinear iteration 14: 0.511411
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.566473
+      Relative nonlinear residual (total system) after nonlinear iteration 14: 0.566473
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.569137
-      Relative nonlinear residual (total system) after nonlinear iteration 15: 0.569137
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.562028
+      Relative nonlinear residual (total system) after nonlinear iteration 15: 0.562028
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.523204
-      Relative nonlinear residual (total system) after nonlinear iteration 16: 0.523204
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.535838
+      Relative nonlinear residual (total system) after nonlinear iteration 16: 0.535838
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.578138
-      Relative nonlinear residual (total system) after nonlinear iteration 17: 0.578138
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.575915
+      Relative nonlinear residual (total system) after nonlinear iteration 17: 0.575915
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.519796
-      Relative nonlinear residual (total system) after nonlinear iteration 18: 0.519796
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.559355
+      Relative nonlinear residual (total system) after nonlinear iteration 18: 0.559355
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.546659
-      Relative nonlinear residual (total system) after nonlinear iteration 19: 0.546659
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.556171
+      Relative nonlinear residual (total system) after nonlinear iteration 19: 0.556171
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.50994
-      Relative nonlinear residual (total system) after nonlinear iteration 20: 0.50994
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 8.20172e-17, 0, 0, 0, 0.525479
+      Relative nonlinear residual (total system) after nonlinear iteration 20: 0.525479
 
 
    WARNING: The nonlinear solver in the current timestep failed to converge.
@@ -171,8 +171,8 @@ Number of degrees of freedom: 4,144 (882+121+441+900+900+900)
    Continuing to the next timestep even though solution is not fully converged.
 
    Postprocessing:
-     Compositions min/max/mass:    1.992e+07/1.992e+07/1.992e+17 // -1.992e+07/-1.992e+07/-1.992e+17 // -4.428e-08/3.447e-08/-25.19
-     RMS, max velocity:            1.51e-16 m/year, 4.65e-16 m/year
+     Compositions min/max/mass:    1.992e+07/1.992e+07/1.992e+17 // -1.992e+07/-1.992e+07/-1.992e+17 // -4.405e-08/3.624e-08/-27.19
+     RMS, max velocity:            1.83e-16 m/year, 4.77e-16 m/year
      Number of advected particles: 2500
 
 *** Timestep 2:  t=250 years, dt=125 years
@@ -180,141 +180,141 @@ Number of degrees of freedom: 4,144 (882+121+441+900+900+900)
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.51359e-16, 0, 0, 0, 0.856064
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.856064
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.5128e-16, 0, 0, 0, 0.888986
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 0.888986
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.49993
-      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.49993
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.461049
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.461049
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.455963
-      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.455963
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.452448
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.452448
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.448773
-      Relative nonlinear residual (total system) after nonlinear iteration 4: 0.448773
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.444784
+      Relative nonlinear residual (total system) after nonlinear iteration 4: 0.444784
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.461501
-      Relative nonlinear residual (total system) after nonlinear iteration 5: 0.461501
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.497811
+      Relative nonlinear residual (total system) after nonlinear iteration 5: 0.497811
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.485786
-      Relative nonlinear residual (total system) after nonlinear iteration 6: 0.485786
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.448472
+      Relative nonlinear residual (total system) after nonlinear iteration 6: 0.448472
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.450336
-      Relative nonlinear residual (total system) after nonlinear iteration 7: 0.450336
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.457257
+      Relative nonlinear residual (total system) after nonlinear iteration 7: 0.457257
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.44035
-      Relative nonlinear residual (total system) after nonlinear iteration 8: 0.44035
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.445865
+      Relative nonlinear residual (total system) after nonlinear iteration 8: 0.445865
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.470144
-      Relative nonlinear residual (total system) after nonlinear iteration 9: 0.470144
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.495531
+      Relative nonlinear residual (total system) after nonlinear iteration 9: 0.495531
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.491533
-      Relative nonlinear residual (total system) after nonlinear iteration 10: 0.491533
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.440849
+      Relative nonlinear residual (total system) after nonlinear iteration 10: 0.440849
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.471055
-      Relative nonlinear residual (total system) after nonlinear iteration 11: 0.471055
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.453131
+      Relative nonlinear residual (total system) after nonlinear iteration 11: 0.453131
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.444395
-      Relative nonlinear residual (total system) after nonlinear iteration 12: 0.444395
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.451823
+      Relative nonlinear residual (total system) after nonlinear iteration 12: 0.451823
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.491955
-      Relative nonlinear residual (total system) after nonlinear iteration 13: 0.491955
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.495381
+      Relative nonlinear residual (total system) after nonlinear iteration 13: 0.495381
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.492105
-      Relative nonlinear residual (total system) after nonlinear iteration 14: 0.492105
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.453604
+      Relative nonlinear residual (total system) after nonlinear iteration 14: 0.453604
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.471135
-      Relative nonlinear residual (total system) after nonlinear iteration 15: 0.471135
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.446942
+      Relative nonlinear residual (total system) after nonlinear iteration 15: 0.446942
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.444415
-      Relative nonlinear residual (total system) after nonlinear iteration 16: 0.444415
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.458965
+      Relative nonlinear residual (total system) after nonlinear iteration 16: 0.458965
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.474224
-      Relative nonlinear residual (total system) after nonlinear iteration 17: 0.474224
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.484864
+      Relative nonlinear residual (total system) after nonlinear iteration 17: 0.484864
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.433737
-      Relative nonlinear residual (total system) after nonlinear iteration 18: 0.433737
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.446419
+      Relative nonlinear residual (total system) after nonlinear iteration 18: 0.446419
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.441874
-      Relative nonlinear residual (total system) after nonlinear iteration 19: 0.441874
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.460194
+      Relative nonlinear residual (total system) after nonlinear iteration 19: 0.460194
 
    Solving temperature system... 0 iterations.
    Advecting particles...  done.
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 15+0 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.444887
-      Relative nonlinear residual (total system) after nonlinear iteration 20: 0.444887
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.24586e-16, 0, 0, 0, 0.454094
+      Relative nonlinear residual (total system) after nonlinear iteration 20: 0.454094
 
 
    WARNING: The nonlinear solver in the current timestep failed to converge.
@@ -322,8 +322,8 @@ Number of degrees of freedom: 4,144 (882+121+441+900+900+900)
    Continuing to the next timestep even though solution is not fully converged.
 
    Postprocessing:
-     Compositions min/max/mass:    1.984e+07/1.984e+07/1.984e+17 // -1.984e+07/-1.984e+07/-1.984e+17 // -4.819e-08/3.144e-08/-17.58
-     RMS, max velocity:            1.39e-16 m/year, 3.68e-16 m/year
+     Compositions min/max/mass:    1.984e+07/1.984e+07/1.984e+17 // -1.984e+07/-1.984e+07/-1.984e+17 // -4.102e-08/3.11e-08/-14.39
+     RMS, max velocity:            1.29e-16 m/year, 3.61e-16 m/year
      Number of advected particles: 2500
 
 Termination requested by criterion: end time
