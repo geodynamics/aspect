@@ -492,7 +492,39 @@ namespace aspect
          */
         void assemble_system_matrix(LinearAlgebra::SparseMatrix &system_matrix) const;
 
+        /**
+         * For each component in @p translation_components, test whether the
+         * translation $t$ of that velocity component is in the nullspace of
+         * the operator $A$, and if so replace $A$ by $A + w w^T$ with
+         * $w = D t / \sqrt{t^T D t}$, where $D$ is the diagonal of $A$.
+         * The diagonal must already be computed. Returns the number of
+         * translations in the nullspace.
+         */
+        unsigned int
+        set_translation_nullspace (const std::vector<unsigned int> &translation_components);
+
+        /**
+         * Return the translations $t$ found by set_translation_nullspace().
+         */
+        const std::vector<dealii::LinearAlgebra::distributed::Vector<number>> &
+        get_nullspace_modes () const;
+
       private:
+        /**
+         * Compute the vectors $w$ from the nullspace modes and the diagonal.
+         */
+        void compute_weighted_nullspace_modes ();
+
+        /**
+         * Translations in the nullspace of the operator.
+         */
+        std::vector<dealii::LinearAlgebra::distributed::Vector<number>> nullspace_modes;
+
+        /**
+         * The vectors $w$ of the regularization $A + w w^T$.
+         */
+        std::vector<dealii::LinearAlgebra::distributed::Vector<number>> weighted_nullspace_modes;
+
         /**
          * Defines the inner-most operator on a single cell batch with
          * the loop over quadrature points.
@@ -544,6 +576,51 @@ namespace aspect
         const OperatorCellData<dim,number> *cell_data;
 
     };
+
+
+
+    /**
+     * Helper functions for the matrix-free solvers, which solve the singular
+     * system for translations in the nullspace and then shift the solution
+     * to satisfy the constraints from Simulator::setup_nullspace_constraints().
+     */
+    namespace NullspaceTranslations
+    {
+      /**
+       * Return the velocity components whose translation is removed
+       * according to @p nullspace_removal.
+       */
+      std::vector<unsigned int>
+      get_removed_translation_components (const unsigned int nullspace_removal,
+                                          const unsigned int dim);
+
+      /**
+       * For each translation in @p modes, find its degree of freedom
+       * constrained in @p constraints and set the entry of @p rhs there so
+       * that @p rhs is orthogonal to the translation. Returns these degrees
+       * of freedom (numbers::invalid_dof_index where there is none).
+       */
+      std::vector<types::global_dof_index>
+      make_rhs_consistent (aspect::LinearAlgebra::Vector &rhs,
+                           const std::vector<dealii::LinearAlgebra::distributed::Vector<double>> &modes,
+                           const AffineConstraints<double> &constraints);
+
+      /**
+       * Subtract translations in @p modes from @p solution so that it is zero
+       * in @p constrained_dofs.
+       */
+      void
+      apply_constraints (dealii::LinearAlgebra::distributed::Vector<double> &solution,
+                         const std::vector<dealii::LinearAlgebra::distributed::Vector<double>> &modes,
+                         const std::vector<types::global_dof_index> &constrained_dofs);
+
+      /**
+       * Set the entries of @p vector in @p constrained_dofs to zero.
+       */
+      void
+      set_entries_to_zero (dealii::LinearAlgebra::distributed::Vector<double> &vector,
+                           const std::vector<types::global_dof_index> &constrained_dofs);
+    }
   }
 
 }

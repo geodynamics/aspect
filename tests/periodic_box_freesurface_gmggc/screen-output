@@ -7,7 +7,7 @@ Number of mesh deformation degrees of freedom: 33,282
 *** Timestep 0:  t=0 years, dt=0 years
    Solving mesh displacement system... 0 iterations.
    Solving temperature system... 0 iterations.
-   Solving Stokes system (GMG-GC)... 14+0 iterations.
+   Solving Stokes system (GMG-GC)... 12+0 iterations.
 
 Number of active cells: 1,477 (on 8 levels)
 Number of degrees of freedom: 21,395 (13,146+1,676+6,573)
@@ -38,7 +38,7 @@ Number of mesh deformation degrees of freedom: 13,146
      RMS, max velocity:  0.626 m/year, 1.23 m/year
      Topography min/max: 0 m, 0 m
 
-*** Timestep 1:  t=654.322 years, dt=654.322 years
+*** Timestep 1:  t=654.319 years, dt=654.319 years
    Solving mesh displacement system... 4 iterations.
    Solving temperature system... 14 iterations.
    Solving Stokes system (GMG-GC)... 17+0 iterations.
@@ -47,32 +47,32 @@ Number of mesh deformation degrees of freedom: 13,146
      RMS, max velocity:  0.439 m/year, 1 m/year
      Topography min/max: -461.1 m, 507.7 m
 
-*** Timestep 2:  t=1522.48 years, dt=868.158 years
+*** Timestep 2:  t=1522.47 years, dt=868.152 years
    Solving mesh displacement system... 4 iterations.
    Solving temperature system... 14 iterations.
+   Solving Stokes system (GMG-GC)... 47+0 iterations.
+
+   Postprocessing:
+     RMS, max velocity:  0.406 m/year, 0.955 m/year
+     Topography min/max: -637.2 m, 741.9 m
+
+*** Timestep 3:  t=2459.95 years, dt=937.475 years
+   Solving mesh displacement system... 4 iterations.
+   Solving temperature system... 14 iterations.
+   Solving Stokes system (GMG-GC)... 48+0 iterations.
+
+   Postprocessing:
+     RMS, max velocity:  0.394 m/year, 0.935 m/year
+     Topography min/max: -723.8 m, 895.2 m
+
+*** Timestep 4:  t=3430.07 years, dt=970.124 years
+   Solving mesh displacement system... 4 iterations.
+   Solving temperature system... 13 iterations.
    Solving Stokes system (GMG-GC)... 46+0 iterations.
 
    Postprocessing:
-     RMS, max velocity:  2.36e+08 m/year, 4e+10 m/year
-     Topography min/max: -637.2 m, 741.9 m
-
-*** Timestep 3:  t=1522.48 years, dt=7.80662e-08 years
-   Solving mesh displacement system... 4 iterations.
-   Solving temperature system... 9 iterations.
-   Solving Stokes system (GMG-GC)... 20+0 iterations.
-
-   Postprocessing:
-     RMS, max velocity:  1.28e+04 m/year, 2.17e+06 m/year
-     Topography min/max: -637.2 m, 741.9 m
-
-*** Timestep 4:  t=1522.48 years, dt=1.49107e-07 years
-   Solving mesh displacement system... 4 iterations.
-   Solving temperature system... 10 iterations.
-   Solving Stokes system (GMG-GC)... 20+0 iterations.
-
-   Postprocessing:
-     RMS, max velocity:  2.44e+04 m/year, 4.15e+06 m/year
-     Topography min/max: -637.2 m, 741.9 m
+     RMS, max velocity:  0.388 m/year, 0.925 m/year
+     Topography min/max: -769.9 m, 996.1 m
 
 Termination requested by criterion: end step
 
