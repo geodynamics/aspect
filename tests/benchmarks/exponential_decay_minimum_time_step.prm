@@ -1,0 +1,9 @@
+# Increasing the minimum reaction time step above the requested initial step
+# makes the lower bound active and changes the ARKode substep count.
+include $ASPECT_SOURCE_DIR/tests/benchmarks/exponential_decay_initial_time_step.prm
+
+subsection Solver parameters
+  subsection Operator splitting parameters
+    set Reaction solver minimum time step = 1e-2
+  end
+end

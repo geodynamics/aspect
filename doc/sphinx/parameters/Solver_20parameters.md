@@ -217,6 +217,24 @@ Once derivatives are used in a Newton method, ASPECT always uses the Eisenstat W
 
 (parameters:Solver_20parameters/Operator_20splitting_20parameters)=
 ## **Subsection:** Solver parameters / Operator splitting parameters
+::::{dropdown} __Parameter:__ {ref}`Reaction solver initial time step<parameters:Solver_20parameters/Operator_20splitting_20parameters/Reaction_20solver_20initial_20time_20step>`
+:name: parameters:Solver_20parameters/Operator_20splitting_20parameters/Reaction_20solver_20initial_20time_20step
+**Default value:** 1e-3
+
+**Pattern:** [Double 1e-12...1 (inclusive)]
+
+**Documentation:** The initial time step used by the ARKode reaction solver, expressed as a fraction of the current advection time step. The default value of 1e-3 means that the initial reaction time step is 1e-3 times the advection time step. Subsequent reaction time steps are chosen adaptively using the &lsquo;Reaction solver relative tolerance&rsquo;. This parameter is only used if the &lsquo;ARKode&rsquo; reaction solver type is used. Units: none.
+::::
+
+::::{dropdown} __Parameter:__ {ref}`Reaction solver minimum time step<parameters:Solver_20parameters/Operator_20splitting_20parameters/Reaction_20solver_20minimum_20time_20step>`
+:name: parameters:Solver_20parameters/Operator_20splitting_20parameters/Reaction_20solver_20minimum_20time_20step
+**Default value:** 1e-6
+
+**Pattern:** [Double 1e-12...1 (inclusive)]
+
+**Documentation:** The minimum time step used by the ARKode reaction solver, expressed as a fraction of the current advection time step. The default value of 1e-6 means that the minimum reaction time step is 1e-6 times the advection time step. The solver reports an error if it cannot meet the requested tolerance at this minimum time step. This parameter is only used if the &lsquo;ARKode&rsquo; reaction solver type is used. Units: none.
+::::
+
 ::::{dropdown} __Parameter:__ {ref}`Reaction solver relative tolerance<parameters:Solver_20parameters/Operator_20splitting_20parameters/Reaction_20solver_20relative_20tolerance>`
 :name: parameters:Solver_20parameters/Operator_20splitting_20parameters/Reaction_20solver_20relative_20tolerance
 **Default value:** 1e-6

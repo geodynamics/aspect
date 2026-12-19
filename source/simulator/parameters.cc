@@ -654,6 +654,29 @@ namespace aspect
                            "if the `ARKode' reaction solver type is used. "
                            "Units: none.");
 
+        prm.declare_entry ("Reaction solver initial time step", "1e-3",
+                           Patterns::Double (0.0, 1.0),
+                           "The initial time step used by the ARKode reaction solver, expressed as "
+                           "a fraction of the current advection time step. The default value of 1e-3 "
+                           "means that the initial reaction time step is 1e-3 times the advection "
+                           "time step. Subsequent reaction time steps are chosen adaptively using "
+                           "the `Reaction solver relative tolerance'. A value of 0.0 means ARKode "
+                           "will determine a suitable time step based on the estimated second "
+                           "derivative of the reaction progress. This parameter is only used "
+                           "if the `ARKode' reaction solver type is used."
+                           "Units: none.");
+
+        prm.declare_entry ("Reaction solver minimum time step", "1e-6",
+                           Patterns::Double (0.0, 1.0),
+                           "The minimum time step used by the ARKode reaction solver, expressed as "
+                           "a fraction of the current advection time step. The default value of 1e-6 "
+                           "means that the minimum reaction time step is 1e-6 times the advection "
+                           "time step. The solver reports an error if it cannot meet the requested "
+                           "tolerance at this minimum time step. Smaller values can avoid this failure, "
+                           "but may also lead to longer run times. This parameter is only used "
+                           "if the `ARKode' reaction solver type is used. "
+                           "Units: none.");
+
         prm.declare_entry ("Reaction time step", "1000.0",
                            Patterns::Double (0.),
                            "Set a time step size for computing reactions of compositional fields and the "
@@ -1713,6 +1736,8 @@ namespace aspect
       {
         reaction_solver_type                   = ReactionSolverType::parse(prm.get("Reaction solver type"));
         ARKode_relative_tolerance              = prm.get_double("Reaction solver relative tolerance");
+        ARKode_initial_time_step               = prm.get_double("Reaction solver initial time step");
+        ARKode_minimum_time_step               = prm.get_double("Reaction solver minimum time step");
         reaction_time_step       = prm.get_double("Reaction time step");
         AssertThrow (reaction_time_step > 0,
                      ExcMessage("Reaction time step must be greater than 0."));
