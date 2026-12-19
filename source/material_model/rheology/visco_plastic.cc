@@ -249,8 +249,11 @@ namespace aspect
               if (use_adiabatic_pressure_in_creep)
                 pressure_for_creep = this->get_adiabatic_conditions().pressure(in.position[i]);
 
+              const bool uses_diffusion_dislocation_creep = (viscous_flow_law != frank_kamenetskii &&
+                                                             viscous_flow_law != goldsby_kohlstedt);
+
               const double viscosity_diffusion
-                = (viscous_flow_law != dislocation
+                = (viscous_flow_law != dislocation && uses_diffusion_dislocation_creep
                    ?
                    diffusion_creep.compute_viscosity(pressure_for_creep, temperature_for_viscosity, j,
                                                      phase_function_values,
@@ -260,7 +263,7 @@ namespace aspect
 
               // Step 1b: compute viscosity from dislocation creep law
               const double viscosity_dislocation
-                = (viscous_flow_law != diffusion
+                = (viscous_flow_law != diffusion && uses_diffusion_dislocation_creep
                    ?
                    dislocation_creep.compute_viscosity(edot_ii,
                                                        pressure_for_creep,
@@ -295,6 +298,14 @@ namespace aspect
                                                                                            pressure_for_creep,
                                                                                            this->get_adiabatic_conditions().density(this->get_geometry_model().representative_point(0)),
                                                                                            this->get_gravity_model().gravity_vector(this->get_geometry_model().representative_point(0)).norm());
+                    break;
+                  }
+                  case goldsby_kohlstedt:
+                  {
+                    non_yielding_viscosity = goldsby_kohlstedt_rheology->compute_viscosity(edot_ii,
+                                                                                           pressure_for_creep,
+                                                                                           temperature_for_viscosity,
+                                                                                           j);
                     break;
                   }
                   case composite:
@@ -739,9 +750,10 @@ namespace aspect
                            "viscosity at that point.  Select a weighted harmonic, arithmetic, "
                            "geometric, or maximum composition.");
         prm.declare_entry ("Viscous flow law", "composite",
-                           Patterns::Selection("diffusion|dislocation|frank kamenetskii|composite|minimum diffusion dislocation"),
+                           Patterns::Selection("diffusion|dislocation|frank kamenetskii|composite|minimum diffusion dislocation|goldsby kohlstedt"),
                            "Select what type of viscosity law to use between the options diffusion, "
-                           "dislocation, frank kamenetskii, composite and the minimum of diffusion and dislocation. "
+                           "dislocation, frank kamenetskii, composite, the minimum of diffusion and dislocation, "
+                           "and the flow law for ice of Goldsby and Kohlstedt (2001). "
                            "The selected flow law is used for all compositions. "
                            "When the full strain rate is used to compute each viscosity "
                            "instead of the properly partitioned diffusion and dislocation creep "
@@ -784,6 +796,9 @@ namespace aspect
 
         // Frank-Kamenetskii viscosity parameters
         Rheology::FrankKamenetskii<dim>::declare_parameters(prm);
+
+        // Goldsby-Kohlstedt flow law parameters
+        Rheology::GoldsbyKohlstedt<dim>::declare_parameters(prm);
 
         // Grain boundary sliding parameters
         Rheology::GrainBoundarySliding<dim>::declare_parameters(prm);
@@ -903,6 +918,8 @@ namespace aspect
           viscous_flow_law = frank_kamenetskii;
         else if (prm.get ("Viscous flow law") == "minimum diffusion dislocation")
           viscous_flow_law = minimum_diffusion_dislocation;
+        else if (prm.get ("Viscous flow law") == "goldsby kohlstedt")
+          viscous_flow_law = goldsby_kohlstedt;
         else
           AssertThrow(false, ExcMessage("Not a valid viscous flow law"));
 
@@ -951,6 +968,14 @@ namespace aspect
             frank_kamenetskii_rheology = std::make_unique<Rheology::FrankKamenetskii<dim>>();
             frank_kamenetskii_rheology->initialize_simulator (this->get_simulator());
             frank_kamenetskii_rheology->parse_parameters(prm);
+          }
+
+        // Goldsby-Kohlstedt flow law parameters
+        if (viscous_flow_law == goldsby_kohlstedt)
+          {
+            goldsby_kohlstedt_rheology = std::make_unique<Rheology::GoldsbyKohlstedt<dim>>();
+            goldsby_kohlstedt_rheology->initialize_simulator (this->get_simulator());
+            goldsby_kohlstedt_rheology->parse_parameters(prm);
           }
 
         // Peierls creep parameters
@@ -1063,11 +1088,13 @@ namespace aspect
 
             const bool compute_dislocation_viscosity =
               (viscous_flow_law != diffusion &&
-               viscous_flow_law != frank_kamenetskii);
+               viscous_flow_law != frank_kamenetskii &&
+               viscous_flow_law != goldsby_kohlstedt);
 
             const bool compute_diffusion_viscosity =
               (viscous_flow_law != dislocation &&
-               viscous_flow_law != frank_kamenetskii);
+               viscous_flow_law != frank_kamenetskii &&
+               viscous_flow_law != goldsby_kohlstedt);
 
             if (compute_diffusion_viscosity)
               active_properties.emplace_back(

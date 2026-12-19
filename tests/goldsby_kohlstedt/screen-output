@@ -1,0 +1,17 @@
+
+Number of active cells: 16 (on 3 levels)
+Number of degrees of freedom: 268 (162+25+81)
+
+*** Timestep 0:  t=0 seconds, dt=0 seconds
+   Solving temperature system... 0 iterations.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 1+0 iterations.
+
+   Postprocessing:
+     Writing graphical output:                          output-goldsby_kohlstedt/solution/solution-00000
+     Average density / Average viscosity / Total mass:  3300 kg/m^3, 7.405e+16 Pa s, 3300 kg
+
+Termination requested by criterion: end time
+
+
+
