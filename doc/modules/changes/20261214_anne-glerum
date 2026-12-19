@@ -1,0 +1,13 @@
+New: Composition reactions (operator splitting on fields)
+for compositional fields can now also be computed after the
+nonlinear solver loop instead of only before. Operator splitting
+on temperature still occurs before the nonlinear solver loop.
+The elastic stresses now require operator splitting after the loop
+when they are tracked by fields. If they are tracked by particles,
+stress updates from system change are applied after the solver loop as well,
+instead of after each restoration of the particles' position and properties
+during the nonlinear iterations. This means that the full stress
+update for a certain timestep now occurs completely within that
+timestep for tracking stresses on both fields and particles.
+<br>
+(Anne Glerum, 2026/12/14)

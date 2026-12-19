@@ -232,8 +232,6 @@ namespace aspect
 
         // Signal that particles have been restored (or we just started a time
         // step, which means they are in the same state as post restore).
-        // This signal can be used to apply operator
-        // splitting on the particle properties.
         signals.post_restore_particles(particle_manager);
 
         // Advect particles, but not if we are in the initial refinement stage
@@ -316,16 +314,18 @@ namespace aspect
                   // based on all elements of the entropy fields:
                   if (c == last_entropy_field_index)
                     {
-                      if (parameters.use_operator_splitting)
+                      if (parameters.use_operator_splitting[c+1])
                         {
                           std::vector<AdvectionField> advection_fields;
                           // First add the temperature field
                           advection_fields.push_back(AdvectionField::temperature());
-                          // Then add all compositional fields that are not tracked by particles.
-                          for (unsigned int c=0; c<introspection.n_compositional_fields; ++c)
+                          // Then add all compositional fields that use operator splitting
+                          // and are of entropy type.
+                          for (unsigned int i=0; i<introspection.n_compositional_fields; ++i)
                             {
-                              if (parameters.compositional_field_methods[c] != Parameters<dim>::AdvectionFieldMethod::particles)
-                                advection_fields.push_back(AdvectionField::composition(c));
+                              if (parameters.use_operator_splitting[i+1] &&
+                                  std::find(entropy_indices.begin(), entropy_indices.end(), i) != entropy_indices.end())
+                                advection_fields.push_back(AdvectionField::composition(i));
                             }
                           compute_reactions (advection_fields);
                         }
