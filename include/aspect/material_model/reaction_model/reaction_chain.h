@@ -59,6 +59,9 @@ namespace aspect
           std::vector<double>
           clamp_cumulative_progress(std::vector<double> reaction_progress_values) const;
 
+          void
+          validate_cumulative_progress(const std::vector<double> &reaction_progress_values) const;
+
           std::vector<double>
           compute_phase_mass_fractions(const std::vector<double> &reaction_progress_values,
                                        const std::vector<double> &phase_densities) const;
@@ -84,8 +87,8 @@ namespace aspect
           std::vector<std::shared_ptr<Cahn1956Interface<dim>>> kinetics_models;
 
           /**
-           * Allowed excursion/slack before a reaction progress value is considered unphysical or violates monotonicity ordering.
-           * Accepts values between [0, 1)
+           * Allowed excursion before a reaction progress value outside [0, 1] is considered unphysical.
+           * Accepts any non-negative value.
            */
           double tolerance_in_reaction_progress;
       };
