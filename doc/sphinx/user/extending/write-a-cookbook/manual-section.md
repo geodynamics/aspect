@@ -56,26 +56,13 @@ Your documentation should follow this general structure:
     same way you included the code snippets above.
 
 -   Show the model results in form of figures and/or plots, accompanied by an
-    explanation of what happens in the model. This can also include a link to
-    an animation of the model you made and uploaded somewhere, for example on
-    YouTube. When creating figures or animations, you should think about the
-    color scale that you use. Some colormaps &ndash; like the rainbow color
-    palette that is still the default in some visualization tools &ndash; can
-    obscure features present in the data and introduce artifacts because the
-    rainbow color scale is not perceptually uniform. For more background on
-    this topic, start here
-    <https://matplotlib.org/2.0.2/users/colormaps.html>. To state some of their
-    recommendations here, in most cases it is best to choose a perceptually
-    uniform color palette. For representing information that has ordering,
-    they recommend sequential color palettes that change in lightness/color
-    incrementally like "viridis," "inferno,"
-    "plasma" and "magma." For representing data that
-    deviates around zero, they recommend diverging color palettes where two
-    different colors change in lightness and meet at an unsaturated color in
-    the middle such as "BrBG" and "RdBu." If you use a
-    recent version of ParaView or VisIt, these color palettes are included
-    with the preset color maps under the names given above, and you may want
-    to choose one of these options rather than the default.
+    explanation of what happens in the model. It is a good idea to write a python script which automatically renders the figures for the documentation. Having such a script is helpful because it can save time if the figures need to be recreated at some point in the future (for example if any changes to ASPECT affect the cookbook simulation results). Examples of these scripts can be found in some cookbook directories in the `plotting_scripts` folder. The [convection-box](https://github.com/geodynamics/aspect/blob/main/cookbooks/convection-box/plotting_scripts/plot_figure.py) cookbook is a good place to start. You can also include a link to an animation of the model you made and uploaded somewhere, for example on YouTube.
+    When creating figures or animations, you should think about the
+    color scale that you use. In particular, it is important to use colormaps which are perceptually uniform and do not obscure features present in the data. The preferred colormaps for documentation figures are [Fabio Crameri's scientific colour maps](https://www.fabiocrameri.ch/colourmaps/). There are two general categories of colormap to keep in mind: diverging and sequential. In diverging colormaps, two different colors change in lightness and meet in the middle in an unsaturated color. Diverging colormaps, such as "vik", are good for visualizing how data varies around a mean. For example, a diverging colormap used to visualize temperature can show hot and cold zones across a model. In sequential colormaps, on the other hand, lightness and color change incrementally. Sequential colormaps are useful when you are interested in visualizing the absolute data values. For example, you might choose a sequential colormap, such as "imola", when plotting the magnitude of velocity. For more background on
+    the topic of colormaps, look here
+    <https://matplotlib.org/2.0.2/users/colormaps.html>.
+
+
 
 -   Finally, mention some ways the users could modify or extend the cookbook,
     such as parameters to vary to get new and interesting results, or to
