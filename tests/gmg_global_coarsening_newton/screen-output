@@ -1,0 +1,54 @@
+
+Number of active cells: 16 (on 3 levels)
+Number of degrees of freedom: 268 (162+25+81)
+
+*** Timestep 0:  t=0 seconds, dt=0 seconds
+   Solving temperature system... 0 iterations.
+   Initial Newton Stokes residual = 3.63242e+12, v = 3.63242e+12, p = 0
+
+   Solving Stokes system (GMG-GC)... 16+0 iterations.
+      Newton system information: Norm of the rhs: 3.63242e+12
+      Relative nonlinear residuals (temperature, Stokes system): 9.54579e-17, 1
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 1
+
+   Solving temperature system... 0 iterations.
+   Solving Stokes system (GMG-GC)... 25+0 iterations.
+      Newton system information: Norm of the rhs: 1.91868e+12, Derivative scaling factor: 0
+      Relative nonlinear residuals (temperature, Stokes system): 9.54579e-17, 0.528211
+      Relative nonlinear residual (total system) after nonlinear iteration 2: 0.528211
+
+   Solving temperature system... 0 iterations.
+   Solving Stokes system (GMG-GC)... 29+0 iterations.
+      Newton system information: Norm of the rhs: 1.55531e+12, Derivative scaling factor: 0
+      Relative nonlinear residuals (temperature, Stokes system): 9.54579e-17, 0.428176
+      Relative nonlinear residual (total system) after nonlinear iteration 3: 0.428176
+
+   Solving temperature system... 0 iterations.
+   Switching from defect correction form of Picard to the Newton solver scheme.
+   The linear solver tolerance is set to 1e-07. Stabilization Preconditioner is SPD and A block is SPD.
+   Solving Stokes system (GMG-GC)... 41+0 iterations.
+      Newton system information: Norm of the rhs: 8.25593e+11, Derivative scaling factor: 1
+      Relative nonlinear residuals (temperature, Stokes system): 9.54579e-17, 0.227285
+      Relative nonlinear residual (total system) after nonlinear iteration 4: 0.227285
+
+   Solving temperature system... 0 iterations.
+   The linear solver tolerance is set to 1e-07. Stabilization Preconditioner is SPD and A block is SPD.
+   Solving Stokes system (GMG-GC)... 47+0 iterations.
+      Newton system information: Norm of the rhs: 2.34668e+11, Derivative scaling factor: 1
+      Relative nonlinear residuals (temperature, Stokes system): 9.54579e-17, 0.0646037
+      Relative nonlinear residual (total system) after nonlinear iteration 5: 0.0646037
+
+   Solving temperature system... 0 iterations.
+   The linear solver tolerance is set to 1e-07. Stabilization Preconditioner is SPD and A block is SPD.
+   Solving Stokes system (GMG-GC)... 54+0 iterations.
+      Newton system information: Norm of the rhs: 3.91456e+10, Derivative scaling factor: 1
+      Relative nonlinear residuals (temperature, Stokes system): 9.54579e-17, 0.0107767
+      Relative nonlinear residual (total system) after nonlinear iteration 6: 0.0107767
+
+
+   Postprocessing:
+
+Termination requested by criterion: end time
+
+
+
