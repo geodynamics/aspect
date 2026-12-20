@@ -55,10 +55,15 @@ namespace aspect
 
         // average the water content (mass fraction) between the four different rock types
         double average_eq_bound_water_content = MaterialUtilities::average_value (tracked_rock_mass_fractions, tian_eq_bound_water_content, MaterialUtilities::arithmetic);
-        // The fluid volume fraction in equilibrium with the solid (stored in the melt_fractions vector)
-        // is equal to the sum of the porosity (as a mass fraction) and the change in bound fluid content
-        // (current bound fluid - updated average bound fluid).
-        melt_fractions = std::max(in.composition[q][bound_fluid_idx] + mass_frac_porosity - average_eq_bound_water_content, 0.0);
+        // Bound fluid and equilibrium bound water are mass fractions of the solid,
+        // while mass_frac_porosity is a mass fraction of the bulk material. Compute
+        // the equilibrium free-fluid mass fraction from a consistent bulk water balance.
+        const double total_mass_fraction_water =
+          in.composition[q][bound_fluid_idx] * (1.0 - mass_frac_porosity) +
+          mass_frac_porosity;
+        melt_fractions = std::max((total_mass_fraction_water - average_eq_bound_water_content) /
+                                  (1.0 - average_eq_bound_water_content),
+                                  0.0);
 
         return melt_fractions;
       }
