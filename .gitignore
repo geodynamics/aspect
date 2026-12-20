@@ -37,6 +37,7 @@
 /cookbooks/**/aspect
 /cookbooks/**/aspect-debug
 /cookbooks/**/aspect-release
+/cookbooks/christensen_yuen_phase_function/*/solution*
 /detailed.log
 /doc/aspect.dox
 /doc/aspect.tag
