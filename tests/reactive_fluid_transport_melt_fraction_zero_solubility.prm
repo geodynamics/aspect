@@ -1,12 +1,25 @@
 # This test checks that the zero solubility reaction model conserves
 # water during fluid release. Initially, the solid contains 1 wt% bound
-# water and the porosity is 1% (volume fraction).
-# With solid and fluid densities of 3000 and 2000 kg/m^3, respectively,
-# the bulk density is 2990 kg/m^3. The total water mass fraction is
-# (0.99 * 3000 * 0.01 + 0.01 * 2000) / 2990 = 0.0166220735786.
-# After complete release, the bound water content is zero and the
-# porosity is 3000 * 0.0166220735786 /
-# (2000 + (3000 - 2000) * 0.0166220735786) = 0.024727598388.
+# water and the porosity is 1% (volume fraction), with solid and
+# fluid densities of 3000 and 2000 kg/m^3, respectively. Variables
+# used below are defined as:
+# rho_s = 3000 kg/m^3
+# rho_f = 2000 kg/m^3
+# porosity = 0.01
+# bound_fluid = 0.01
+# We can determine the bulk density of the material with:
+# rho_b = rho_s * (1 - porosity) + rho_f * porosity = 2990 kg/m^3.
+# The total water mass fraction can then be calculated by summing the mass
+# of the free water and the bound water. To determine the mass fraction of
+# free water, we convert from a volume fraction to a mass fraction with:
+# m_f = porosity * rho_f / rho_b = 0.006689
+# The mass fraction of bound water can be determined with:
+# m_b = (1 - porosity) * rho_s * bound_fluid / rho_b = 0.009933
+# Summing m_f and m_b gives a total water mass of:
+# m_water = 0.0166220735786
+# After complete release, the bound_fluid becomes zero and the
+# free water should increase so that the porosity is equal to:
+# rho_s * m_water / (rho_f + (rho_s - rho_f) * m_water) = 0.024727598388.
 # The equilibrium free fluid mass fraction must remain unchanged.
 include $ASPECT_SOURCE_DIR/tests/reactive_fluid_transport_zero_solubility.prm
 
