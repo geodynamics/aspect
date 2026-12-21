@@ -32,13 +32,13 @@ Additional information:
     PreconditionerTypes& ...) [with MatrixType =
     aspect::MatrixFreeStokesOperators::StokesOperator<2, 2, double>;
     PreconditionerTypes =
-    {aspect::internal::BlockSchurPreconditioner<aspect::internal::InverseVelocityBlock<dealii::PreconditionMG<2,
+    {aspect::internal::BlockSchurPreconditioner<aspect::MatrixFreeStokesOperators::NullspaceTranslations::ConstrainedInverseVelocityBlock<aspect::internal::InverseVelocityBlock<dealii::PreconditionMG<2,
     dealii::LinearAlgebra::distributed::Vector<double,
     dealii::MemorySpace::Host>, dealii::MGTransferMatrixFree<2, double,
     dealii::MemorySpace::Host> >,
     dealii::LinearAlgebra::distributed::Vector<double,
     dealii::MemorySpace::Host>,
-    aspect::MatrixFreeStokesOperators::ABlockOperator<2, 2, double> >,
+    aspect::MatrixFreeStokesOperators::ABlockOperator<2, 2, double> > >,
     aspect::internal::SchurApproximation<dealii::PreconditionMG<2,
     dealii::LinearAlgebra::distributed::Vector<double,
     dealii::MemorySpace::Host>, dealii::MGTransferMatrixFree<2, double,
