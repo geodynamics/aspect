@@ -19,18 +19,9 @@
 #include <aspect/simulator/solver/stokes_matrix_free.h>
 #include <aspect/simulator/solver/matrix_free_operators.h>
 
+#include <deal.II/base/mg_level_object.h>
 #include <deal.II/matrix_free/matrix_free.h>
-#include <deal.II/matrix_free/operators.h>
-#include <deal.II/matrix_free/fe_evaluation.h>
-
-#include <deal.II/multigrid/mg_constrained_dofs.h>
-#include <deal.II/multigrid/multigrid.h>
-#include <deal.II/multigrid/mg_transfer_matrix_free.h>
-#include <deal.II/multigrid/mg_transfer_global_coarsening.templates.h>
-#include <deal.II/multigrid/mg_tools.h>
-#include <deal.II/multigrid/mg_coarse.h>
-#include <deal.II/multigrid/mg_smoother.h>
-#include <deal.II/multigrid/mg_matrix.h>
+#include <deal.II/multigrid/mg_transfer_global_coarsening.h>
 
 namespace aspect
 {
@@ -253,10 +244,6 @@ namespace aspect
 
       MGLevelObject<GMGABlockMatrixType> mg_matrices_A_block;
       MGLevelObject<GMGSchurComplementMatrixType> mg_matrices_Schur_complement;
-
-      MGConstrainedDoFs mg_constrained_dofs_A_block;
-      MGConstrainedDoFs mg_constrained_dofs_Schur_complement;
-      MGConstrainedDoFs mg_constrained_dofs_projection;
 
       unsigned int min_level;
       unsigned int max_level;
