@@ -26,23 +26,22 @@
 namespace aspect
 {
   /**
-   * Main class of the Matrix-free method. Here are all the functions for
-   * setup, assembly and solving the Stokes system.
+   * Matrix-free Stokes solver with global coarsening. Each multigrid level
+   * has its own triangulation and DoFHandlers for velocity, pressure, and
+   * viscosity projection.
    *
-   * We need to derive from StokesMatrixFreeHandler to be able to introduce a
-   * second template argument for the degree of the Stokes finite
-   * element. This way, the main simulator does not need to know about the
-   * degree by using a pointer to the base class and we can pick the desired
-   * velocity degree at runtime.
+   * The velocity_degree template parameter specifies the velocity finite
+   * element degree. The simulator uses the base class so that the solver
+   * implementation and velocity degree can be selected at runtime.
    */
   template <int dim, int velocity_degree>
   class StokesMatrixFreeHandlerGlobalCoarseningImplementation: public StokesMatrixFreeHandler<dim>
   {
     public:
       /**
-       * Constructor. Give it a reference to the
-       * Simulator that owns it, since it needs to make fairly extensive
-       * changes to the internals of the simulator.
+       * Construct the velocity, pressure, and viscosity projection elements
+       * from @p parameters. The solver factory also passes @p simulator,
+       * which this constructor does not use.
        */
       StokesMatrixFreeHandlerGlobalCoarseningImplementation(Simulator<dim> &simulator,
                                                             const Parameters<dim> &parameters);
@@ -92,8 +91,8 @@ namespace aspect
             LinearAlgebra::BlockVector &solution_vector) override;
 
       /**
-       * Allocates and sets up the members of the StokesMatrixFreeHandler. This
-       * is called by Simulator<dim>::setup_dofs()
+       * Set up the DoFHandlers, constraints, matrix-free operators, and
+       * multigrid transfers for the current mesh.
        */
       void setup_dofs() override;
 
@@ -103,7 +102,7 @@ namespace aspect
       void setup_multigrid_hierarchy() override;
 
       /**
-       * Return the triangulations used by the global coarsening hierarchy.
+       * Return the triangulations in order from coarsest to finest.
        */
       const std::vector<std::shared_ptr<const Triangulation<dim, dim>>> &
       get_multigrid_triangulations() const override;
@@ -146,7 +145,8 @@ namespace aspect
       std::size_t get_mg_transfer_memory_consumption() const override;
 
       /**
-       * Return memory consumption in bytes for all transfer objects.
+       * Return the memory used by the velocity and pressure constraints
+       * in bytes.
        */
       std::size_t get_constraint_memory_consumption() const override;
 
@@ -209,14 +209,17 @@ namespace aspect
 
       /**
        * Evaluate the MaterialModel to query information like the viscosity and
-       * project this viscosity to the multigrid hierarchy. Also queries
-       * other parameters like pressure scaling.
+       * interpolate the projected viscosity to the multigrid hierarchy. Also
+       * queries other parameters like pressure scaling.
        */
       void evaluate_material_model();
 
       /**
-       * Add correction to system RHS for non-zero boundary condition. See description in
-       * StokesMatrixFreeHandler::correct_stokes_rhs() for more information.
+       * Correct @p system_rhs for inhomogeneous constraints, whose prescribed
+       * values are not included when applying the matrix-free operator during
+       * the solve. Apply the Stokes operator to a vector obtained by
+       * distributing the current constraints on a zero vector, then subtract
+       * the result from the velocity and pressure blocks of the right hand side.
        */
       void correct_stokes_rhs(LinearAlgebra::BlockVector &system_rhs);
 
