@@ -261,6 +261,33 @@ namespace aspect
     level_cell_data.resize(min_level, max_level);
 
     MGLevelObject<dealii::LinearAlgebra::distributed::Vector<GMGNumberType>> level_viscosity_vector;
+    interpolate_viscosity_to_levels(active_viscosity_vector, level_viscosity_vector);
+
+    for (unsigned int level=min_level; level<=max_level; ++level)
+      {
+        MatrixFreeStokesOperators::fill_level_cell_data(*this,
+                                                        dofhandlers_projection[level],
+                                                        *mg_matrices_A_block[level].get_matrix_free(),
+                                                        level_viscosity_vector[level],
+                                                        minimum_viscosity,
+                                                        maximum_viscosity,
+                                                        level_cell_data[level]);
+
+        // Store viscosity tables and other data into the multigrid level matrix-free objects.
+        mg_matrices_A_block[level].set_cell_data (level_cell_data[level]);
+        mg_matrices_Schur_complement[level].set_cell_data (level_cell_data[level]);
+      }
+  }
+
+
+
+  template <int dim, int velocity_degree>
+  void
+  StokesMatrixFreeHandlerGlobalCoarseningImplementation<dim, velocity_degree>::interpolate_viscosity_to_levels(
+    const dealii::LinearAlgebra::distributed::Vector<double> &active_viscosity_vector,
+    MGLevelObject<dealii::LinearAlgebra::distributed::Vector<GMGNumberType>> &level_viscosity_vector)
+  {
+    const auto &dof_handler_projection = dofhandlers_projection.back();
     level_viscosity_vector.resize(min_level, max_level);
 
     // Project the active level viscosity vector to multilevel vector representations
@@ -304,21 +331,6 @@ namespace aspect
       interpolate_viscosity(std::integral_constant<int, 1>());
     else
       Assert(false, ExcNotImplemented());
-
-    for (unsigned int level=min_level; level<=max_level; ++level)
-      {
-        MatrixFreeStokesOperators::fill_level_cell_data(*this,
-                                                        dofhandlers_projection[level],
-                                                        *mg_matrices_A_block[level].get_matrix_free(),
-                                                        level_viscosity_vector[level],
-                                                        minimum_viscosity,
-                                                        maximum_viscosity,
-                                                        level_cell_data[level]);
-
-        // Store viscosity tables and other data into the multigrid level matrix-free objects.
-        mg_matrices_A_block[level].set_cell_data (level_cell_data[level]);
-        mg_matrices_Schur_complement[level].set_cell_data (level_cell_data[level]);
-      }
   }
 
 
@@ -1196,9 +1208,17 @@ namespace aspect
   template <int dim, int velocity_degree>
   void StokesMatrixFreeHandlerGlobalCoarseningImplementation<dim, velocity_degree>::setup_dofs()
   {
-    // This vector will be refilled with the new MatrixFree objects below:
-    matrix_free_objects.clear();
+    setup_multigrid_dofs();
+    setup_operators();
+    setup_mg_transfers();
+  }
 
+
+
+  template <int dim, int velocity_degree>
+  void
+  StokesMatrixFreeHandlerGlobalCoarseningImplementation<dim, velocity_degree>::setup_multigrid_dofs()
+  {
     Assert(!trias.empty(), ExcInternalError());
     min_level = 0;
     max_level = trias.size() - 1;
@@ -1213,176 +1233,180 @@ namespace aspect
     dofhandlers_p.resize(min_level, max_level);
     dofhandlers_projection.resize(min_level, max_level);
 
-    transfers_p.resize(min_level, max_level);
-    transfers_v.resize(min_level, max_level);
+    for (auto l = min_level; l <= max_level; ++l)
+      {
+        const auto &tria = *trias[l];
+        const Mapping<dim> &mapping = get_level_triangulation_mapping(l);
+
+        // velocity:
+        {
+          auto &dof_handler = dofhandlers_v[l];
+          auto &constraint  = constraints_v[l];
+
+          dof_handler.reinit(tria);
+          dof_handler.distribute_dofs(fe_v);
+
+          DoFRenumbering::hierarchical(dof_handler);
+#if DEAL_II_VERSION_GTE(9,7,0)
+          const IndexSet locally_relevant_dofs = DoFTools::extract_locally_relevant_dofs(dof_handler);
+#else
+          IndexSet locally_relevant_dofs;
+          DoFTools::extract_locally_relevant_dofs(dof_handler, locally_relevant_dofs);
+#endif
+
+          constraint.reinit(dof_handler.locally_owned_dofs(), locally_relevant_dofs);
+
+          DoFTools::make_hanging_node_constraints(dof_handler, constraint);
+
+          this->get_geometry_model().make_periodicity_constraints(dof_handler,
+                                                                  constraint);
+
+          std::set<types::boundary_id> dirichlet_boundary = this->get_boundary_velocity_manager().get_zero_boundary_velocity_indicators();
+          for (const auto boundary_id: this->get_boundary_velocity_manager().get_prescribed_boundary_velocity_indicators())
+            {
+              const ComponentMask component_mask = this->get_boundary_velocity_manager().get_component_mask(boundary_id);
+
+              if (component_mask != ComponentMask(this->introspection().n_components, false))
+                {
+                  ComponentMask velocity_mask(fe_v.n_components(), false);
+
+                  for (unsigned int i=0; i<dim; ++i)
+                    velocity_mask.set(i, component_mask[this->introspection().component_indices.velocities[i]]);
+
+                  VectorTools::interpolate_boundary_values (mapping,
+                                                            dof_handler,
+                                                            boundary_id,
+                                                            Functions::ZeroFunction<dim>(dim),
+                                                            constraint,
+                                                            velocity_mask);
+                }
+              else
+                {
+                  // no mask given: add at the end
+                  dirichlet_boundary.insert(boundary_id);
+                }
+            }
+
+
+          for (const auto id : dirichlet_boundary)
+            {
+              VectorTools::interpolate_boundary_values (mapping,
+                                                        dof_handler,
+                                                        id,
+                                                        Functions::ZeroFunction<dim>(dim),
+                                                        constraint);
+            }
+
+
+          if (this->get_boundary_velocity_manager().get_tangential_boundary_velocity_indicators().size() > 0)
+            {
+              if (!this->get_parameters().mesh_deformation_enabled)
+                {
+                  VectorTools::compute_no_normal_flux_constraints(dof_handler,
+                                                                  /* first_vector_component= */
+                                                                  0,
+                                                                  this->get_boundary_velocity_manager().get_tangential_boundary_velocity_indicators(),
+                                                                  constraint,
+                                                                  mapping,
+                                                                  /* use_manifold_for_normal= */
+                                                                  true);
+                }
+              else
+                {
+                  // If mesh deformation is active, we need to distinguish between tangential velocity boundaries
+                  // where mesh deformation is active and where it is not. For the first case, we cannot use the manifold
+                  // normal vectors since those do not include the mesh deformation.
+                  VectorTools::compute_no_normal_flux_constraints(dof_handler,
+                                                                  /* first_vector_component= */
+                                                                  0,
+                                                                  this->get_mesh_deformation_handler().get_tangential_velocity_with_active_mesh_deformation_boundary_indicators(),
+                                                                  constraint,
+                                                                  mapping,
+                                                                  /* use_manifold_for_normal= */
+                                                                  false);
+
+                  VectorTools::compute_no_normal_flux_constraints(dof_handler,
+                                                                  /* first_vector_component= */
+                                                                  0,
+                                                                  this->get_mesh_deformation_handler().get_tangential_velocity_without_active_mesh_deformation_boundary_indicators(),
+                                                                  constraint,
+                                                                  mapping,
+                                                                  /* use_manifold_for_normal= */
+                                                                  true);
+                }
+            }
+
+          this->get_prescribed_solution().constrain_solution(constraint);
+
+          // Let plugins add more constraints if they so choose:
+          this->get_signals().post_constraints_creation(*this, constraint);
+
+          constraint.close();
+        }
+
+        // pressure:
+        {
+          auto &dof_handler = dofhandlers_p[l];
+          auto &constraint  = constraints_p[l];
+          dof_handler.reinit(tria);
+          dof_handler.distribute_dofs(fe_p);
+
+          DoFRenumbering::hierarchical(dof_handler);
+
+#if DEAL_II_VERSION_GTE(9,7,0)
+          const IndexSet locally_relevant_dofs = DoFTools::extract_locally_relevant_dofs(dof_handler);
+#else
+          IndexSet locally_relevant_dofs;
+          DoFTools::extract_locally_relevant_dofs(dof_handler, locally_relevant_dofs);
+#endif
+
+          constraint.reinit(dof_handler.locally_owned_dofs(), locally_relevant_dofs);
+
+          DoFTools::make_hanging_node_constraints(dof_handler, constraint);
+          this->get_geometry_model().make_periodicity_constraints(dof_handler,
+                                                                  constraint);
+
+          constraint.close();
+        }
+
+        // Viscosity projection:
+        {
+          auto &dof_handler_projection = dofhandlers_projection[l];
+
+          dof_handler_projection.reinit(tria);
+          dof_handler_projection.distribute_dofs(fe_projection);
+
+          DoFRenumbering::hierarchical(dof_handler_projection);
+        }
+      }
+  }
+
+
+
+  template <int dim, int velocity_degree>
+  void
+  StokesMatrixFreeHandlerGlobalCoarseningImplementation<dim, velocity_degree>::setup_operators()
+  {
+    matrix_free_objects.clear();
     mg_matrices_A_block.resize(min_level, max_level);
     mg_matrices_Schur_complement.resize(min_level, max_level);
 
+    for (auto l = min_level; l <= max_level; ++l)
+      {
+        const Mapping<dim> &mapping = get_level_triangulation_mapping(l);
+        auto matrix_free = std::make_shared<MatrixFree<dim,double>>();
+        matrix_free_objects.push_back(matrix_free);
+        mg_matrices_A_block[l].reinit(mapping, dofhandlers_v[l], dofhandlers_p[l], constraints_v[l], constraints_p[l], matrix_free);
 
-    {
-      for (auto l = min_level; l <= max_level; ++l)
-        {
-          const auto &tria = *trias[l];
-          const Mapping<dim> &mapping = get_level_triangulation_mapping(l);
+        matrix_free = std::make_shared<MatrixFree<dim,double>>();
+        matrix_free_objects.push_back(matrix_free);
+        mg_matrices_Schur_complement[l].reinit(mapping, dofhandlers_v[l], dofhandlers_p[l], constraints_v[l], constraints_p[l], matrix_free);
+      }
 
-          // velocity:
-          {
-            auto &dof_handler = dofhandlers_v[l];
-            auto &constraint  = constraints_v[l];
-
-            dof_handler.reinit(tria);
-            dof_handler.distribute_dofs(fe_v);
-
-            DoFRenumbering::hierarchical(dof_handler);
-#if DEAL_II_VERSION_GTE(9,7,0)
-            const IndexSet locally_relevant_dofs = DoFTools::extract_locally_relevant_dofs(dof_handler);
-#else
-            IndexSet locally_relevant_dofs;
-            DoFTools::extract_locally_relevant_dofs(dof_handler, locally_relevant_dofs);
-#endif
-
-            constraint.reinit(dof_handler.locally_owned_dofs(), locally_relevant_dofs);
-
-            DoFTools::make_hanging_node_constraints(dof_handler, constraint);
-
-            this->get_geometry_model().make_periodicity_constraints(dof_handler,
-                                                                    constraint);
-
-            std::set<types::boundary_id> dirichlet_boundary = this->get_boundary_velocity_manager().get_zero_boundary_velocity_indicators();
-            for (const auto boundary_id: this->get_boundary_velocity_manager().get_prescribed_boundary_velocity_indicators())
-              {
-                const ComponentMask component_mask = this->get_boundary_velocity_manager().get_component_mask(boundary_id);
-
-                if (component_mask != ComponentMask(this->introspection().n_components, false))
-                  {
-                    ComponentMask velocity_mask(fe_v.n_components(), false);
-
-                    for (unsigned int i=0; i<dim; ++i)
-                      velocity_mask.set(i, component_mask[this->introspection().component_indices.velocities[i]]);
-
-                    VectorTools::interpolate_boundary_values (mapping,
-                                                              dof_handler,
-                                                              boundary_id,
-                                                              Functions::ZeroFunction<dim>(dim),
-                                                              constraint,
-                                                              velocity_mask);
-                  }
-                else
-                  {
-                    // no mask given: add at the end
-                    dirichlet_boundary.insert(boundary_id);
-                  }
-              }
-
-
-            for (const auto id : dirichlet_boundary)
-              {
-                VectorTools::interpolate_boundary_values (mapping,
-                                                          dof_handler,
-                                                          id,
-                                                          Functions::ZeroFunction<dim>(dim),
-                                                          constraint);
-              }
-
-
-            if (this->get_boundary_velocity_manager().get_tangential_boundary_velocity_indicators().size() > 0)
-              {
-                if (!this->get_parameters().mesh_deformation_enabled)
-                  {
-                    VectorTools::compute_no_normal_flux_constraints(dof_handler,
-                                                                    /* first_vector_component= */
-                                                                    0,
-                                                                    this->get_boundary_velocity_manager().get_tangential_boundary_velocity_indicators(),
-                                                                    constraint,
-                                                                    mapping,
-                                                                    /* use_manifold_for_normal= */
-                                                                    true);
-                  }
-                else
-                  {
-                    // If mesh deformation is active, we need to distinguish between tangential velocity boundaries
-                    // where mesh deformation is active and where it is not. For the first case, we cannot use the manifold
-                    // normal vectors since those do not include the mesh deformation.
-                    VectorTools::compute_no_normal_flux_constraints(dof_handler,
-                                                                    /* first_vector_component= */
-                                                                    0,
-                                                                    this->get_mesh_deformation_handler().get_tangential_velocity_with_active_mesh_deformation_boundary_indicators(),
-                                                                    constraint,
-                                                                    mapping,
-                                                                    /* use_manifold_for_normal= */
-                                                                    false);
-
-                    VectorTools::compute_no_normal_flux_constraints(dof_handler,
-                                                                    /* first_vector_component= */
-                                                                    0,
-                                                                    this->get_mesh_deformation_handler().get_tangential_velocity_without_active_mesh_deformation_boundary_indicators(),
-                                                                    constraint,
-                                                                    mapping,
-                                                                    /* use_manifold_for_normal= */
-                                                                    true);
-                  }
-              }
-
-            this->get_prescribed_solution().constrain_solution(constraint);
-
-            // Let plugins add more constraints if they so choose:
-            this->get_signals().post_constraints_creation(*this, constraint);
-
-            constraint.close();
-          }
-
-          // pressure:
-          {
-            auto &dof_handler = dofhandlers_p[l];
-            auto &constraint  = constraints_p[l];
-            dof_handler.reinit(tria);
-            dof_handler.distribute_dofs(fe_p);
-
-            DoFRenumbering::hierarchical(dof_handler);
-
-#if DEAL_II_VERSION_GTE(9,7,0)
-            const IndexSet locally_relevant_dofs = DoFTools::extract_locally_relevant_dofs(dof_handler);
-#else
-            IndexSet locally_relevant_dofs;
-            DoFTools::extract_locally_relevant_dofs(dof_handler, locally_relevant_dofs);
-#endif
-
-            constraint.reinit(dof_handler.locally_owned_dofs(), locally_relevant_dofs);
-
-            DoFTools::make_hanging_node_constraints(dof_handler, constraint);
-            this->get_geometry_model().make_periodicity_constraints(dof_handler,
-                                                                    constraint);
-
-            constraint.close();
-          }
-
-          std::shared_ptr<MatrixFree<dim,double>> matrix_free;
-
-          matrix_free = std::make_shared<MatrixFree<dim,double>>();
-          matrix_free_objects.push_back(matrix_free);
-          mg_matrices_A_block[l].reinit(mapping, dofhandlers_v[l], dofhandlers_p[l], constraints_v[l], constraints_p[l], matrix_free);
-
-          matrix_free = std::make_shared<MatrixFree<dim,double>>();
-          matrix_free_objects.push_back(matrix_free);
-          mg_matrices_Schur_complement[l].reinit(mapping, dofhandlers_v[l], dofhandlers_p[l], constraints_v[l], constraints_p[l], matrix_free);
-
-          // Coefficient transfer objects:
-          {
-            auto &dof_handler_projection = dofhandlers_projection[l];
-
-            dof_handler_projection.reinit(tria);
-            dof_handler_projection.distribute_dofs(fe_projection);
-
-            DoFRenumbering::hierarchical(dof_handler_projection);
-          }
-        }
-    }
-
-    // Setup the matrix-free operators
-    std::shared_ptr<MatrixFree<dim,double>> matrix_free = std::make_shared<MatrixFree<dim,double>>();
+    // All active operators share the same MatrixFree object.
+    auto matrix_free = std::make_shared<MatrixFree<dim,double>>();
     matrix_free_objects.push_back(matrix_free);
 
-    // Matrixfree object
     {
       typename MatrixFree<dim,double>::AdditionalData additional_data;
       additional_data.tasks_parallel_scheme = MatrixFree<dim,double>::AdditionalData::none;
@@ -1403,61 +1427,51 @@ namespace aspect
                           QGauss<1>(this->get_parameters().stokes_velocity_degree+1), additional_data);
     }
 
-    // Stokes matrix
-    {
-      stokes_matrix.clear();
-      stokes_matrix.initialize(matrix_free);
-    }
+    stokes_matrix.clear();
+    stokes_matrix.initialize(matrix_free);
 
-    // ABlock matrix
-    {
-      A_block_matrix.clear();
-      std::vector<unsigned int> selected = {0}; // select velocity DoFHandler
-      A_block_matrix.initialize(matrix_free, selected, selected);
-    }
+    A_block_matrix.clear();
+    const std::vector<unsigned int> select_velocity = {0};
+    A_block_matrix.initialize(matrix_free, select_velocity);
 
-    //B^T Block matrix
-    {
-      BT_block.clear();
-      BT_block.initialize(matrix_free);
-    }
+    BT_block.clear();
+    BT_block.initialize(matrix_free);
 
-    // Schur complement block matrix
-    {
-      Schur_complement_block_matrix.clear();
-      std::vector< unsigned int > selected = {1}; // select pressure DoFHandler
-      Schur_complement_block_matrix.initialize(matrix_free, selected, selected);
-    }
+    Schur_complement_block_matrix.clear();
+    const std::vector<unsigned int> select_pressure = {1};
+    Schur_complement_block_matrix.initialize(matrix_free, select_pressure);
+  }
 
 
-    // Build MG transfer
-    {
+
+  template <int dim, int velocity_degree>
+  void
+  StokesMatrixFreeHandlerGlobalCoarseningImplementation<dim, velocity_degree>::setup_mg_transfers()
+  {
+    transfers_v.resize(min_level, max_level);
+    transfers_p.resize(min_level, max_level);
+
+    for (unsigned int l = min_level; l < max_level; ++l)
       {
-        for (unsigned int l = min_level; l < max_level; ++l)
-          transfers_v[l + 1].reinit(dofhandlers_v[l + 1],
-                                    dofhandlers_v[l],
-                                    constraints_v[l + 1],
-                                    constraints_v[l]);
-
-        mg_transfer_A_block = std::make_unique<GCMGTransferType<dim,GMGNumberType>>(transfers_v, [&](const auto l, auto &vec)
-        {
-          mg_matrices_A_block[l].initialize_dof_vector(vec);
-        });
-
+        transfers_v[l + 1].reinit(dofhandlers_v[l + 1],
+                                  dofhandlers_v[l],
+                                  constraints_v[l + 1],
+                                  constraints_v[l]);
+        transfers_p[l + 1].reinit(dofhandlers_p[l + 1],
+                                  dofhandlers_p[l],
+                                  constraints_p[l + 1],
+                                  constraints_p[l]);
       }
-      {
-        for (unsigned int l = min_level; l < max_level; ++l)
-          transfers_p[l + 1].reinit(dofhandlers_p[l + 1],
-                                    dofhandlers_p[l],
-                                    constraints_p[l + 1],
-                                    constraints_p[l]);
 
-        mg_transfer_Schur_complement  = std::make_unique<GCMGTransferType<dim,GMGNumberType>>(transfers_p, [&](const auto l, auto &vec)
-        {
-          mg_matrices_Schur_complement[l].initialize_dof_vector(vec);
-        });
-      }
-    }
+    mg_transfer_A_block = std::make_unique<GCMGTransferType<dim,GMGNumberType>>(transfers_v, [&](const auto l, auto &vec)
+    {
+      mg_matrices_A_block[l].initialize_dof_vector(vec);
+    });
+
+    mg_transfer_Schur_complement = std::make_unique<GCMGTransferType<dim,GMGNumberType>>(transfers_p, [&](const auto l, auto &vec)
+    {
+      mg_matrices_Schur_complement[l].initialize_dof_vector(vec);
+    });
   }
 
 
