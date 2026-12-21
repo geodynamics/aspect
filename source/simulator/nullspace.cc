@@ -16,6 +16,8 @@
 #include <aspect/simulator.h>
 #include <aspect/global.h>
 
+#include <algorithm>
+
 #include <deal.II/base/tensor_function.h>
 
 #include <deal.II/base/quadrature_lib.h>
@@ -208,6 +210,14 @@ namespace aspect
   void Simulator<dim>::apply_nullspace_constraints_to_velocity(LinearAlgebra::BlockVector &vector) const
   {
     Assert(introspection.block_indices.velocities == 0, ExcNotImplemented());
+
+    if (std::all_of(nullspace_constrained_velocity_dofs.begin(),
+                    nullspace_constrained_velocity_dofs.end(),
+                    [](const types::global_dof_index dof)
+    {
+      return dof == numbers::invalid_dof_index;
+    }))
+    return;
 
     Tensor<1,dim> shift;
     for (unsigned int d=0; d<dim; ++d)

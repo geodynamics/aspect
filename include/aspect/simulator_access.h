@@ -1103,6 +1103,15 @@ namespace aspect
       void apply_nullspace_constraints_to_velocity(LinearAlgebra::BlockVector &vector) const;
 
       /**
+       * Return, for each velocity component, the degree of freedom that
+       * Simulator::setup_nullspace_constraints() constrained to zero to
+       * remove the translation in this component, or
+       * numbers::invalid_dof_index if there is none.
+       */
+      const std::array<types::global_dof_index,dim> &
+      get_nullspace_constrained_velocity_dofs() const;
+
+      /**
        * Adjust the pressure variable (which is only determined up to
        * a constant by the equations) by adding a constant to it in
        * such a way that the pressure on the surface or within the
