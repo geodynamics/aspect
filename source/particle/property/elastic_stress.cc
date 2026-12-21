@@ -314,7 +314,8 @@ namespace aspect
       {
         const typename Utilities::ScratchSpace<MaterialModel::MaterialModelScratchData<dim>>::ScopedScratchObject
         scratch_object(material_model_scratch);
-        auto &scratch = static_cast<MaterialModel::MaterialModelScratchData<dim> &>(scratch_object);
+
+        MaterialModel::MaterialModelScratchData<dim> &scratch = scratch_object;
         auto &material_inputs = scratch.inputs;
         auto &material_outputs = scratch.outputs;
 
