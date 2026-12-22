@@ -1,0 +1,9 @@
+New: The parameters "Reaction solver initial time step" and
+"Reaction solver minimum time step" in the subsection "Solver parameters /
+Operator splitting parameters" control the initial and minimum time steps of
+the ARKode reaction solver as fractions of the current advection time step.
+Their defaults of 1e-3 and 1e-6 match the previous hard-coded settings.
+Models that require smaller reaction steps may need to reduce the minimum
+time step.
+<br>
+(Rene Gassmoeller, 2026/12/07)

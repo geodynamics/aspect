@@ -1,0 +1,28 @@
+# This test checks that ARKode correctly solves reactions whose rates
+# depend on the current reaction progress.
+#
+# This test starts with two reactions at zero progress. Both reactions
+# slow down as their progress approaches 1. The first reaction has a
+# rate constant twice that of the second.
+#
+# The exact solution for each reaction is 1 - exp(-k*t), where k is
+# the rate constant and t is time. This allows the test to check that
+# ARKode updates the reaction rates as the reactions progress and
+# gives the expected results.
+#
+# Additional tests use scaling factors of 1e4, 1e6, and 1e10 for both
+# reaction rates. Larger factors make the reactions faster and harder
+# to solve because most of the reaction takes place within a small
+# fraction of the time step.
+#
+# For the 1e6 and 1e10 cases, bounding the reaction progress used to
+# calculate the rates between 0 and 1 is needed to keep the tests fast
+# and avoid excessive reaction substeps.
+#
+# Setting both the initial and minimum reaction time steps to 0.0
+# works well for all four cases. This allows ARKode to choose the
+# initial time step and take smaller steps when needed.
+
+include $ASPECT_SOURCE_DIR/tests/operator_splitting_arkode_reaction_progress.prm
+
+set Test reaction rate multiplier = 10000
