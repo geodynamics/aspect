@@ -196,6 +196,15 @@ namespace aspect
          * surfaces: $h_i = h_i^\text{dyn} + U_i/g_i$ at the surface and the CMB. Because $U_i$ depends on the topography
          * of both boundaries, this is a linear system with two unknowns for each spherical harmonic coefficient.
          *
+         * This follows \cite{ZMTMG08}. The perturbed gravity $\nabla U$ adds the force $\rho_0 \nabla U$ to the
+         * momentum equation. For a constant reference density $\rho_0$, this force is the gradient of $\rho_0 U$ and only
+         * changes the pressure: The pressure computed without the force is the reduced pressure $P = p - \rho_0 U$,
+         * and the velocity is the same. The topography has to balance the stress that contains the actual pressure $p$, and
+         * the fluid on the other side of the boundary is also subject to $U$. With the stress $\tilde\sigma_{rr}$
+         * that contains $P$, this leads to $h = \tilde\sigma_{rr}/(\Delta\rho g) + U/g$ at the CMB (their equation 33) and
+         * $h = -\tilde\sigma_{rr}/(\Delta\rho g) + U/g$ at the surface (their equation 28, if the density above the surface is zero),
+         * where the first terms are $h^\text{dyn}$.
+         *
          * The topography coefficients of degrees two and higher in @p surface_topography and @p CMB_topography
          * are replaced by the solution of this system. Topography that is not included in the geoid
          * stays zero. The input @p surface_density_integral contains the result of

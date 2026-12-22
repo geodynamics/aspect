@@ -425,7 +425,7 @@ namespace aspect
             const double surface_factor = 4 * numbers::PI * constants::big_g / (surface_gravity * (2 * ideg + 1));
             const double CMB_factor = 4 * numbers::PI * constants::big_g / (CMB_gravity * (2 * ideg + 1));
 
-            // Solve (I-A) h = h_dyn + b, where A*h is the height of the equipotential surfaces
+            // Solve (I-A) h = h_dyn + b (see Appendix A of Zhong et al., 2008), where A*h is the height of the equipotential surfaces
             // caused by the topography, and b the one caused by the density in the model domain.
             const double m00 = 1. - surface_factor * surface_load;
             const double m01 = - surface_factor * CMB_load * Utilities::pow(radius_ratio,ideg+1);
@@ -1037,7 +1037,8 @@ namespace aspect
                             "the geoid. Density anomalies and topography change the gravitational potential, and the "
                             "surface and the core-mantle boundary follow the perturbed equipotential surfaces. "
                             "If true, the postprocessor solves for the surface and CMB topography that is consistent "
-                            "with the perturbed potential, for spherical harmonic degrees two and higher. This can change "
+                            "with the perturbed potential, for spherical harmonic degrees two and higher, "
+                            "following \\cite{ZMTMG08}. This can change "
                             "the geoid at the lowest degrees considerably. "
                             "The flow itself is not modified, which is exact for incompressible models with a "
                             "constant reference density, where the perturbed potential only changes the pressure. "
