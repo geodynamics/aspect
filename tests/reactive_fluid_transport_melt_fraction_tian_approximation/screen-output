@@ -22,7 +22,7 @@ Number of degrees of freedom: 110 (18+7+18+4+9+9+9+9+9+9+9)
    Continuing to the next timestep even though solution is not fully converged.
 
    Postprocessing:
-     Melt fraction min/total/max: 0.01566, 6.265e+04, 0.01566
+     Melt fraction min/total/max: 0.01561, 6.245e+04, 0.01561
      Compositions min/max/mass:   0.01/0.01/4e+04 // 0.01/0.01/4e+04 // 1/1/4e+06 // 0/0/0 // 0/0/0 // 0/0/0
      Writing graphical output:    output-reactive_fluid_transport_melt_fraction_tian_approximation/solution/solution-00000
 
@@ -38,8 +38,8 @@ Number of degrees of freedom: 110 (18+7+18+4+9+9+9+9+9+9+9)
    Rebuilding Stokes preconditioner...
    Solving Stokes system (AMG)... 6+0 iterations.
    Solving fluid velocity system... 1 iterations.
-      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.02087e-16, 7.12352e-17, 6.15718e-17, 7.16599e-17, 0, 0, 0, 2125.34
-      Relative nonlinear residual (total system) after nonlinear iteration 1: 2125.34
+      Relative nonlinear residuals (temperature, compositional fields, Stokes system): 1.02087e-16, 3.528e-17, 1.35217e-16, 2.37223e-16, 0, 0, 0, 2438.23
+      Relative nonlinear residual (total system) after nonlinear iteration 1: 2438.23
 
 
    WARNING: The nonlinear solver in the current timestep failed to converge.
