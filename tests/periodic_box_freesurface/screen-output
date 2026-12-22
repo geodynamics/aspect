@@ -74,7 +74,7 @@ Number of mesh deformation degrees of freedom: 12,722
    Solving mesh displacement system... 16 iterations.
    Solving temperature system... 10 iterations.
    Rebuilding Stokes preconditioner...
-   Solving Stokes system (AMG)... 50+0 iterations.
+   Solving Stokes system (AMG)... 49+0 iterations.
 
    Postprocessing:
      RMS, max velocity:  0.387 m/year, 0.923 m/year

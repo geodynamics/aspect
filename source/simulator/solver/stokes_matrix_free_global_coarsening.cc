@@ -669,6 +669,15 @@ namespace aspect
     Assert(!this->get_parameters().include_melt_transport
            || this->introspection().variable("compaction pressure").block_index == 1, ExcNotImplemented());
 
+    // The translations in the nullspace of the velocity block of the
+    // preconditioner, and the degrees of freedom that
+    // setup_nullspace_constraints() constrained for them:
+    const std::vector<dealii::LinearAlgebra::distributed::Vector<double>> &translation_modes
+      = A_block_matrix.get_nullspace_modes();
+    std::vector<types::global_dof_index> translation_pinned_dofs;
+    for (const unsigned int component : A_block_matrix.get_nullspace_components())
+      translation_pinned_dofs.push_back(this->get_nullspace_constrained_velocity_dofs()[component]);
+
     // create a completely distributed vector that will be used for
     // the scaled and denormalized solution and later used as a
     // starting guess for the linear solver
@@ -687,6 +696,10 @@ namespace aspect
 
         this->denormalize_pressure (last_pressure_normalization_adjustment,
                                     linearized_stokes_initial_guess);
+
+        // Shift the velocity by a translation so that it satisfies the
+        // nullspace constraints:
+        this->apply_nullspace_constraints_to_velocity(linearized_stokes_initial_guess);
       }
     else
       {
@@ -808,6 +821,18 @@ namespace aspect
                                      this->stokes_A_block_is_symmetric(),
                                      this->get_parameters().linear_solver_A_block_tolerance
                                     );
+    // The velocity block of the preconditioner does not contain the
+    // constraints from setup_nullspace_constraints(), see
+    // MatrixFreeStokesOperators::NullspaceTranslations:
+    using ConstrainedInverseVelocityBlockType
+      = MatrixFreeStokesOperators::NullspaceTranslations::ConstrainedInverseVelocityBlock<internal::InverseVelocityBlock<GMGPreconditioner,VectorType,ABlockMatrixType>>;
+    const ConstrainedInverseVelocityBlockType constrained_inverse_velocity_block_cheap(inverse_velocity_block_cheap,
+        translation_modes,
+        translation_pinned_dofs);
+    const ConstrainedInverseVelocityBlockType constrained_inverse_velocity_block_expensive(inverse_velocity_block_expensive,
+        translation_modes,
+        translation_pinned_dofs);
+
     using SchurApproximationType=internal::SchurApproximation<GMGPreconditioner, StokesMatrixType, SchurComplementMatrixType, VectorType>;
 
     internal::SchurApproximation<GMGPreconditioner, StokesMatrixType, SchurComplementMatrixType, VectorType>
@@ -823,15 +848,15 @@ namespace aspect
                                   Schur_complement_block_matrix,
                                   /*do_solve_Schur*/ true,
                                   this->get_parameters().linear_solver_S_block_tolerance);
-    const internal::BlockSchurPreconditioner<internal::InverseVelocityBlock<GMGPreconditioner,VectorType,ABlockMatrixType>,
+    const internal::BlockSchurPreconditioner<ConstrainedInverseVelocityBlockType,
           SchurApproximationType,BTBlockOperatorType, dealii::LinearAlgebra::distributed::BlockVector<double>>
-          preconditioner_cheap (inverse_velocity_block_cheap,
+          preconditioner_cheap (constrained_inverse_velocity_block_cheap,
                                 schur_approximation_cheap,
                                 BT_block);
 
-    const internal::BlockSchurPreconditioner<internal::InverseVelocityBlock<GMGPreconditioner,VectorType,ABlockMatrixType>,
+    const internal::BlockSchurPreconditioner<ConstrainedInverseVelocityBlockType,
           SchurApproximationType, BTBlockOperatorType, dealii::LinearAlgebra::distributed::BlockVector<double>>
-          preconditioner_expensive (inverse_velocity_block_expensive,
+          preconditioner_expensive (constrained_inverse_velocity_block_expensive,
                                     schur_approximation_expensive,
                                     BT_block);
 
@@ -1472,11 +1497,37 @@ namespace aspect
   {
     this->get_computing_timer().enter_subsection("Build Stokes preconditioner");
 
+    // Regularize the A block operators for translations in their nullspace:
+    std::vector<unsigned int> all_components(dim);
+    std::iota(all_components.begin(), all_components.end(), 0U);
+
     for (auto l = min_level; l <= max_level; ++l)
       {
         mg_matrices_Schur_complement[l].compute_diagonal();
         mg_matrices_A_block[l].compute_diagonal();
+        mg_matrices_A_block[l].set_translation_nullspace(all_components);
       }
+
+    // Find the translations in the nullspace of the velocity block that
+    // setup_nullspace_constraints() removes. Unless the matrix-free
+    // constraints already prevent them, add the constraints for them to the
+    // Stokes operator, but not to the velocity block of the preconditioner,
+    // see MatrixFreeStokesOperators::NullspaceTranslations.
+    const std::array<types::global_dof_index,dim> &nullspace_dofs = this->get_nullspace_constrained_velocity_dofs();
+    std::vector<unsigned int> removed_components;
+    for (unsigned int d=0; d<dim; ++d)
+      if (nullspace_dofs[d] != numbers::invalid_dof_index)
+        removed_components.push_back(d);
+
+    std::vector<types::global_dof_index> pinned_dofs;
+    if (removed_components.size() > 0)
+      {
+        A_block_matrix.compute_diagonal();
+        A_block_matrix.set_translation_nullspace(removed_components);
+        for (const unsigned int component : A_block_matrix.get_nullspace_components())
+          pinned_dofs.push_back(nullspace_dofs[component]);
+      }
+    stokes_matrix.set_pinned_velocity_dofs(pinned_dofs);
     this->get_computing_timer().leave_subsection("Build Stokes preconditioner");
   }
 

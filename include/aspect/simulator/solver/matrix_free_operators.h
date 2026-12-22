@@ -264,6 +264,18 @@ namespace aspect
          */
         void compute_diagonal () override;
 
+        /**
+         * Treat the velocity degrees of freedom @p dofs like degrees of
+         * freedom with a homogeneous Dirichlet constraint: their values in
+         * the source vector are ignored and their rows are the identity.
+         * This adds the constraints from
+         * Simulator::setup_nullspace_constraints() to this operator without
+         * adding them to the constraints of the matrix-free object, which
+         * the multigrid preconditioner shares. Degrees of freedom that are
+         * already constrained in the matrix-free object are skipped.
+         */
+        void set_pinned_velocity_dofs (const std::vector<types::global_dof_index> &dofs);
+
       private:
 
         /**
@@ -272,6 +284,13 @@ namespace aspect
          */
         void apply_add (dealii::LinearAlgebra::distributed::BlockVector<number> &dst,
                         const dealii::LinearAlgebra::distributed::BlockVector<number> &src) const override;
+
+        /**
+         * Apply the operator without the degrees of freedom set by
+         * set_pinned_velocity_dofs().
+         */
+        void apply_add_unpinned (dealii::LinearAlgebra::distributed::BlockVector<number> &dst,
+                                 const dealii::LinearAlgebra::distributed::BlockVector<number> &src) const;
 
         /**
          * Defines the application of the cell matrix.
@@ -301,6 +320,18 @@ namespace aspect
          * A pointer to the current cell data that contains viscosity and other required parameters per cell.
          */
         const OperatorCellData<dim,number> *cell_data;
+
+        /**
+         * Locally owned velocity degrees of freedom set by
+         * set_pinned_velocity_dofs(), as local indices into block zero.
+         */
+        std::vector<unsigned int> pinned_velocity_local_indices;
+
+        /**
+         * Whether any process has degrees of freedom set by
+         * set_pinned_velocity_dofs().
+         */
+        bool have_pinned_velocity_dofs;
     };
 
 
@@ -499,7 +530,51 @@ namespace aspect
          */
         void assemble_system_matrix(LinearAlgebra::SparseMatrix &system_matrix) const;
 
+        /**
+         * For each component in @p translation_components, test whether the
+         * translation $t$ of that velocity component is in the nullspace of
+         * the operator $A$, and if so replace $A$ by $A + w w^T$ with
+         * $w = D t / \sqrt{t^T D t}$, where $D$ is the diagonal of $A$.
+         * The diagonal must already be computed. Returns the number of
+         * translations in the nullspace.
+         */
+        unsigned int
+        set_translation_nullspace (const std::vector<unsigned int> &translation_components);
+
+        /**
+         * Return the translations $t$ found by set_translation_nullspace().
+         */
+        const std::vector<dealii::LinearAlgebra::distributed::Vector<number>> &
+        get_nullspace_modes () const;
+
+        /**
+         * Return the velocity component of each translation returned by
+         * get_nullspace_modes().
+         */
+        const std::vector<unsigned int> &
+        get_nullspace_components () const;
+
       private:
+        /**
+         * Compute the vectors $w$ from the nullspace modes and the diagonal.
+         */
+        void compute_weighted_nullspace_modes ();
+
+        /**
+         * Translations in the nullspace of the operator.
+         */
+        std::vector<dealii::LinearAlgebra::distributed::Vector<number>> nullspace_modes;
+
+        /**
+         * The velocity component of each entry of nullspace_modes.
+         */
+        std::vector<unsigned int> nullspace_components;
+
+        /**
+         * The vectors $w$ of the regularization $A + w w^T$.
+         */
+        std::vector<dealii::LinearAlgebra::distributed::Vector<number>> weighted_nullspace_modes;
+
         /**
          * Defines the inner-most operator on a single cell batch with
          * the loop over quadrature points.
@@ -551,6 +626,100 @@ namespace aspect
         const OperatorCellData<dim,number> *cell_data;
 
     };
+
+
+
+    /**
+     * Helper functions for the matrix-free solvers if translations are in
+     * the nullspace of the velocity block. The Stokes operator contains the
+     * constraints from Simulator::setup_nullspace_constraints() (see
+     * StokesOperator::set_pinned_velocity_dofs()), but the multigrid
+     * hierarchy cannot represent them. The velocity block of the
+     * preconditioner therefore works with the singular velocity block $A$
+     * and maps to and from the constrained space with these functions.
+     */
+    namespace NullspaceTranslations
+    {
+      /**
+       * For each translation $t$ in @p modes, change the entry of
+       * @p vector in the corresponding degree of freedom in @p pinned_dofs
+       * so that $t^T$ @p vector is zero. The translation must be one in
+       * these degrees of freedom.
+       *
+       * For a symmetric $A$, the solution $u$ of $A u = b'$, where $b'$ is
+       * the vector changed in this way, with $u$ zero in @p pinned_dofs,
+       * is the solution of the system in which these degrees of freedom are
+       * constrained to zero.
+       */
+      void
+      make_orthogonal_to_translations (dealii::LinearAlgebra::distributed::Vector<double> &vector,
+                                       const std::vector<dealii::LinearAlgebra::distributed::Vector<double>> &modes,
+                                       const std::vector<types::global_dof_index> &pinned_dofs);
+
+      /**
+       * Subtract translations in @p modes from @p vector so that it is zero
+       * in @p pinned_dofs.
+       */
+      void
+      subtract_translations (dealii::LinearAlgebra::distributed::Vector<double> &vector,
+                             const std::vector<dealii::LinearAlgebra::distributed::Vector<double>> &modes,
+                             const std::vector<types::global_dof_index> &pinned_dofs);
+
+      /**
+       * An approximate inverse of the velocity block in which the degrees
+       * of freedom @p pinned_dofs are constrained to zero, built from an
+       * approximate inverse @p inverse of the velocity block $A$ without
+       * these constraints, which has the translations @p modes in its
+       * nullspace. Each application makes the input orthogonal to the
+       * translations, applies @p inverse, and subtracts translations from
+       * the result so that it is zero in @p pinned_dofs. This requires $A$
+       * to be symmetric. That holds for the velocity block used in the
+       * preconditioner even if the Stokes operator is not symmetric, for
+       * example because of the free surface stabilization, which is why
+       * the Stokes operator keeps the constraints instead.
+       */
+      template <class InverseType>
+      class ConstrainedInverseVelocityBlock
+      {
+        public:
+          using VectorType = dealii::LinearAlgebra::distributed::Vector<double>;
+
+          ConstrainedInverseVelocityBlock (const InverseType &inverse,
+                                           const std::vector<VectorType> &modes,
+                                           const std::vector<types::global_dof_index> &pinned_dofs)
+            :
+            inverse (inverse),
+            modes (modes),
+            pinned_dofs (pinned_dofs)
+          {
+            AssertDimension(modes.size(), pinned_dofs.size());
+          }
+
+          void vmult (VectorType &dst,
+                      const VectorType &src) const
+          {
+            if (modes.empty())
+              {
+                inverse.vmult(dst, src);
+                return;
+              }
+
+            if (orthogonal_src.size() != src.size())
+              orthogonal_src.reinit(src, /*omit_zeroing_entries=*/ true);
+            orthogonal_src.copy_locally_owned_data_from(src);
+
+            make_orthogonal_to_translations(orthogonal_src, modes, pinned_dofs);
+            inverse.vmult(dst, orthogonal_src);
+            subtract_translations(dst, modes, pinned_dofs);
+          }
+
+        private:
+          const InverseType &inverse;
+          const std::vector<VectorType> &modes;
+          const std::vector<types::global_dof_index> &pinned_dofs;
+          mutable VectorType orthogonal_src;
+      };
+    }
   }
 
 }

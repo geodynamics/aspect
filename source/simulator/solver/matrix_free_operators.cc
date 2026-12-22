@@ -649,7 +649,8 @@ namespace aspect
   template <int dim, int degree_v, typename number>
   MatrixFreeStokesOperators::StokesOperator<dim,degree_v,number>::StokesOperator ()
     :
-    MatrixFreeOperators::Base<dim, dealii::LinearAlgebra::distributed::BlockVector<number>>()
+    MatrixFreeOperators::Base<dim, dealii::LinearAlgebra::distributed::BlockVector<number>>(),
+    have_pinned_velocity_dofs (false)
   {}
 
 
@@ -659,6 +660,8 @@ namespace aspect
   MatrixFreeStokesOperators::StokesOperator<dim,degree_v,number>::clear ()
   {
     this->cell_data = nullptr;
+    pinned_velocity_local_indices.clear();
+    have_pinned_velocity_dofs = false;
     MatrixFreeOperators::Base<dim,dealii::LinearAlgebra::distributed::BlockVector<number>>::clear();
   }
 
@@ -670,6 +673,32 @@ namespace aspect
   set_cell_data (const OperatorCellData<dim,number> &data)
   {
     this->cell_data = &data;
+  }
+
+
+
+  template <int dim, int degree_v, typename number>
+  void
+  MatrixFreeStokesOperators::StokesOperator<dim,degree_v,number>::
+  set_pinned_velocity_dofs (const std::vector<types::global_dof_index> &dofs)
+  {
+    pinned_velocity_local_indices.clear();
+
+    const MatrixFree<dim,number> &matrix_free = *this->get_matrix_free();
+    const Utilities::MPI::Partitioner &partitioner = *matrix_free.get_vector_partitioner(0);
+    const std::vector<unsigned int> &constrained_dofs = matrix_free.get_constrained_dofs(0);
+
+    for (const types::global_dof_index dof : dofs)
+      if (dof != numbers::invalid_dof_index && partitioner.in_local_range(dof))
+        {
+          const unsigned int local_index = partitioner.global_to_local(dof);
+          if (std::find(constrained_dofs.begin(), constrained_dofs.end(), local_index)
+              == constrained_dofs.end())
+            pinned_velocity_local_indices.push_back(local_index);
+        }
+
+    have_pinned_velocity_dofs = Utilities::MPI::logical_or(!pinned_velocity_local_indices.empty(),
+                                                           partitioner.get_mpi_communicator());
   }
 
 
@@ -922,6 +951,52 @@ namespace aspect
   MatrixFreeStokesOperators::StokesOperator<dim,degree_v,number>
   ::apply_add (dealii::LinearAlgebra::distributed::BlockVector<number> &dst,
                const dealii::LinearAlgebra::distributed::BlockVector<number> &src) const
+  {
+    if (!have_pinned_velocity_dofs)
+      {
+        apply_add_unpinned(dst, src);
+        return;
+      }
+
+    // Treat the pinned degrees of freedom like constrained ones, as
+    // MatrixFreeOperators::Base does for the refinement edges on multigrid
+    // levels: set them to zero in the source vector during the operator
+    // application, and make their rows the identity. The matrix-free loop
+    // imports the ghost values of the source vector, unless they are
+    // already present; in that case update them after the change.
+    dealii::LinearAlgebra::distributed::Vector<number> &velocity_src
+      = const_cast<dealii::LinearAlgebra::distributed::BlockVector<number> &>(src).block(0);
+    const bool src_has_ghost_values = velocity_src.has_ghost_elements();
+
+    std::vector<std::pair<number,number>> pinned_values;
+    pinned_values.reserve(pinned_velocity_local_indices.size());
+    for (const unsigned int i : pinned_velocity_local_indices)
+      {
+        pinned_values.emplace_back(velocity_src.local_element(i), dst.block(0).local_element(i));
+        velocity_src.local_element(i) = 0.;
+      }
+    if (src_has_ghost_values)
+      velocity_src.update_ghost_values();
+
+    apply_add_unpinned(dst, src);
+
+    for (unsigned int k=0; k<pinned_velocity_local_indices.size(); ++k)
+      {
+        const unsigned int i = pinned_velocity_local_indices[k];
+        velocity_src.local_element(i) = pinned_values[k].first;
+        dst.block(0).local_element(i) = pinned_values[k].second + pinned_values[k].first;
+      }
+    if (src_has_ghost_values)
+      velocity_src.update_ghost_values();
+  }
+
+
+
+  template <int dim, int degree_v, typename number>
+  void
+  MatrixFreeStokesOperators::StokesOperator<dim,degree_v,number>
+  ::apply_add_unpinned (dealii::LinearAlgebra::distributed::BlockVector<number> &dst,
+                        const dealii::LinearAlgebra::distributed::BlockVector<number> &src) const
   {
     if (cell_data->apply_stabilization_free_surface_faces)
       MatrixFreeOperators::Base<dim, dealii::LinearAlgebra::distributed::BlockVector<number>>::
@@ -1239,6 +1314,9 @@ namespace aspect
   MatrixFreeStokesOperators::ABlockOperator<dim,degree_v,number>::clear ()
   {
     this->cell_data = nullptr;
+    nullspace_modes.clear();
+    nullspace_components.clear();
+    weighted_nullspace_modes.clear();
     MatrixFreeOperators::Base<dim,dealii::LinearAlgebra::distributed::Vector<number>>::clear();
   }
 
@@ -1421,6 +1499,10 @@ namespace aspect
   {
     MatrixFreeOperators::Base<dim,dealii::LinearAlgebra::distributed::Vector<number>>::
     data->cell_loop(&ABlockOperator::local_apply, this, dst, src);
+
+    // Regularization A + w w^T, see set_translation_nullspace():
+    for (const auto &w : weighted_nullspace_modes)
+      dst.add(w * src, w);
   }
 
 
@@ -1455,6 +1537,8 @@ namespace aspect
                           "should be zero or negative."));
         local_element = 1./local_element;
       }
+
+    compute_weighted_nullspace_modes();
   }
 
 
@@ -1485,8 +1569,200 @@ namespace aspect
                           "should be zero or negative."));
         local_element = 1./local_element;
       }
+
+    compute_weighted_nullspace_modes();
   }
 
+
+
+  template <int dim, int degree_v, typename number>
+  unsigned int
+  MatrixFreeStokesOperators::ABlockOperator<dim,degree_v,number>
+  ::set_translation_nullspace (const std::vector<unsigned int> &translation_components)
+  {
+    nullspace_modes.clear();
+    nullspace_components.clear();
+    weighted_nullspace_modes.clear();
+
+    if (translation_components.empty())
+      return 0;
+
+    Assert(this->inverse_diagonal_entries.get() != nullptr
+           && this->inverse_diagonal_entries->m() > 0,
+           ExcMessage("The diagonal has to be computed before calling this function."));
+
+    const MatrixFree<dim,number> &matrix_free = *this->get_matrix_free();
+    const DoFHandler<dim> &dof_handler = matrix_free.get_dof_handler(0);
+    const unsigned int level = matrix_free.get_mg_level();
+
+    // The constant modes of the velocity element are the translations in
+    // the coordinate directions, indexed by the locally owned dofs:
+    const ComponentMask velocity_mask(dim, true);
+#if DEAL_II_VERSION_GTE(9,7,0)
+    const std::vector<std::vector<bool>> constant_modes
+      = (level == numbers::invalid_unsigned_int
+         ?
+         DoFTools::extract_constant_modes(dof_handler, velocity_mask)
+         :
+         DoFTools::extract_level_constant_modes(level, dof_handler, velocity_mask));
+#else
+    std::vector<std::vector<bool>> constant_modes;
+    if (level == numbers::invalid_unsigned_int)
+      DoFTools::extract_constant_modes(dof_handler, velocity_mask, constant_modes);
+    else
+      DoFTools::extract_level_constant_modes(level, dof_handler, velocity_mask, constant_modes);
+#endif
+
+    // Degrees of freedom constrained in this operator, including
+    // refinement edges on multigrid levels:
+    dealii::LinearAlgebra::distributed::Vector<number> constrained_dofs;
+    this->initialize_dof_vector(constrained_dofs);
+    this->set_constrained_entries_to_one(constrained_dofs);
+
+    for (const unsigned int component : translation_components)
+      {
+        AssertIndexRange(component, dim);
+
+        dealii::LinearAlgebra::distributed::Vector<number> translation;
+        this->initialize_dof_vector(translation);
+
+        for (unsigned int i=0; i<translation.locally_owned_size(); ++i)
+          if (constant_modes[component][i] && constrained_dofs.local_element(i) == 0.)
+            translation.local_element(i) = 1.;
+
+        // Test whether t is in the nullspace with the scaled residual
+        // D^{-1} A t, which is independent of the viscosity and the mesh
+        // size. In a row where a boundary condition prevents the
+        // translation, part of the row sum of A is missing, so the entry
+        // is of order one. If the translation is in the nullspace, all
+        // entries are zero up to round-off, a small multiple of the
+        // machine precision (about 1e-6 on levels that use single
+        // precision). The threshold lies well between the two.
+        dealii::LinearAlgebra::distributed::Vector<number> residual;
+        this->initialize_dof_vector(residual);
+        this->vmult(residual, translation);
+        residual.scale(this->inverse_diagonal_entries->get_vector());
+
+        if (translation.linfty_norm() > 0. && residual.linfty_norm() < 1e-3)
+          {
+            nullspace_modes.emplace_back(std::move(translation));
+            nullspace_components.push_back(component);
+          }
+      }
+
+    compute_weighted_nullspace_modes();
+
+    return nullspace_modes.size();
+  }
+
+
+
+  template <int dim, int degree_v, typename number>
+  void
+  MatrixFreeStokesOperators::ABlockOperator<dim,degree_v,number>
+  ::compute_weighted_nullspace_modes ()
+  {
+    weighted_nullspace_modes.clear();
+
+    if (nullspace_modes.empty())
+      return;
+
+    const dealii::LinearAlgebra::distributed::Vector<number> &inverse_diagonal =
+      this->inverse_diagonal_entries->get_vector();
+
+    for (const auto &translation : nullspace_modes)
+      {
+        // Translations in different directions have disjoint support,
+        // so the rank-one updates do not interact.
+        dealii::LinearAlgebra::distributed::Vector<number> w(translation);
+        for (unsigned int i=0; i<w.locally_owned_size(); ++i)
+          w.local_element(i) /= inverse_diagonal.local_element(i);
+
+        const number t_D_t = w * translation;
+        Assert(t_D_t > 0., ExcInternalError());
+        w /= std::sqrt(t_D_t);
+
+        weighted_nullspace_modes.emplace_back(std::move(w));
+      }
+  }
+
+
+
+  template <int dim, int degree_v, typename number>
+  const std::vector<dealii::LinearAlgebra::distributed::Vector<number>> &
+  MatrixFreeStokesOperators::ABlockOperator<dim,degree_v,number>
+  ::get_nullspace_modes () const
+  {
+    return nullspace_modes;
+  }
+
+
+
+  template <int dim, int degree_v, typename number>
+  const std::vector<unsigned int> &
+  MatrixFreeStokesOperators::ABlockOperator<dim,degree_v,number>
+  ::get_nullspace_components () const
+  {
+    return nullspace_components;
+  }
+
+
+
+  namespace MatrixFreeStokesOperators
+  {
+    namespace NullspaceTranslations
+    {
+      void
+      make_orthogonal_to_translations (dealii::LinearAlgebra::distributed::Vector<double> &vector,
+                                       const std::vector<dealii::LinearAlgebra::distributed::Vector<double>> &modes,
+                                       const std::vector<types::global_dof_index> &pinned_dofs)
+      {
+        AssertDimension(modes.size(), pinned_dofs.size());
+        if (modes.empty())
+          return;
+
+        // The translations have disjoint support, so the corrections do not
+        // interact, and all products can be summed in one reduction.
+        std::vector<double> products(modes.size());
+        for (unsigned int k=0; k<modes.size(); ++k)
+          {
+            double product = 0.;
+            for (unsigned int i=0; i<vector.locally_owned_size(); ++i)
+              product += modes[k].local_element(i) * vector.local_element(i);
+            products[k] = product;
+          }
+        Utilities::MPI::sum(products, vector.get_mpi_communicator(), products);
+
+        for (unsigned int k=0; k<modes.size(); ++k)
+          if (vector.in_local_range(pinned_dofs[k]))
+            {
+              Assert(modes[k](pinned_dofs[k]) == 1., ExcInternalError());
+              vector(pinned_dofs[k]) -= products[k];
+            }
+      }
+
+
+
+      void
+      subtract_translations (dealii::LinearAlgebra::distributed::Vector<double> &vector,
+                             const std::vector<dealii::LinearAlgebra::distributed::Vector<double>> &modes,
+                             const std::vector<types::global_dof_index> &pinned_dofs)
+      {
+        AssertDimension(modes.size(), pinned_dofs.size());
+        if (modes.empty())
+          return;
+
+        std::vector<double> values(modes.size(), 0.);
+        for (unsigned int k=0; k<modes.size(); ++k)
+          if (vector.in_local_range(pinned_dofs[k]))
+            values[k] = vector(pinned_dofs[k]);
+        Utilities::MPI::sum(values, vector.get_mpi_communicator(), values);
+
+        for (unsigned int k=0; k<modes.size(); ++k)
+          vector.add(-values[k], modes[k]);
+      }
+    }
+  }
 }
 
 // explicit instantiations

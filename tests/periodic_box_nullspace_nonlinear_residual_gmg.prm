@@ -1,0 +1,10 @@
+# Like periodic_box_nullspace_nonlinear_residual, but with the block GMG
+# solver.
+
+include $ASPECT_SOURCE_DIR/tests/periodic_box_nullspace_nonlinear_residual.prm
+
+subsection Solver parameters
+  subsection Stokes solver parameters
+    set Stokes solver type = block GMG
+  end
+end
