@@ -182,6 +182,32 @@ namespace aspect
       VelocityCoarseSolver velocity_coarse_solver;
 
       /**
+       * Select the levels to use and set up the velocity, pressure and
+       * viscosity projection DoFHandlers and the Stokes constraints.
+       */
+      void setup_multigrid_dofs();
+
+      /**
+       * Initialize the multigrid level operators and the active Stokes
+       * operators using the DoFHandlers and constraints on each level.
+       */
+      void setup_operators();
+
+      /**
+       * Build the velocity and pressure transfers using the level operators
+       * to initialize vectors with the correct partitioning.
+       */
+      void setup_mg_transfers();
+
+      /**
+       * Interpolate the projected viscosity on the active mesh to the
+       * discontinuous finite element spaces on all retained levels.
+       */
+      void interpolate_viscosity_to_levels(
+        const dealii::LinearAlgebra::distributed::Vector<double> &active_viscosity_vector,
+        MGLevelObject<dealii::LinearAlgebra::distributed::Vector<GMGNumberType>> &level_viscosity_vector);
+
+      /**
        * Evaluate the MaterialModel to query information like the viscosity and
        * project this viscosity to the multigrid hierarchy. Also queries
        * other parameters like pressure scaling.
