@@ -39,8 +39,6 @@
 #include <deal.II/dofs/dof_handler.h>
 #include <deal.II/dofs/dof_renumbering.h>
 
-#include <type_traits>
-
 namespace aspect
 {
 
@@ -293,50 +291,25 @@ namespace aspect
     const dealii::LinearAlgebra::distributed::Vector<double> &active_viscosity_vector,
     MGLevelObject<dealii::LinearAlgebra::distributed::Vector<GMGNumberType>> &level_viscosity_vector)
   {
-    const auto &dof_handler_projection = dofhandlers_projection.back();
-    level_viscosity_vector.resize(min_level, max_level);
+    // Use interpolate_to_mg to project the viscosity to coarser GMG levels:
 
-    // Project the active level viscosity vector to multilevel vector representations
-    // using MG transfer objects. This transfer is based on the same linear operator used to
-    // transfer data inside a v-cycle.
     MGLevelObject<MGTwoLevelTransfer<dim, dealii::LinearAlgebra::distributed::Vector<GMGNumberType>>>
     transfers(min_level, max_level);
 
     for (unsigned int l = min_level; l < max_level; ++l)
       transfers[l + 1].reinit(dofhandlers_projection[l + 1], dofhandlers_projection[l]);
 
-    const auto interpolate_viscosity = [&](const auto degree_tag)
+    GCMGTransferType<dim,GMGNumberType> transfer(transfers, [&](const auto level, auto &vec)
     {
-      constexpr int degree = decltype(degree_tag)::value;
+      // Projection space is discontunuous, so we only need locally owned DoFs:
+      vec.reinit(dofhandlers_projection[level].locally_owned_dofs(),
+                 this->get_mpi_communicator());
+    });
 
-      MGLevelObject<MatrixFreeOperators::MassOperator<dim, degree>> temp_ops;
-      temp_ops.resize(min_level, max_level);
-
-      for (auto l = min_level; l <= max_level; ++l)
-        {
-          AffineConstraints<double> cs;
-          std::shared_ptr<MatrixFree<dim,double>>
-          mf(new MatrixFree<dim,double>());
-          mf->reinit(get_level_triangulation_mapping(l), dofhandlers_projection[l], cs, QGauss<1>(degree+1));
-          temp_ops[l].initialize(mf);
-        }
-
-      GCMGTransferType<dim,GMGNumberType> transfer(transfers, [&](const auto l, auto &vec)
-      {
-        temp_ops[l].initialize_dof_vector(vec);
-      });
-
-      transfer.interpolate_to_mg(dof_handler_projection,
-                                 level_viscosity_vector,
-                                 active_viscosity_vector);
-    };
-
-    if (dof_handler_projection.get_fe().degree == 0)
-      interpolate_viscosity(std::integral_constant<int, 0>());
-    else if (dof_handler_projection.get_fe().degree == 1)
-      interpolate_viscosity(std::integral_constant<int, 1>());
-    else
-      Assert(false, ExcNotImplemented());
+    level_viscosity_vector.resize(min_level, max_level);
+    transfer.interpolate_to_mg(dofhandlers_projection.back(),
+                               level_viscosity_vector,
+                               active_viscosity_vector);
   }
 
 
