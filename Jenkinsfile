@@ -223,9 +223,9 @@ pipeline {
 
               // Update the reference test output with the new test results
               sh '''
-              # generating reference output...
+              # Run one CTest job at a time to avoid concurrent Ninja builds.
               cd build
-              ninja generate_reference_output
+              ASPECT_REFERENCE_OUTPUT_JOBS=1 ninja generate_reference_output
               '''
 
               // Generate the 'Artifacts' diff-file that can be

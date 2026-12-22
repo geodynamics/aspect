@@ -13,10 +13,13 @@ SRC_PATH=`dirname $0`
 SRC_PATH=`cd $SRC_PATH/..;pwd`
 OUT=$PWD/changes.diff
 
+# Set ASPECT_REFERENCE_OUTPUT_JOBS=1 when the tests use Ninja so that
+# CTest does not start concurrent builds in the same directory.
+jobs=${ASPECT_REFERENCE_OUTPUT_JOBS:-4}
 if [ "$ASPECT_TESTS_VERBOSE" == "1" ]; then
-  ASPECT_GENERATE_REFERENCE_OUTPUT=1 ctest -j 4
+  ASPECT_GENERATE_REFERENCE_OUTPUT=1 ctest -j "$jobs"
 else
-  ASPECT_GENERATE_REFERENCE_OUTPUT=1 ctest -j 4 >/dev/null
+  ASPECT_GENERATE_REFERENCE_OUTPUT=1 ctest -j "$jobs" >/dev/null
 fi
 
 cd $SRC_PATH
