@@ -1,0 +1,35 @@
+# A test for the 'Include self gravitation' option of the geoid postprocessor.
+# Like the geoid test, this model has a degree 2 order 0 density anomaly in an
+# isoviscous shell, but with the size and densities of Earth's mantle, so that
+# self-gravitation has a large effect. The density and flow solution
+# do not depend on the option. For the exact solution of the flow problem, the
+# (2,0) coefficients can be computed with a propagator matrix method.
+
+include $ASPECT_SOURCE_DIR/tests/postprocess/geoid.prm
+
+subsection Material model
+  subsection Simple model
+    set Thermal expansion coefficient = 1e-3
+    set Viscosity                     = 1e21
+    set Reference density             = 4500
+  end
+end
+
+subsection Geometry model
+  subsection Spherical shell
+    set Inner radius  = 3480000
+    set Outer radius  = 6371000
+  end
+end
+
+subsection Postprocess
+  subsection Dynamic topography
+    set Density below = 11000
+  end
+
+  subsection Geoid
+    set Include self gravitation = true
+    set Maximum degree = 4
+    set Density below = 11000
+  end
+end

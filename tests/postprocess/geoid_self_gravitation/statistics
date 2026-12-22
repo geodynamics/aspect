@@ -1,0 +1,15 @@
+# 1: Time step number
+# 2: Time (years)
+# 3: Time step size (years)
+# 4: Number of mesh cells
+# 5: Number of Stokes degrees of freedom
+# 6: Number of temperature degrees of freedom
+# 7: Number of nonlinear iterations
+# 8: Iterations for Stokes solver
+# 9: Velocity iterations in Stokes preconditioner
+# 10: Schur complement iterations in Stokes preconditioner
+# 11: Density at top (kg/m^3)
+# 12: Density at bottom (kg/m^3)
+# 13: Pressure at top (Pa)
+# 14: Pressure at bottom (Pa)
+0 0.000000000000e+00 0.000000000000e+00 768 21760 6930 2 40 42 42 4.50000000e+03 4.50000000e+03 -2.72882867e-05 1.27493100e+11 

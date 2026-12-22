@@ -1,0 +1,6 @@
+New: The geoid postprocessor has a new option 'Include self gravitation'
+that computes the geoid with surface and core-mantle boundary topography
+that is consistent with the gravitational potential perturbed by density
+anomalies and topography.
+<br>
+(Max Rudolph, 2026/12/21)
