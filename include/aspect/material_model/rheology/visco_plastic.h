@@ -23,6 +23,7 @@
 #include <aspect/material_model/rheology/diffusion_creep.h>
 #include <aspect/material_model/rheology/dislocation_creep.h>
 #include <aspect/material_model/rheology/frank_kamenetskii.h>
+#include <aspect/material_model/rheology/goldsby_kohlstedt.h>
 #include <aspect/material_model/rheology/peierls_creep.h>
 #include <aspect/material_model/rheology/constant_viscosity_prefactors.h>
 #include <aspect/material_model/rheology/compositional_viscosity_prefactors.h>
@@ -333,7 +334,8 @@ namespace aspect
           /**
            * Enumeration for selecting which type of viscous flow law to use.
            * Select between diffusion, dislocation, frank_kamenetskii, composite,
-           * or the minimum of the diffusion and dislocation viscosities.
+           * the minimum of the diffusion and dislocation viscosities, or the
+           * Goldsby-Kohlstedt flow law for ice.
            */
           enum ViscosityScheme
           {
@@ -341,7 +343,8 @@ namespace aspect
             dislocation,
             frank_kamenetskii,
             composite,
-            minimum_diffusion_dislocation
+            minimum_diffusion_dislocation,
+            goldsby_kohlstedt
           };
           /**
            * This variable is read from the parameter file through a parameter called 'Viscous flow law'.
@@ -410,6 +413,7 @@ namespace aspect
           Rheology::DiffusionCreep<dim> diffusion_creep;
           Rheology::DislocationCreep<dim> dislocation_creep;
           std::unique_ptr<Rheology::FrankKamenetskii<dim>> frank_kamenetskii_rheology;
+          std::unique_ptr<Rheology::GoldsbyKohlstedt<dim>> goldsby_kohlstedt_rheology;
 
           /**
            * Whether to include grain boundary sliding in the constitutive formulation.
