@@ -34,7 +34,7 @@ namespace aspect
   {
     template <int dim>
     std::pair<std::vector<double>,std::vector<double>>
-                                                    Geoid<dim>::to_spherical_harmonic_coefficients(const std::vector<std::vector<double>> &spherical_function) const
+    Geoid<dim>::to_spherical_harmonic_coefficients(const std::vector<std::vector<double>> &spherical_function) const
     {
       std::vector<double> cosi(spherical_function.size(),0);
       std::vector<double> sini(spherical_function.size(),0);
@@ -77,8 +77,8 @@ namespace aspect
 
     template <int dim>
     std::pair<std::vector<double>,std::vector<double>>
-                                                    Geoid<dim>::density_contribution (const double /*evaluation_radius*/,
-                                                        const bool /*evaluate_at_surface*/) const
+    Geoid<dim>::density_contribution (const double /*evaluation_radius*/,
+                                      const bool /*evaluate_at_surface*/) const
     {
       Assert(false, ExcNotImplemented());
       return std::make_pair(std::vector<double>(), std::vector<double>());
@@ -87,8 +87,8 @@ namespace aspect
 
     template <>
     std::pair<std::vector<double>,std::vector<double>>
-                                                    Geoid<3>::density_contribution (const double evaluation_radius,
-                                                                                    const bool evaluate_at_surface) const
+    Geoid<3>::density_contribution (const double evaluation_radius,
+                                    const bool evaluate_at_surface) const
     {
       const unsigned int quadrature_degree = this->introspection().polynomial_degree.temperature;
 
@@ -108,7 +108,7 @@ namespace aspect
       in.requested_properties = MaterialModel::MaterialProperties::density;
 
       std::vector<std::vector<double>>
-                                    composition_values(this->n_compositional_fields(), std::vector<double>(quadrature_formula.size()));
+      composition_values(this->n_compositional_fields(), std::vector<double>(quadrature_formula.size()));
 
       // Directly do the global 3d integral over each quadrature point of every cell (different from traditional way to do layer integral).
       // This is necessary because of ASPECT's adaptive mesh refinement feature.
@@ -406,7 +406,7 @@ namespace aspect
                                       std::pair<std::vector<double>,std::vector<double>> &CMB_topography) const
     {
       const std::pair<std::vector<double>,std::vector<double>> CMB_density_integral
-                                                            = density_contribution(inner_radius, /* evaluate_at_surface = */ false);
+        = density_contribution(inner_radius, /* evaluate_at_surface = */ false);
 
       // Mass per area of the topography at each boundary per meter of topography, times the radius of the boundary.
       const double surface_load = (include_surface_topo_contribution ? surface_delta_rho *outer_radius : 0.0);

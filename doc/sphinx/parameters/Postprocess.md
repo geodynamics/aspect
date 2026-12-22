@@ -513,6 +513,15 @@ all|temperature|composition|adiabatic temperature|adiabatic pressure|adiabatic d
 **Documentation:** Option to include the contribution from CMB topography on geoid. The default is true.
 ::::
 
+::::{dropdown} __Parameter:__ {ref}`Include self gravitation<parameters:Postprocess/Geoid/Include_20self_20gravitation>`
+:name: parameters:Postprocess/Geoid/Include_20self_20gravitation
+**Default value:** false
+
+**Pattern:** [Bool]
+
+**Documentation:** Option to include the effect of self-gravitation on the topography that is used to compute the geoid. Density anomalies and topography change the gravitational potential, and the surface and the core-mantle boundary follow the perturbed equipotential surfaces. If true, the postprocessor solves for the surface and CMB topography that is consistent with the perturbed potential, for spherical harmonic degrees two and higher. This can change the geoid at the lowest degrees considerably. The flow itself is not modified, which is exact for incompressible models with a constant reference density, where the perturbed potential only changes the pressure. For models in which the reference density varies with depth, it is an approximation. The output of the dynamic topography postprocessor does not include this effect. This option can not be used if a boundary whose topography is included in the geoid is a free surface.
+::::
+
 ::::{dropdown} __Parameter:__ {ref}`Include surface topography contribution<parameters:Postprocess/Geoid/Include_20surface_20topography_20contribution>`
 :name: parameters:Postprocess/Geoid/Include_20surface_20topography_20contribution
 **Default value:** true
