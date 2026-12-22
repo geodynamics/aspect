@@ -6,6 +6,7 @@ pipeline {
   options {
     timeout(time: 3, unit: 'HOURS')
     disableConcurrentBuilds(abortPrevious: true)
+    skipDefaultCheckout(true)
   }
 
   stages
@@ -85,6 +86,13 @@ pipeline {
                 currentBuild.result='NOT_BUILT'
               }
             }
+          }
+        }
+
+        stage('Prepare workspace') {
+          steps {
+            cleanWs(deleteDirs: true, disableDeferredWipeout: true)
+            checkout scm
           }
         }
 
