@@ -34,7 +34,7 @@ namespace aspect
   {
     template <int dim>
     std::pair<std::vector<double>,std::vector<double>>
-    Geoid<dim>::to_spherical_harmonic_coefficients(const std::vector<std::vector<double>> &spherical_function) const
+                                                    Geoid<dim>::to_spherical_harmonic_coefficients(const std::vector<std::vector<double>> &spherical_function) const
     {
       std::vector<double> cosi(spherical_function.size(),0);
       std::vector<double> sini(spherical_function.size(),0);
@@ -77,7 +77,8 @@ namespace aspect
 
     template <int dim>
     std::pair<std::vector<double>,std::vector<double>>
-    Geoid<dim>::density_contribution (const double &/*outer_radius*/) const
+                                                    Geoid<dim>::density_contribution (const double /*evaluation_radius*/,
+                                                        const bool /*evaluate_at_surface*/) const
     {
       Assert(false, ExcNotImplemented());
       return std::make_pair(std::vector<double>(), std::vector<double>());
@@ -86,7 +87,8 @@ namespace aspect
 
     template <>
     std::pair<std::vector<double>,std::vector<double>>
-    Geoid<3>::density_contribution (const double &outer_radius) const
+                                                    Geoid<3>::density_contribution (const double evaluation_radius,
+                                                                                    const bool evaluate_at_surface) const
     {
       const unsigned int quadrature_degree = this->introspection().polynomial_degree.temperature;
 
@@ -106,7 +108,7 @@ namespace aspect
       in.requested_properties = MaterialModel::MaterialProperties::density;
 
       std::vector<std::vector<double>>
-      composition_values(this->n_compositional_fields(), std::vector<double>(quadrature_formula.size()));
+                                    composition_values(this->n_compositional_fields(), std::vector<double>(quadrature_formula.size()));
 
       // Directly do the global 3d integral over each quadrature point of every cell (different from traditional way to do layer integral).
       // This is necessary because of ASPECT's adaptive mesh refinement feature.
@@ -146,8 +148,15 @@ namespace aspect
                         const double r_q = in.position[q].norm();
                         const double JxW = fe_values.JxW(q);
 
-                        integrated_density_cos_component += density * (1./r_q) * Utilities::pow(r_q/outer_radius,ideg+1) * cos_component * JxW;
-                        integrated_density_sin_component += density * (1./r_q) * Utilities::pow(r_q/outer_radius,ideg+1) * sin_component * JxW;
+                        // The potential of a mass decays as r^-(l+1) above the mass, and as r^l below it.
+                        const double radial_factor = (evaluate_at_surface
+                                                      ?
+                                                      Utilities::pow(r_q/evaluation_radius,ideg+1)
+                                                      :
+                                                      Utilities::pow(evaluation_radius/r_q,ideg));
+
+                        integrated_density_cos_component += density * (1./r_q) * radial_factor * cos_component * JxW;
+                        integrated_density_sin_component += density * (1./r_q) * radial_factor * sin_component * JxW;
                       }
                   }
               SH_density_coecos.push_back(integrated_density_cos_component);
@@ -385,6 +394,77 @@ namespace aspect
 
 
     template <int dim>
+    void
+    Geoid<dim>::add_self_gravitation (const double outer_radius,
+                                      const double inner_radius,
+                                      const double surface_gravity,
+                                      const double CMB_gravity,
+                                      const double surface_delta_rho,
+                                      const double CMB_delta_rho,
+                                      const std::pair<std::vector<double>,std::vector<double>> &surface_density_integral,
+                                      std::pair<std::vector<double>,std::vector<double>> &surface_topography,
+                                      std::pair<std::vector<double>,std::vector<double>> &CMB_topography) const
+    {
+      const std::pair<std::vector<double>,std::vector<double>> CMB_density_integral
+                                                            = density_contribution(inner_radius, /* evaluate_at_surface = */ false);
+
+      // Mass per area of the topography at each boundary per meter of topography, times the radius of the boundary.
+      const double surface_load = (include_surface_topo_contribution ? surface_delta_rho *outer_radius : 0.0);
+      const double CMB_load = (include_CMB_topo_contribution ? CMB_delta_rho *inner_radius : 0.0);
+      const double radius_ratio = inner_radius/outer_radius;
+
+      unsigned int ind = 0;
+      for (unsigned int ideg = min_degree; ideg < max_degree+1; ++ideg)
+        for (unsigned int iord = 0; iord < ideg+1; ++iord, ++ind)
+          {
+            // Degree zero is a change of the reference state. For degree one, the system below is singular
+            // for a consistent gravity profile, because shifting the whole planet does not cause any stress.
+            if (ideg < 2)
+              continue;
+
+            const double surface_factor = 4 * numbers::PI * constants::big_g / (surface_gravity * (2 * ideg + 1));
+            const double CMB_factor = 4 * numbers::PI * constants::big_g / (CMB_gravity * (2 * ideg + 1));
+
+            // Solve (I-A) h = h_dyn + b, where A*h is the height of the equipotential surfaces
+            // caused by the topography, and b the one caused by the density in the model domain.
+            const double m00 = 1. - surface_factor * surface_load;
+            const double m01 = - surface_factor * CMB_load * Utilities::pow(radius_ratio,ideg+1);
+            const double m10 = - CMB_factor * surface_load * Utilities::pow(radius_ratio,ideg);
+            const double m11 = 1. - CMB_factor * CMB_load;
+            const double determinant = m00*m11 - m01*m10;
+
+            AssertThrow (m00 > 0. && m11 > 0. && determinant > 0.,
+                         ExcMessage("The self-gravitating topography is unstable for spherical harmonic degree "
+                                    + Utilities::int_to_string(ideg)
+                                    + ". The density contrasts at the surface and CMB are too large for the "
+                                    "prescribed gravity."));
+
+            const auto solve = [&] (const double surface_density_coefficient,
+                                    const double CMB_density_coefficient,
+                                    double &surface_topography_coefficient,
+                                    double &CMB_topography_coefficient)
+            {
+              // Topography that is not included in the geoid has to remain zero. Its load is zero
+              // as well, so that it does not influence the other boundary.
+              const double rhs_surface = surface_topography_coefficient + surface_factor * surface_density_coefficient;
+              const double rhs_CMB = CMB_topography_coefficient + CMB_factor * CMB_density_coefficient;
+
+              if (include_surface_topo_contribution)
+                surface_topography_coefficient = (m11 * rhs_surface - m01 * rhs_CMB) / determinant;
+              if (include_CMB_topo_contribution)
+                CMB_topography_coefficient = (m00 * rhs_CMB - m10 * rhs_surface) / determinant;
+            };
+
+            solve (surface_density_integral.first[ind], CMB_density_integral.first[ind],
+                   surface_topography.first[ind], CMB_topography.first[ind]);
+            solve (surface_density_integral.second[ind], CMB_density_integral.second[ind],
+                   surface_topography.second[ind], CMB_topography.second[ind]);
+          }
+    }
+
+
+
+    template <int dim>
     std::pair<std::string,std::string>
     Geoid<dim>::execute (TableHandler &)
     {
@@ -416,7 +496,7 @@ namespace aspect
       const double G = aspect::constants::big_g;
 
       // Get the spherical harmonic coefficients of the density contribution.
-      std::pair<std::vector<double>,std::vector<double>> SH_density_coes = density_contribution(outer_radius);
+      std::pair<std::vector<double>,std::vector<double>> SH_density_coes = density_contribution(outer_radius, /* evaluate_at_surface = */ true);
       std::pair<double, std::pair<std::vector<double>,std::vector<double>>> SH_surface_topo_coes;
       std::pair<double, std::pair<std::vector<double>,std::vector<double>>> SH_CMB_topo_coes;
 
@@ -435,6 +515,20 @@ namespace aspect
       // and the spherical harmonic output of the surface and CMB topography contribution to geoid.
       surface_delta_rho =  SH_surface_topo_coes.first - density_above;
       CMB_delta_rho = density_below - SH_CMB_topo_coes.first;
+
+      if (include_self_gravitation == true)
+        {
+          Point<dim> CMB_point;
+          CMB_point[0] = inner_radius;
+          const double CMB_gravity = this->get_gravity_model().gravity_vector(CMB_point).norm();
+
+          add_self_gravitation (outer_radius, inner_radius,
+                                surface_gravity, CMB_gravity,
+                                surface_delta_rho, CMB_delta_rho,
+                                SH_density_coes,
+                                SH_surface_topo_coes.second,
+                                SH_CMB_topo_coes.second);
+        }
 
       // Compute the spherical harmonic coefficients of geoid anomaly.
       std::vector<double> density_anomaly_contribution_coecos;
@@ -937,6 +1031,20 @@ namespace aspect
           prm.declare_entry("Include CMB topography contribution", "true",
                             Patterns::Bool(),
                             "Option to include the contribution from CMB topography on geoid. The default is true.");
+          prm.declare_entry("Include self gravitation", "false",
+                            Patterns::Bool(),
+                            "Option to include the effect of self-gravitation on the topography that is used to compute "
+                            "the geoid. Density anomalies and topography change the gravitational potential, and the "
+                            "surface and the core-mantle boundary follow the perturbed equipotential surfaces. "
+                            "If true, the postprocessor solves for the surface and CMB topography that is consistent "
+                            "with the perturbed potential, for spherical harmonic degrees two and higher. This can change "
+                            "the geoid at the lowest degrees considerably. "
+                            "The flow itself is not modified, which is exact for incompressible models with a "
+                            "constant reference density, where the perturbed potential only changes the pressure. "
+                            "For models in which the reference density varies with depth, it is an approximation. "
+                            "The output of the dynamic topography postprocessor does not include this effect. "
+                            "This option can not be used if a boundary whose topography is included in the geoid "
+                            "is a free surface.");
           prm.declare_entry("Maximum degree","20",
                             Patterns::Integer (0),
                             "This parameter can be a random positive integer. However, the value normally should not exceed the maximum "
@@ -1000,6 +1108,7 @@ namespace aspect
         {
           include_surface_topo_contribution = prm.get_bool ("Include surface topography contribution");
           include_CMB_topo_contribution = prm.get_bool ("Include CMB topography contribution");
+          include_self_gravitation = prm.get_bool ("Include self gravitation");
           max_degree = prm.get_integer ("Maximum degree");
           min_degree = prm.get_integer ("Minimum degree");
           output_in_lat_lon = prm.get_bool ("Output data in geographical coordinates");
@@ -1032,6 +1141,14 @@ namespace aspect
 
               use_free_surface_topography = mesh_deformation_boundaries.find(surface_id) != mesh_deformation_boundaries.end();
               use_free_CMB_topography = mesh_deformation_boundaries.find(bottom_id) != mesh_deformation_boundaries.end();
+
+              AssertThrow (!(include_self_gravitation
+                             &&
+                             ((include_surface_topo_contribution && use_free_surface_topography)
+                              ||
+                              (include_CMB_topo_contribution && use_free_CMB_topography))),
+                           ExcMessage("The geoid postprocessor can not include self-gravitation if the topography of a "
+                                      "free surface is included in the geoid."));
             }
         }
     }

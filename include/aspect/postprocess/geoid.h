@@ -149,6 +149,14 @@ namespace aspect
         bool include_CMB_topo_contribution;
 
         /**
+         * A parameter to control whether the topography used for the geoid accounts for self-gravitation,
+         * i.e., for the deflection of the equipotential surfaces at the surface and CMB.
+         *
+         * This variable is read from the parameter file through a parameter called 'Include self gravitation'.
+         */
+        bool include_self_gravitation;
+
+        /**
          * A parameter to specify if the top boundary is an active free surface
          */
         bool use_free_surface_topography;
@@ -165,15 +173,44 @@ namespace aspect
          * The outer vector stores the inner vector associated with each quadrature point on a spherical surface.
          */
         std::pair<std::vector<double>,std::vector<double>>
-        to_spherical_harmonic_coefficients(const std::vector<std::vector<double>> &spherical_function) const;
+                                                        to_spherical_harmonic_coefficients(const std::vector<std::vector<double>> &spherical_function) const;
 
         /**
          * Function to compute the density contribution in spherical harmonic expansion throughout the mantle
-         * The input outer radius is needed to evaluate the density integral contribution of whole model domain at the surface
+         * The input evaluation radius is the radius at which the gravitational potential of the density is needed.
+         * It has to be either the outer radius of the model domain (if @p evaluate_at_surface is true, so that all of
+         * the density lies below the evaluation radius), or the inner radius (if it is false, so that all of the
+         * density lies above it).
          * This function returns a pair containing real spherical harmonics of density integral (cos and sin part) from min degree to max degree.
          */
         std::pair<std::vector<double>,std::vector<double>>
-        density_contribution (const double &outer_radius) const;
+                                                        density_contribution (const double evaluation_radius,
+                                                                              const bool evaluate_at_surface) const;
+
+        /**
+         * Function to add the effect of self-gravitation to the topography coefficients.
+         *
+         * The dynamic topography postprocessor computes the topography that balances the flow-induced normal stress
+         * under a purely radial gravity. In a self-gravitating planet, the density anomalies and the topography
+         * also perturb the gravitational potential, and the topography follows the perturbed equipotential
+         * surfaces: $h_i = h_i^\text{dyn} + U_i/g_i$ at the surface and the CMB. Because $U_i$ depends on the topography
+         * of both boundaries, this is a linear system with two unknowns for each spherical harmonic coefficient.
+         *
+         * The topography coefficients of degrees two and higher in @p surface_topography and @p CMB_topography
+         * are replaced by the solution of this system. Topography that is not included in the geoid
+         * stays zero. The input @p surface_density_integral contains the result of
+         * density_contribution() for the surface.
+         */
+        void
+        add_self_gravitation (const double outer_radius,
+                              const double inner_radius,
+                              const double surface_gravity,
+                              const double CMB_gravity,
+                              const double surface_delta_rho,
+                              const double CMB_delta_rho,
+                              const std::pair<std::vector<double>,std::vector<double>> &surface_density_integral,
+                              std::pair<std::vector<double>,std::vector<double>> &surface_topography,
+                              std::pair<std::vector<double>,std::vector<double>> &CMB_topography) const;
 
         /**
          * Function to compute the surface and CMB topography contribution in spherical harmonic expansion
