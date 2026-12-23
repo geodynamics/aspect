@@ -642,6 +642,33 @@ namespace aspect
       fill_newton_and_dilation_data(simulator, matrix_free, active_cell_data);
       fill_free_surface_data(simulator, matrix_free, active_cell_data);
     }
+
+
+
+    template <int dim, typename number>
+    bool
+    get_active_cell_viscosities(const MatrixFree<dim, double> &matrix_free,
+                                const OperatorCellData<dim, number> &active_cell_data,
+                                const typename Triangulation<dim>::active_cell_iterator &cell,
+                                std::vector<double> &viscosities)
+    {
+      if (active_cell_data.viscosity.empty())
+        return false;
+
+      const unsigned int index = matrix_free.get_matrix_free_cell_index(cell);
+      const unsigned int lane_size = VectorizedArray<number>::size();
+      const unsigned int cell_index = index / lane_size;
+      const unsigned int lane = index % lane_size;
+
+      const bool constant_per_cell = active_cell_data.viscosity.size(1) == 1;
+      Assert(constant_per_cell || active_cell_data.viscosity.size(1) == viscosities.size(),
+             ExcDimensionMismatch(active_cell_data.viscosity.size(1), viscosities.size()));
+
+      for (unsigned int q=0; q<viscosities.size(); ++q)
+        viscosities[q] = active_cell_data.viscosity(cell_index, constant_per_cell ? 0 : q)[lane];
+
+      return true;
+    }
   }
 
 
@@ -1517,7 +1544,12 @@ namespace aspect
       const MatrixFree<dim, double> &, \
       dealii::LinearAlgebra::distributed::Vector<double> &, \
       MatrixFreeStokesOperators::OperatorCellData<dim, GMGNumberType> &, \
-      double &, double &);
+      double &, double &); \
+  template bool MatrixFreeStokesOperators::get_active_cell_viscosities<dim, GMGNumberType>( \
+      const MatrixFree<dim, double> &, \
+      const MatrixFreeStokesOperators::OperatorCellData<dim, GMGNumberType> &, \
+      const typename Triangulation<dim>::active_cell_iterator &, \
+      std::vector<double> &);
 
   ASPECT_INSTANTIATE(INSTANTIATE)
 

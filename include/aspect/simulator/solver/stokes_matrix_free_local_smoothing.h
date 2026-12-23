@@ -161,6 +161,13 @@ namespace aspect
       std::size_t get_cell_data_memory_consumption() const override;
 
       /**
+       * Return the viscosities that the Stokes operator uses on an active cell.
+       */
+      bool
+      get_active_cell_viscosities(const typename Triangulation<dim>::active_cell_iterator &cell,
+                                  std::vector<double> &viscosities) const override;
+
+      /**
        * Return the velocity DoFHandler used by the multigrid hierarchy.
        */
       const DoFHandler<dim> &get_velocity_multigrid_dof_handler() const

@@ -1,0 +1,16 @@
+# This test is the reference for dynamic_topography_project_q1.prm. It uses
+# the viscosity without averaging, which requires the AMG solver. The computed
+# dynamic topography of the two tests has to be the same up to the tolerance
+# of the linear solver.
+
+include $ASPECT_SOURCE_DIR/tests/postprocess/dynamic_topography_project_q1.prm
+
+subsection Material model
+  set Material averaging = none
+end
+
+subsection Solver parameters
+  subsection Stokes solver parameters
+    set Stokes solver type = block AMG
+  end
+end

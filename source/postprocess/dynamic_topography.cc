@@ -17,6 +17,7 @@
 #include <aspect/geometry_model/interface.h>
 #include <aspect/gravity_model/interface.h>
 #include <aspect/postprocess/boundary_pressures.h>
+#include <aspect/simulator/solver/stokes_matrix_free.h>
 #include <aspect/utilities.h>
 
 #include <deal.II/base/quadrature_lib.h>
@@ -108,6 +109,11 @@ namespace aspect
       visualization_values.reinit(this->get_triangulation().n_active_cells());
       visualization_values = 0.;
 
+      const MaterialModel::MaterialAveraging::AveragingOperation material_averaging = this->get_parameters().material_averaging;
+      const bool use_viscosity_of_gmg_solver = this->is_stokes_matrix_free() &&
+                                               (material_averaging == MaterialModel::MaterialAveraging::project_to_Q1 ||
+                                                material_averaging == MaterialModel::MaterialAveraging::project_to_Q1_only_viscosity);
+
       // Loop over all of the surface cells and if one less than h/3 away from
       // one of the top or bottom boundaries, assemble CBF system for it.
       for (const auto &cell : this->get_dof_handler().active_cell_iterators())
@@ -150,12 +156,17 @@ namespace aspect
             // of the Stokes system. The CBF method computes the residual of the
             // Stokes equations, and this is only correct if the coefficients are
             // the ones that were used to compute the velocity and pressure.
-            MaterialModel::MaterialAveraging::average (this->get_parameters().material_averaging,
+            MaterialModel::MaterialAveraging::average (material_averaging,
                                                        cell,
                                                        fe_volume_values.get_quadrature(),
                                                        fe_volume_values.get_mapping(),
                                                        in_volume.requested_properties,
                                                        out_volume);
+
+            // The GMG solver projects the viscosity to Q1 in a different way than
+            // the function above, so use the viscosity of the solver in this case.
+            if (use_viscosity_of_gmg_solver)
+              this->get_stokes_matrix_free().get_active_cell_viscosities(cell, out_volume.viscosities);
 
             // Get solution values for the divergence of the velocity, which is not
             // computed by the material model.
