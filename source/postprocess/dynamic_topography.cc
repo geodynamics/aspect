@@ -146,6 +146,17 @@ namespace aspect
             in_volume.requested_properties = MaterialModel::MaterialProperties::density | MaterialModel::MaterialProperties::viscosity;
             this->get_material_model().evaluate(in_volume, out_volume);
 
+            // Average the material properties in the same way as in the assembly
+            // of the Stokes system. The CBF method computes the residual of the
+            // Stokes equations, and this is only correct if the coefficients are
+            // the ones that were used to compute the velocity and pressure.
+            MaterialModel::MaterialAveraging::average (this->get_parameters().material_averaging,
+                                                       cell,
+                                                       fe_volume_values.get_quadrature(),
+                                                       fe_volume_values.get_mapping(),
+                                                       in_volume.requested_properties,
+                                                       out_volume);
+
             // Get solution values for the divergence of the velocity, which is not
             // computed by the material model.
             fe_volume_values[this->introspection().extractors.velocities].get_function_divergences (this->get_solution(), div_solution);

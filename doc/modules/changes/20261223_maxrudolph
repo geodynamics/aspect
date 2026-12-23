@@ -1,0 +1,11 @@
+Fixed: The dynamic topography postprocessor now averages the viscosity
+and density within each cell as selected by the 'Material averaging'
+parameter, like the assembly of the Stokes system does. Previously, it
+computed the boundary stress from the unaveraged material properties,
+which led to wrong values of the dynamic topography, and of the geoid
+computed from it, if these properties varied within the cells at the
+top or bottom boundary. This also affected models that did not set the
+parameter, because the default of the geometric multigrid Stokes solver
+is to average the viscosity.
+<br>
+(Max Rudolph, 2026/12/23)
