@@ -38,14 +38,22 @@ namespace aspect
         material_inputs.resize (1, this->n_compositional_fields());
         material_outputs.resize (1, this->n_compositional_fields(), true);
 
-        AssertThrow(this->introspection().compositional_name_exists("basalt") &&
-                    this->introspection().compositional_name_exists("harzburgite"),
-                    ExcMessage("The particle property <crust and lithosphere formation> "
-                               "can only be used if there are compositional fields named "
-                               "'basalt' and 'harzburgite'."));
+        AssertThrow(this->introspection().compositional_name_exists("basalt"),
+                    ExcMessage("The reaction model <crust and lithosphere formation> "
+                               "can only be used if there is a compositional field named "
+                               "'basalt'."));
+
+        AssertThrow(this->introspection().compositional_name_exists("harzburgite") ||
+                    crust_lithosphere_formation->is_background_field_harzburgite(),
+                    ExcMessage("The reaction model <crust and lithosphere formation> "
+                               "can only be used if there is a compositional field named "
+                               "'harzburgite', or, if your background field is harzburgite. "
+                               "If your background field is harzburgite, please set "
+                               "the parameter 'Background field is harzburgite' to true."));
 
         basalt_index = this->introspection().compositional_index_for_name("basalt");
-        harzburgite_index = this->introspection().compositional_index_for_name("harzburgite");
+        if (!crust_lithosphere_formation->is_background_field_harzburgite())
+          harzburgite_index = this->introspection().compositional_index_for_name("harzburgite");
       }
 
 
@@ -57,7 +65,8 @@ namespace aspect
       {
         // Set the initial composition to the initial basalt and harzburgite fractions.
         data.push_back(this->get_initial_composition_manager().initial_composition(position,basalt_index));
-        data.push_back(this->get_initial_composition_manager().initial_composition(position,harzburgite_index));
+        if (!crust_lithosphere_formation->is_background_field_harzburgite())
+          data.push_back(this->get_initial_composition_manager().initial_composition(position,harzburgite_index));
       }
 
 
@@ -90,7 +99,8 @@ namespace aspect
               material_inputs.composition[p][n] = inputs.solution[p][this->introspection().component_indices.compositional_fields[n]];
 
             material_inputs.composition[p][basalt_index] = particle.get_properties()[this->data_position];
-            material_inputs.composition[p][harzburgite_index] = particle.get_properties()[this->data_position+1];
+            if (!crust_lithosphere_formation->is_background_field_harzburgite())
+              material_inputs.composition[p][harzburgite_index] = particle.get_properties()[this->data_position+1];
 
             Tensor<2,dim> grad_u;
             for (unsigned int d=0; d<dim; ++d)
@@ -101,7 +111,8 @@ namespace aspect
             // We assume that the only reactions come from the
             // crust and lithosphere formation reaction model.
             material_outputs.reaction_terms[p][basalt_index] = 0.0;
-            material_outputs.reaction_terms[p][harzburgite_index] = 0.0;
+            if (!crust_lithosphere_formation->is_background_field_harzburgite())
+              material_outputs.reaction_terms[p][harzburgite_index] = 0.0;
 
             ++p;
           }
@@ -113,7 +124,8 @@ namespace aspect
         for (auto &particle: particles)
           {
             particle.get_properties()[this->data_position] += material_outputs.reaction_terms[p][basalt_index];
-            particle.get_properties()[this->data_position+1] += material_outputs.reaction_terms[p][harzburgite_index];
+            if (!crust_lithosphere_formation->is_background_field_harzburgite())
+              particle.get_properties()[this->data_position+1] += material_outputs.reaction_terms[p][harzburgite_index];
             ++p;
           }
       }
@@ -135,7 +147,7 @@ namespace aspect
       {
         if (property_component == 0)
           return AdvectionField::composition(basalt_index);
-        else if (property_component == 1)
+        else if (property_component == 1 && !crust_lithosphere_formation->is_background_field_harzburgite())
           return AdvectionField::composition(harzburgite_index);
         else
           {
@@ -171,6 +183,8 @@ namespace aspect
       std::vector<std::pair<std::string, unsigned int>>
       CrustLithosphereFormation<dim>::get_property_information() const
       {
+        if (crust_lithosphere_formation->is_background_field_harzburgite())
+          return {{"basalt",1}};
         return {{"basalt",1}, {"harzburgite",1}};
       }
 
