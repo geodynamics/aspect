@@ -756,6 +756,33 @@ namespace aspect
 
 
     /**
+     * Reusable input and output buffers for material model evaluations.
+     * Store these in Utilities::ScratchSpace to reuse allocated memory while
+     * giving concurrent and nested evaluations independent buffers.
+     *
+     * Both buffers initially contain zero evaluation points and zero
+     * compositional fields. Before each evaluation, callers must resize the
+     * buffers and populate the inputs, including the requested properties.
+     * Reused scratch objects retain their previous contents, so callers must
+     * also manage any additional inputs and outputs required by the evaluation.
+     */
+    template <int dim>
+    struct MaterialModelScratchData
+    {
+      /**
+       * Inputs to be populated for the current material model evaluation.
+       */
+      MaterialModelInputs<dim> inputs {0,0};
+
+      /**
+       * Outputs to be filled by the current material model evaluation.
+       */
+      MaterialModelOutputs<dim> outputs {0,0};
+    };
+
+
+
+    /**
      * A namespace in which we define how material model outputs should be
      * averaged on each cell.
      *
