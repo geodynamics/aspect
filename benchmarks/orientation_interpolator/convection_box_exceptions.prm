@@ -1,0 +1,46 @@
+include $ASPECT_SOURCE_DIR/benchmarks/orientation_interpolator/convection_box_orthorhombic.prm
+
+set Output directory         = $ASPECT_SOURCE_DIR/benchmarks/orientation_interpolator/output-convection-box-exceptions
+
+############### Compositional fields
+
+# only average quaternions and no other scalar
+# only cast one quaternion component to fields
+subsection Compositional fields
+  set Number of fields = 2
+  set Names of fields = qx, water
+  set Compositional field methods = particles, static
+  set Mapped particle properties = qx:cpo mineral 0 q.n[0]
+  set Types of fields = generic, generic
+end
+
+subsection Initial composition model
+  set List of model names = function
+
+  subsection Function
+    set Function expression = 0; 0
+  end
+end
+
+############### Discretization
+
+subsection Discretization
+  set Composition polynomial degree = 0, 0
+  set Use discontinuous composition discretization = true, true
+end
+
+############### Particles
+
+
+subsection Particles
+  set List of particle properties = crystal preferred orientation, cpo bingham average, integrated strain invariant
+  set Interpolation scheme          = quaternion average
+
+  # use the qudratic least squares average with no scalar properties
+  # this ensures that there is no crash when no properties are passed
+  subsection Interpolator
+    subsection Quaternion average
+      set Base interpolation scheme = quadratic least squares
+    end
+  end
+end
