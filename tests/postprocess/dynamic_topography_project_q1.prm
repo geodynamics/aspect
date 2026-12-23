@@ -1,0 +1,103 @@
+# A test that verifies that the dynamic topography postprocessor uses the
+# viscosity of the GMG solver if the viscosity is projected to Q1.
+#
+# The viscosity is a linear function of depth, and increases by a factor of
+# 26 within the cells at the top boundary. The projection to Q1 in the GMG
+# solver does not change such a viscosity. The computed dynamic topography
+# therefore has to be the same up to the tolerance of the linear solver as in
+# the test dynamic_topography_project_q1_reference.prm, which does not average
+# the viscosity. This is not the case if the postprocessor uses the function
+# MaterialAveraging::average(), because it also limits the projected
+# viscosity at the vertices of the cells.
+
+set Dimension                              = 2
+set End time                               = 0
+set Adiabatic surface temperature          = 1600
+set Pressure normalization                 = surface
+set Surface pressure                       = 0
+set Use years instead of seconds           = false
+set Nonlinear solver scheme                = single Advection, single Stokes
+
+subsection Formulation
+  set Formulation = Boussinesq approximation
+end
+
+subsection Geometry model
+  set Model name = box
+
+  subsection Box
+    set X extent      = 1600000
+    set Y extent      = 800000
+    set X repetitions = 2
+  end
+end
+
+subsection Mesh refinement
+  set Initial global refinement   = 2
+  set Initial adaptive refinement = 0
+end
+
+subsection Gravity model
+  set Model name = vertical
+
+  subsection Vertical
+    set Magnitude = 10
+  end
+end
+
+subsection Boundary temperature model
+  set Fixed temperature boundary indicators = bottom, top
+  set List of model names                   = box
+
+  subsection Box
+    set Bottom temperature = 1600
+    set Top temperature    = 1600
+  end
+end
+
+subsection Boundary velocity model
+  set Tangential velocity boundary indicators = left, right, bottom, top
+end
+
+subsection Initial temperature model
+  set List of model names = function
+
+  subsection Function
+    set Variable names      = x,y
+    set Function constants  = pi=3.14159265359, L=1.6e6, H=8e5
+    set Function expression = 1600 + 100*cos(pi*x/L)*sin(pi*y/H)
+  end
+end
+
+subsection Material model
+  set Model name         = depth dependent
+  set Material averaging = project to Q1 only viscosity
+
+  subsection Depth dependent model
+    set Base model              = simple
+    set Depth dependence method = Function
+    set Reference viscosity     = 1e21
+
+    subsection Viscosity depth function
+      set Function expression = 1e20*(1+100*x/8e5)
+    end
+  end
+
+  subsection Simple model
+    set Reference density             = 3300
+    set Reference temperature         = 1600
+    set Thermal expansion coefficient = 3e-5
+    set Viscosity                     = 1e21
+  end
+end
+
+subsection Solver parameters
+  subsection Stokes solver parameters
+    set Stokes solver type      = block GMG
+    set Linear solver tolerance = 1e-10
+  end
+end
+
+subsection Postprocess
+  set List of postprocessors = dynamic topography
+end

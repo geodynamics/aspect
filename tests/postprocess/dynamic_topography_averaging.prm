@@ -1,0 +1,105 @@
+# A test that verifies that the dynamic topography postprocessor takes
+# into account the material averaging that is used for the solution of
+# the Stokes system.
+#
+# The model has four layers of cells, and the viscosity varies by two
+# orders of magnitude within each cell at the top and bottom boundaries.
+# The cells have three quadrature points in the vertical direction, at
+# 11.3%, 50% and 88.7% of their height. Each of these points in the cells
+# at the top and bottom boundaries lies in a different viscosity layer.
+# The harmonic average of the viscosity in these cells is therefore
+# 3 / (1/1e22 + 1/1e21 + 1/1e20) = 2.7027027e20 Pa s.
+#
+# The test dynamic_topography_preaveraged.prm uses this value as the
+# input viscosity. The computed dynamic topography of the two tests has to
+# be the same up to the tolerance of the linear solver.
+
+set Dimension                              = 2
+set End time                               = 0
+set Adiabatic surface temperature          = 1600
+set Pressure normalization                 = surface
+set Surface pressure                       = 0
+set Use years instead of seconds           = false
+set Nonlinear solver scheme                = single Advection, single Stokes
+
+subsection Formulation
+  set Formulation = Boussinesq approximation
+end
+
+subsection Geometry model
+  set Model name = box
+
+  subsection Box
+    set X extent      = 1600000
+    set Y extent      = 800000
+    set X repetitions = 2
+  end
+end
+
+subsection Mesh refinement
+  set Initial global refinement   = 2
+  set Initial adaptive refinement = 0
+end
+
+subsection Gravity model
+  set Model name = vertical
+
+  subsection Vertical
+    set Magnitude = 10
+  end
+end
+
+subsection Boundary temperature model
+  set Fixed temperature boundary indicators = bottom, top
+  set List of model names                   = box
+
+  subsection Box
+    set Bottom temperature = 1600
+    set Top temperature    = 1600
+  end
+end
+
+subsection Boundary velocity model
+  set Tangential velocity boundary indicators = left, right, bottom, top
+end
+
+subsection Initial temperature model
+  set List of model names = function
+
+  subsection Function
+    set Variable names      = x,y
+    set Function constants  = pi=3.14159265359, L=1.6e6, H=8e5
+    set Function expression = 1600 + 100*cos(pi*x/L)*sin(pi*y/H)
+  end
+end
+
+subsection Material model
+  set Model name         = depth dependent
+  set Material averaging = harmonic average only viscosity
+
+  subsection Depth dependent model
+    set Base model              = simple
+    set Depth dependence method = List
+    set Depth list              = 6e4,  1.4e5, 2e5,  6e5,  6.6e5, 7.4e5, 8e5
+    set Viscosity list          = 1e22, 1e21,  1e20, 1e21, 1e20,  1e21,  1e22
+    set Reference viscosity     = 1e21
+  end
+
+  subsection Simple model
+    set Reference density             = 3300
+    set Reference temperature         = 1600
+    set Thermal expansion coefficient = 3e-5
+    set Viscosity                     = 1e21
+  end
+end
+
+subsection Solver parameters
+  subsection Stokes solver parameters
+    set Stokes solver type      = block GMG
+    set Linear solver tolerance = 1e-10
+  end
+end
+
+subsection Postprocess
+  set List of postprocessors = dynamic topography
+end

@@ -1213,6 +1213,9 @@ namespace aspect
   template <int dim, int velocity_degree>
   void StokesMatrixFreeHandlerGlobalCoarseningImplementation<dim, velocity_degree>::setup_dofs()
   {
+    // The stored coefficients belong to the previous mesh.
+    active_cell_data.clear();
+
     setup_multigrid_dofs();
     setup_operators();
     setup_mg_transfers();
@@ -1543,6 +1546,20 @@ namespace aspect
       total += level_cell_data[level].memory_consumption();
 
     return total;
+  }
+
+
+
+  template <int dim, int velocity_degree>
+  bool
+  StokesMatrixFreeHandlerGlobalCoarseningImplementation<dim, velocity_degree>::
+  get_active_cell_viscosities (const typename Triangulation<dim>::active_cell_iterator &cell,
+                               std::vector<double> &viscosities) const
+  {
+    return MatrixFreeStokesOperators::get_active_cell_viscosities(*stokes_matrix.get_matrix_free(),
+                                                                  active_cell_data,
+                                                                  cell,
+                                                                  viscosities);
   }
 
 

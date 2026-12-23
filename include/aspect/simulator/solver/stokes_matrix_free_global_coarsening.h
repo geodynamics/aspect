@@ -156,6 +156,13 @@ namespace aspect
        */
       std::size_t get_cell_data_memory_consumption() const override;
 
+      /**
+       * Return the viscosities that the Stokes operator uses on an active cell.
+       */
+      bool
+      get_active_cell_viscosities(const typename Triangulation<dim>::active_cell_iterator &cell,
+                                  std::vector<double> &viscosities) const override;
+
     private:
       /**
        * Methods for solving the velocity block on the coarsest GMG level.

@@ -1,0 +1,11 @@
+# Like dynamic_topography_project_q1.prm, but with the global coarsening
+# variant of the GMG solver and with two MPI processes.
+# MPI: 2
+
+include $ASPECT_SOURCE_DIR/tests/postprocess/dynamic_topography_project_q1.prm
+
+subsection Solver parameters
+  subsection Stokes solver parameters
+    set Stokes GMG type = global coarsening
+  end
+end

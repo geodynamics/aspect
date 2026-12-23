@@ -94,6 +94,23 @@ namespace aspect
        * equation data like viscosity to be able to apply the operators.
        */
       virtual std::size_t get_cell_data_memory_consumption() const = 0;
+
+      /**
+       * Copy the viscosities that the Stokes operator uses on the given
+       * locally owned active cell into @p viscosities, which has to have one
+       * entry per quadrature point of introspection().quadratures.velocities.
+       *
+       * These are the values of the last call to assemble(), after averaging
+       * and projection. If the viscosity is projected to Q1, they differ from
+       * the result of MaterialModel::MaterialAveraging::average(), because
+       * the two limit the projected values in different ways.
+       *
+       * Return false and leave @p viscosities unchanged if assemble() has not
+       * been called since the last call to setup_dofs().
+       */
+      virtual bool
+      get_active_cell_viscosities(const typename Triangulation<dim>::active_cell_iterator &cell,
+                                  std::vector<double> &viscosities) const = 0;
   };
 
   /**

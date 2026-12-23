@@ -234,6 +234,19 @@ namespace aspect
                          OperatorCellData<dim, number> &level_cell_data);
 
     /**
+     * Copy the viscosities stored in @p active_cell_data for the given active
+     * cell into @p viscosities, which has to have one entry per quadrature
+     * point of the velocity quadrature formula. Return false and leave
+     * @p viscosities unchanged if @p active_cell_data has not been filled.
+     */
+    template <int dim, typename number>
+    bool
+    get_active_cell_viscosities(const MatrixFree<dim, double> &matrix_free,
+                                const OperatorCellData<dim, number> &active_cell_data,
+                                const typename Triangulation<dim>::active_cell_iterator &cell,
+                                std::vector<double> &viscosities);
+
+    /**
      * Operator for the entire Stokes block.
      */
     template <int dim, int degree_v, typename number>

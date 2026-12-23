@@ -1,0 +1,15 @@
+# This test is the reference for dynamic_topography_averaging.prm. It uses
+# the harmonic average of the viscosity in the cells at the top and bottom
+# boundaries as the input viscosity, so that the viscosity is constant in
+# each cell and the material averaging has no effect. The computed dynamic
+# topography of the two tests has to be the same up to the tolerance of
+# the linear solver.
+
+include $ASPECT_SOURCE_DIR/tests/postprocess/dynamic_topography_averaging.prm
+
+subsection Material model
+  subsection Depth dependent model
+    set Depth list     = 2e5,             6e5,  8e5
+    set Viscosity list = 2.7027027027e20, 1e21, 2.7027027027e20
+  end
+end

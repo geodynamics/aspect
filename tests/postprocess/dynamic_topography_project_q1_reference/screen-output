@@ -1,0 +1,17 @@
+
+Number of active cells: 32 (on 3 levels)
+Number of degrees of freedom: 504 (306+45+153)
+
+*** Timestep 0:  t=0 seconds, dt=0 seconds
+   Solving temperature system... 0 iterations.
+   Rebuilding Stokes preconditioner...
+   Solving Stokes system (AMG)... 16+0 iterations.
+
+   Postprocessing:
+     Pressure at top/bottom of domain: -2.747e-09 Pa, 2.64e+10 Pa
+     Computing dynamic topography      
+
+Termination requested by criterion: end time
+
+
+

@@ -1,0 +1,12 @@
+Fixed: The dynamic topography postprocessor now computes the boundary
+stress from the same averaged viscosity and density as the Stokes solver,
+as selected by the 'Material averaging' parameter. If the geometric
+multigrid solver projects the viscosity to Q1, the postprocessor uses
+the viscosity stored in the solver. Previously, it used the unaveraged
+material properties, which led to wrong values of the dynamic
+topography, and of the geoid computed from it, if these properties
+varied within the cells at the top or bottom boundary. This also
+affected models that did not set the parameter, because the default of
+the geometric multigrid Stokes solver is to average the viscosity.
+<br>
+(Max Rudolph, 2026/12/23)
