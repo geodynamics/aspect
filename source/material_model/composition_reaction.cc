@@ -96,7 +96,9 @@ namespace aspect
 
               // Fill reaction rate outputs instead of the reaction terms if we use operator splitting
               // (and then set the latter to zero).
-              if (this->get_parameters().use_operator_splitting)
+              // If other fields than the first two compositional fields use operator splitting,
+              // the reaction rates are set to zero because the reaction_terms would be zero.
+              if (this->get_parameters().use_operator_splitting[AdvectionField::composition(c).field_index()])
                 {
                   if (reaction_rate_out != nullptr)
                     reaction_rate_out->reaction_rates[i][c] = (this->get_timestep_number() > 0
@@ -210,6 +212,28 @@ namespace aspect
       if ((composition_viscosity_prefactor_1 != 1.0) ||
           (composition_viscosity_prefactor_2 != 1.0))
         this->model_dependence.viscosity |= NonlinearDependence::compositional_fields;
+
+
+      if (this->n_compositional_fields() >= 2 &&
+          (this->get_parameters().use_operator_splitting[AdvectionField::composition(0).field_index()] ||
+           this->get_parameters().use_operator_splitting[AdvectionField::composition(1).field_index()]))
+        {
+          AssertThrow(this->get_parameters().reaction_solver_type[AdvectionField::composition(1).field_index()] == this->get_parameters().reaction_solver_type[AdvectionField::composition(0).field_index()] &&
+                      this->get_parameters().reaction_strategy[AdvectionField::composition(1).field_index()] == this->get_parameters().reaction_strategy[AdvectionField::composition(0).field_index()],
+                      ExcMessage("Material model Composition Reaction requires that operator splitting settings are the same for first two compositional fields."));
+
+          if (this->get_parameters().reaction_solver_type[AdvectionField::composition(0).field_index()] == Parameters<dim>::ReactionSolverType::fixed_step)
+            {
+              AssertThrow(this->get_parameters().reaction_time_step[AdvectionField::composition(1).field_index()] == this->get_parameters().reaction_time_step[AdvectionField::composition(0).field_index()] &&
+                          this->get_parameters().reaction_steps_per_advection_step[AdvectionField::composition(1).field_index()] == this->get_parameters().reaction_steps_per_advection_step[AdvectionField::composition(0).field_index()],
+                          ExcMessage("Material model Composition Reaction requires that fixed_step reaction solver settings are the same for first two compositional fields."));
+            }
+          else if (this->get_parameters().reaction_solver_type[AdvectionField::composition(0).field_index()] == Parameters<dim>::ReactionSolverType::ARKode)
+            {
+              AssertThrow(this->get_parameters().ARKode_relative_tolerance[AdvectionField::composition(1).field_index()] == this->get_parameters().ARKode_relative_tolerance[AdvectionField::composition(0).field_index()],
+                          ExcMessage("Material model Composition Reaction requires that ARKode reaction solver settings are the same for first two compositional fields."));
+            }
+        }
     }
 
 
@@ -217,13 +241,18 @@ namespace aspect
     void
     CompositionReaction<dim>::create_additional_named_outputs (MaterialModel::MaterialModelOutputs<dim> &out) const
     {
-      if (this->get_parameters().use_operator_splitting
-          && out.template has_additional_output_object<ReactionRateOutputs<dim>>() == false)
+      // The material model computes non-zero reaction terms/rates for the first up to two compositional fields.
+      // Create a ReactionRateOutputs object if any compositional field uses operator splitting.
+      for (unsigned int c=0; c<this->n_compositional_fields(); ++c)
         {
-          const unsigned int n_points = out.n_evaluation_points();
-          out.additional_outputs.push_back(
-            std::make_unique<MaterialModel::ReactionRateOutputs<dim>> (n_points,
-                                                                        this->n_compositional_fields()));
+          if (out.template has_additional_output_object<ReactionRateOutputs<dim>>() == false &&
+              this->get_parameters().use_operator_splitting[AdvectionField::composition(c).field_index()])
+            {
+              const unsigned int n_points = out.n_evaluation_points();
+              out.additional_outputs.push_back(
+                std::make_unique<MaterialModel::ReactionRateOutputs<dim>> (n_points,
+                                                                            this->n_compositional_fields()));
+            }
         }
     }
   }

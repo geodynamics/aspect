@@ -104,7 +104,7 @@ namespace aspect
       // we want to get the porosity field from the old solution here,
       // because we need a field that is not updated in the nonlinear iterations
       if (this->include_melt_transport() && in.current_cell.state() == IteratorState::valid
-          && this->get_timestep_number() > 0 && !this->get_parameters().use_operator_splitting)
+          && this->get_timestep_number() > 0 && !this->get_parameters().use_operator_splitting[AdvectionField::composition(this->introspection().compositional_index_for_name("porosity")).field_index()])
         {
           // Prepare the field function
 
@@ -119,7 +119,7 @@ namespace aspect
                               old_porosity,
                               this->introspection().component_indices.compositional_fields[porosity_idx]);
         }
-      else if (this->get_parameters().use_operator_splitting)
+      else if (this->introspection().compositional_name_exists("porosity") && this->get_parameters().use_operator_splitting[AdvectionField::composition(this->introspection().compositional_index_for_name("porosity")).field_index()])
         for (unsigned int i=0; i<in.n_evaluation_points(); ++i)
           {
             const unsigned int porosity_idx = this->introspection().compositional_index_for_name("porosity");
@@ -152,7 +152,9 @@ namespace aspect
             {
               out.reaction_terms[i][c] = 0.0;
 
-              if (this->get_parameters().use_operator_splitting && reaction_rate_out != nullptr)
+              if (this->introspection().compositional_name_exists("porosity") &&
+                  this->get_parameters().use_operator_splitting[AdvectionField::composition(this->introspection().compositional_index_for_name("porosity")).field_index()] &&
+                  reaction_rate_out != nullptr)
                 reaction_rate_out->reaction_rates[i][c] = 0.0;
             }
 
@@ -201,7 +203,7 @@ namespace aspect
                         out.reaction_terms[i][c] = 0.0;
 
                       // fill reaction rate outputs if the model uses operator splitting
-                      if (this->get_parameters().use_operator_splitting)
+                      if (this->get_parameters().use_operator_splitting[AdvectionField::composition(this->introspection().compositional_index_for_name("porosity")).field_index()])
                         {
                           if (reaction_rate_out != nullptr)
                             {
@@ -483,22 +485,6 @@ namespace aspect
           if (this->convert_output_to_years() == true)
             melting_time_scale *= year_in_seconds;
 
-          if (this->get_parameters().use_operator_splitting)
-            {
-              if (this->get_parameters().reaction_solver_type == Parameters<dim>::ReactionSolverType::fixed_step)
-                AssertThrow(melting_time_scale >= this->get_parameters().reaction_time_step,
-                            ExcMessage("The reaction time step " + Utilities::to_string(this->get_parameters().reaction_time_step)
-                                       + " in the operator splitting scheme is too large to compute melting rates! "
-                                       "You have to choose it in such a way that it is smaller than the 'Melting time scale for "
-                                       "operator splitting' chosen in the material model, which is currently "
-                                       + Utilities::to_string(melting_time_scale) + "."));
-              AssertThrow(melting_time_scale > 0,
-                          ExcMessage("The Melting time scale for operator splitting must be larger than 0!"));
-              AssertThrow(this->introspection().compositional_name_exists("porosity"),
-                          ExcMessage("Material model Melt global with melt transport only "
-                                     "works if there is a compositional field called porosity."));
-            }
-
           if (this->include_melt_transport())
             {
               AssertThrow(this->introspection().compositional_name_exists("porosity"),
@@ -512,6 +498,58 @@ namespace aspect
                 }
             }
 
+          if (this->introspection().compositional_name_exists("porosity") &&
+              this->get_parameters().use_operator_splitting[AdvectionField::composition(this->introspection().compositional_index_for_name("porosity")).field_index()])
+            {
+              const unsigned int porosity_index_reactions = AdvectionField::composition(this->introspection().compositional_index_for_name("porosity")).field_index();
+              unsigned int peridotite_index_reactions = numbers::invalid_unsigned_int;
+              if (this->include_melt_transport() && include_melting_and_freezing)
+                {
+                  peridotite_index_reactions = AdvectionField::composition(this->introspection().compositional_index_for_name("peridotite")).field_index();
+
+                  AssertThrow(this->get_parameters().reaction_solver_type[peridotite_index_reactions] ==
+                              this->get_parameters().reaction_solver_type[porosity_index_reactions],
+                              ExcMessage("The reaction solver types for the operator splitting scheme need to be the same for "
+                                         "the fields `porosity' and `peridotite'."));
+
+                  if (this->get_parameters().reaction_solver_type[porosity_index_reactions] == Parameters<dim>::ReactionSolverType::fixed_step)
+                    {
+                      AssertThrow(this->get_parameters().reaction_time_step[peridotite_index_reactions] ==
+                                  this->get_parameters().reaction_time_step[porosity_index_reactions],
+                                  ExcMessage("The reaction time steps for the operator splitting scheme need to be the same for "
+                                             "the fields `porosity' and `peridotite'."));
+
+                      AssertThrow(this->get_parameters().reaction_steps_per_advection_step[peridotite_index_reactions] ==
+                                  this->get_parameters().reaction_steps_per_advection_step[porosity_index_reactions],
+                                  ExcMessage("The reaction steps per advection step for the operator splitting scheme need to be the same for "
+                                             "the fields `porosity' and `peridotite'."));
+                    }
+                  else if (this->get_parameters().reaction_solver_type[porosity_index_reactions] == Parameters<dim>::ReactionSolverType::ARKode)
+                    {
+                      AssertThrow(this->get_parameters().ARKode_relative_tolerance[peridotite_index_reactions] == this->get_parameters().ARKode_relative_tolerance[porosity_index_reactions],
+                                  ExcMessage("The ARKode relative tolerance for the operator splitting scheme needs to be the same for "
+                                             "the fields `porosity' and `peridotite'."));
+                    }
+
+                  AssertThrow(this->get_parameters().reaction_strategy[peridotite_index_reactions] ==
+                              this->get_parameters().reaction_strategy[porosity_index_reactions],
+                              ExcMessage("The reaction strategies for the operator splitting scheme need to be the same for "
+                                         "the fields `porosity' and `peridotite'."));
+                }
+
+              if (this->get_parameters().reaction_solver_type[porosity_index_reactions] == Parameters<dim>::ReactionSolverType::fixed_step)
+                {
+                  AssertThrow(melting_time_scale >= this->get_parameters().reaction_time_step[porosity_index_reactions],
+                              ExcMessage("The reaction time step " + Utilities::to_string(this->get_parameters().reaction_time_step[porosity_index_reactions])
+                                         + " in the operator splitting scheme is too large to compute melting rates! "
+                                         "You have to choose it in such a way that it is smaller than the 'Melting time scale for "
+                                         "operator splitting' chosen in the material model, which is currently "
+                                         + Utilities::to_string(melting_time_scale) + "."));
+                }
+              AssertThrow(melting_time_scale > 0,
+                          ExcMessage("The Melting time scale for operator splitting must be larger than 0!"));
+            }
+
         }
         prm.leave_subsection();
       }
@@ -523,8 +561,9 @@ namespace aspect
     void
     MeltGlobal<dim>::create_additional_named_outputs (MaterialModel::MaterialModelOutputs<dim> &out) const
     {
-      if (this->get_parameters().use_operator_splitting
-          && out.template has_additional_output_object<ReactionRateOutputs<dim>>() == false)
+      if (this->introspection().compositional_name_exists("porosity") &&
+          this->get_parameters().use_operator_splitting[AdvectionField::composition(this->introspection().compositional_index_for_name("porosity")).field_index()] &&
+          out.template has_additional_output_object<ReactionRateOutputs<dim>>() == false)
         {
           const unsigned int n_points = out.n_evaluation_points();
           out.additional_outputs.push_back(
