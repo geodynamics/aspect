@@ -246,6 +246,18 @@ namespace aspect
       SchurComplementMatrixType Schur_complement_block_matrix;
 
       AffineConstraints<double> constraints_v;
+
+      /**
+       * The velocity components whose translation is in the nullspace of
+       * the velocity block on the active cells.
+       */
+      std::vector<unsigned int> translations_in_nullspace;
+
+      /**
+       * The velocity components whose translation is in the nullspace of
+       * the velocity block on each multigrid level.
+       */
+      MGLevelObject<std::vector<unsigned int>> level_translations_in_nullspace;
       AffineConstraints<double> constraints_p;
 
       MGLevelObject<GMGABlockMatrixType> mg_matrices_A_block;

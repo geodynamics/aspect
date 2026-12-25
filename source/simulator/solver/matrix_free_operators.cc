@@ -1253,7 +1253,7 @@ namespace aspect
 
 
   template <int dim, int degree_v, typename number>
-  unsigned int
+  void
   MatrixFreeStokesOperators::ABlockOperator<dim,degree_v,number>
   ::set_translation_nullspace (const std::vector<unsigned int> &translation_components)
   {
@@ -1262,7 +1262,7 @@ namespace aspect
     weighted_nullspace_modes.clear();
 
     if (translation_components.empty())
-      return 0;
+      return;
 
     Assert(this->inverse_diagonal_entries.get() != nullptr
            && this->inverse_diagonal_entries->m() > 0,
@@ -1307,29 +1307,11 @@ namespace aspect
           if (constant_modes[component][i] && constrained_dofs.local_element(i) == 0.)
             translation.local_element(i) = 1.;
 
-        // Test whether t is in the nullspace with the scaled residual
-        // D^{-1} A t, which is independent of the viscosity and the mesh
-        // size. In a row where a boundary condition prevents the
-        // translation, part of the row sum of A is missing, so the entry
-        // is of order one. If the translation is in the nullspace, all
-        // entries are zero up to round-off, a small multiple of the
-        // machine precision (about 1e-6 on levels that use single
-        // precision). The threshold lies well between the two.
-        dealii::LinearAlgebra::distributed::Vector<number> residual;
-        this->initialize_dof_vector(residual);
-        this->vmult(residual, translation);
-        residual.scale(this->inverse_diagonal_entries->get_vector());
-
-        if (translation.linfty_norm() > 0. && residual.linfty_norm() < 1e-3)
-          {
-            nullspace_modes.emplace_back(std::move(translation));
-            nullspace_components.push_back(component);
-          }
+        nullspace_modes.emplace_back(std::move(translation));
+        nullspace_components.push_back(component);
       }
 
     compute_weighted_nullspace_modes();
-
-    return nullspace_modes.size();
   }
 
 
@@ -1389,6 +1371,98 @@ namespace aspect
   {
     namespace NullspaceTranslations
     {
+      template <int dim>
+      std::vector<unsigned int>
+      find_translations_in_nullspace (const DoFHandler<dim> &dof_handler,
+                                      const AffineConstraints<double> &constraints,
+                                      const MPI_Comm mpi_communicator,
+                                      const unsigned int level,
+                                      const IndexSet &refinement_edge_indices)
+      {
+        const FiniteElement<dim> &fe = dof_handler.get_fe();
+        AssertDimension(fe.n_components(), dim);
+
+        const bool use_level = (level != numbers::invalid_unsigned_int);
+        const IndexSet &locally_owned_dofs = (use_level
+                                              ?
+                                              dof_handler.locally_owned_mg_dofs(level)
+                                              :
+                                              dof_handler.locally_owned_dofs());
+
+        // Constraints may refer to degrees of freedom owned by other
+        // processes, so we need to exchange the velocity components:
+        IndexSet constraining_dofs(locally_owned_dofs.size());
+        for (const auto &line : constraints.get_lines())
+          if (locally_owned_dofs.is_element(line.index))
+            for (const auto &entry : line.entries)
+              constraining_dofs.add_index(entry.first);
+
+        dealii::LinearAlgebra::distributed::Vector<double> dof_components(locally_owned_dofs,
+                                                                          constraining_dofs,
+                                                                          mpi_communicator);
+
+        std::vector<types::global_dof_index> local_dof_indices(fe.n_dofs_per_cell());
+        const auto store_components = [&]()
+        {
+          for (unsigned int i=0; i<fe.n_dofs_per_cell(); ++i)
+            if (locally_owned_dofs.is_element(local_dof_indices[i]))
+              dof_components(local_dof_indices[i]) = fe.system_to_component_index(i).first;
+        };
+
+        if (use_level)
+          {
+            for (const auto &cell : dof_handler.mg_cell_iterators_on_level(level))
+              if (cell->is_locally_owned_on_level())
+                {
+                  cell->get_mg_dof_indices(local_dof_indices);
+                  store_components();
+                }
+          }
+        else
+          {
+            for (const auto &cell : dof_handler.active_cell_iterators())
+              if (cell->is_locally_owned())
+                {
+                  cell->get_dof_indices(local_dof_indices);
+                  store_components();
+                }
+          }
+        dof_components.update_ghost_values();
+
+        std::vector<unsigned int> is_violated(dim, 0);
+        for (const auto &line : constraints.get_lines())
+          if (locally_owned_dofs.is_element(line.index))
+            {
+              // For the translation of each component, compute the difference
+              // between the constrained value and the value the constraint
+              // prescribes. The tolerance only allows for round-off in the
+              // coefficients of the constraints, which are of order one.
+              Tensor<1,dim> difference;
+              difference[static_cast<unsigned int>(dof_components(line.index))] = 1.;
+              for (const auto &entry : line.entries)
+                difference[static_cast<unsigned int>(dof_components(entry.first))] -= entry.second;
+
+              for (unsigned int d=0; d<dim; ++d)
+                if (std::abs(difference[d]) > 1e-8)
+                  is_violated[d] = 1;
+            }
+
+        for (const types::global_dof_index index : refinement_edge_indices)
+          if (locally_owned_dofs.is_element(index))
+            is_violated[static_cast<unsigned int>(dof_components(index))] = 1;
+
+        Utilities::MPI::max(is_violated, mpi_communicator, is_violated);
+
+        std::vector<unsigned int> translation_components;
+        for (unsigned int d=0; d<dim; ++d)
+          if (is_violated[d] == 0)
+            translation_components.push_back(d);
+
+        return translation_components;
+      }
+
+
+
       void
       make_orthogonal_to_translations (dealii::LinearAlgebra::distributed::Vector<double> &vector,
                                        const std::vector<dealii::LinearAlgebra::distributed::Vector<double>> &modes,
@@ -1455,6 +1529,13 @@ namespace aspect
   template class MatrixFreeStokesOperators::MassMatrixOperator<dim,1,GMGNumberType>; \
   template class MatrixFreeStokesOperators::MassMatrixOperator<dim,2,GMGNumberType>; \
   template struct MatrixFreeStokesOperators::OperatorCellData<dim, GMGNumberType>; \
+  template std::vector<unsigned int> \
+  MatrixFreeStokesOperators::NullspaceTranslations::find_translations_in_nullspace<dim>( \
+      const DoFHandler<dim> &, \
+      const AffineConstraints<double> &, \
+      const MPI_Comm, \
+      const unsigned int, \
+      const IndexSet &); \
   template void MatrixFreeStokesOperators::fill_active_cell_data<dim, GMGNumberType>( \
       const DoFHandler<dim> &, \
       const DoFHandler<dim> &, \

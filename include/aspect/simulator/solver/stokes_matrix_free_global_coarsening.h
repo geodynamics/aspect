@@ -290,6 +290,12 @@ namespace aspect
       MGLevelObject<AffineConstraints<double>> constraints_v;
       MGLevelObject<AffineConstraints<double>> constraints_p;
 
+      /**
+       * The velocity components whose translation is in the nullspace of
+       * the velocity block on each multigrid level.
+       */
+      MGLevelObject<std::vector<unsigned int>> level_translations_in_nullspace;
+
       MGLevelObject<MGTwoLevelTransfer<dim, dealii::LinearAlgebra::distributed::Vector<GMGNumberType>>> transfers_v;
       MGLevelObject<MGTwoLevelTransfer<dim, dealii::LinearAlgebra::distributed::Vector<GMGNumberType>>> transfers_p;
       std::unique_ptr<GCMGTransferType<dim,GMGNumberType>> mg_transfer_A_block;

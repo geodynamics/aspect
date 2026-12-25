@@ -1614,6 +1614,7 @@ namespace aspect
            trias[min_level]->n_global_active_cells() < minimum_coarse_cells)
       ++min_level;
     constraints_v.resize(min_level, max_level);
+    level_translations_in_nullspace.resize(min_level, max_level);
     constraints_p.resize(min_level, max_level);
     dofhandlers_v.resize(min_level, max_level);
     dofhandlers_p.resize(min_level, max_level);
@@ -1735,6 +1736,11 @@ namespace aspect
             this->get_signals().post_constraints_creation(*this, constraint);
 
             constraint.close();
+
+            level_translations_in_nullspace[l]
+              = MatrixFreeStokesOperators::NullspaceTranslations::find_translations_in_nullspace(dof_handler,
+                  constraint,
+                  this->get_mpi_communicator());
           }
 
           // pressure:
@@ -1874,14 +1880,11 @@ namespace aspect
     this->get_computing_timer().enter_subsection("Build Stokes preconditioner");
 
     // Regularize the A block operators for translations in their nullspace:
-    std::vector<unsigned int> all_components(dim);
-    std::iota(all_components.begin(), all_components.end(), 0U);
-
     for (auto l = min_level; l <= max_level; ++l)
       {
         mg_matrices_Schur_complement[l].compute_diagonal();
         mg_matrices_A_block[l].compute_diagonal();
-        mg_matrices_A_block[l].set_translation_nullspace(all_components);
+        mg_matrices_A_block[l].set_translation_nullspace(level_translations_in_nullspace[l]);
       }
 
     // Find the translations in the nullspace of the velocity block that
@@ -1891,18 +1894,17 @@ namespace aspect
     // see MatrixFreeStokesOperators::NullspaceTranslations.
     const std::array<types::global_dof_index,dim> &nullspace_dofs = this->get_nullspace_constrained_velocity_dofs();
     std::vector<unsigned int> removed_components;
-    for (unsigned int d=0; d<dim; ++d)
-      if (nullspace_dofs[d] != numbers::invalid_dof_index)
-        removed_components.push_back(d);
-
     std::vector<types::global_dof_index> pinned_dofs;
-    if (removed_components.size() > 0)
-      {
-        A_block_matrix.compute_diagonal();
-        A_block_matrix.set_translation_nullspace(removed_components);
-        for (const unsigned int component : A_block_matrix.get_nullspace_components())
-          pinned_dofs.push_back(nullspace_dofs[component]);
-      }
+    for (const unsigned int d : level_translations_in_nullspace[max_level])
+      if (nullspace_dofs[d] != numbers::invalid_dof_index)
+        {
+          removed_components.push_back(d);
+          pinned_dofs.push_back(nullspace_dofs[d]);
+        }
+
+    if (!removed_components.empty())
+      A_block_matrix.compute_diagonal();
+    A_block_matrix.set_translation_nullspace(removed_components);
     stokes_matrix.set_pinned_velocity_dofs(pinned_dofs);
     this->get_computing_timer().leave_subsection("Build Stokes preconditioner");
   }

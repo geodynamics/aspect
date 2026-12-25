@@ -524,18 +524,18 @@ namespace aspect
         void assemble_system_matrix(LinearAlgebra::SparseMatrix &system_matrix) const;
 
         /**
-         * For each component in @p translation_components, test whether the
-         * translation $t$ of that velocity component is in the nullspace of
-         * the operator $A$, and if so replace $A$ by $A + w w^T$ with
-         * $w = D t / \sqrt{t^T D t}$, where $D$ is the diagonal of $A$.
-         * The diagonal must already be computed. Returns the number of
-         * translations in the nullspace.
+         * For the translation $t$ of each velocity component in
+         * @p translation_components, replace the operator $A$ by
+         * $A + w w^T$ with $w = D t / \sqrt{t^T D t}$, where $D$ is the
+         * diagonal of $A$. The translations must be in the nullspace of
+         * $A$, see NullspaceTranslations::find_translations_in_nullspace().
+         * The diagonal must already be computed.
          */
-        unsigned int
+        void
         set_translation_nullspace (const std::vector<unsigned int> &translation_components);
 
         /**
-         * Return the translations $t$ found by set_translation_nullspace().
+         * Return the translations $t$ given to set_translation_nullspace().
          */
         const std::vector<dealii::LinearAlgebra::distributed::Vector<number>> &
         get_nullspace_modes () const;
@@ -633,6 +633,25 @@ namespace aspect
      */
     namespace NullspaceTranslations
     {
+      /**
+       * Return the velocity components whose translation is in the
+       * nullspace of the velocity block $A$ with the given @p constraints.
+       * $A$ only contains the strain rate, which is zero for a translation.
+       * A translation is therefore in the nullspace if and only if it
+       * satisfies the homogeneous version of all constraints.
+       *
+       * If @p level is given, consider the operator on this multigrid level
+       * of @p dof_handler, in which the degrees of freedom in
+       * @p refinement_edge_indices are constrained to zero as well.
+       */
+      template <int dim>
+      std::vector<unsigned int>
+      find_translations_in_nullspace (const DoFHandler<dim> &dof_handler,
+                                      const AffineConstraints<double> &constraints,
+                                      const MPI_Comm mpi_communicator,
+                                      const unsigned int level = numbers::invalid_unsigned_int,
+                                      const IndexSet &refinement_edge_indices = IndexSet());
+
       /**
        * For each translation $t$ in @p modes, change the entry of
        * @p vector in the corresponding degree of freedom in @p pinned_dofs

@@ -36,50 +36,6 @@
 
 namespace aspect
 {
-  namespace
-  {
-    /**
-     * Return whether a translation of velocity component @p component
-     * satisfies all @p constraints.
-     */
-    template <int dim>
-    bool
-    translation_satisfies_constraints (const DoFHandler<dim> &dof_handler,
-                                       const AffineConstraints<double> &constraints,
-                                       const unsigned int component,
-                                       const MPI_Comm mpi_communicator)
-    {
-      const FiniteElement<dim> &fe = dof_handler.get_fe();
-      std::vector<types::global_dof_index> local_dof_indices(fe.n_dofs_per_cell());
-      IndexSet translation_dofs(dof_handler.n_dofs());
-      for (const auto &cell : dof_handler.active_cell_iterators())
-        if (cell->is_locally_owned() || cell->is_ghost())
-          {
-            cell->get_dof_indices(local_dof_indices);
-            for (unsigned int i=0; i<fe.n_dofs_per_cell(); ++i)
-              if (fe.system_to_component_index(i).first == component)
-                translation_dofs.add_index(local_dof_indices[i]);
-          }
-      translation_dofs.compress();
-
-      bool satisfied = true;
-      for (const auto &line : constraints.get_lines())
-        if (dof_handler.locally_owned_dofs().is_element(line.index))
-          {
-            double constrained_value = 0.;
-            for (const auto &entry : line.entries)
-              if (translation_dofs.is_element(entry.first))
-                constrained_value += entry.second;
-            if (std::abs((translation_dofs.is_element(line.index) ? 1. : 0.) - constrained_value) > 1e-8)
-              satisfied = false;
-          }
-
-      return !Utilities::MPI::logical_or(!satisfied, mpi_communicator);
-    }
-  }
-
-
-
   template <int dim, int velocity_degree>
   void
   StokesMatrixFreeHandlerLocalSmoothingImplementation<dim, velocity_degree>::declare_parameters(ParameterHandler &prm)
@@ -1551,7 +1507,8 @@ namespace aspect
 #endif
 
       // Omit the nullspace constraints if all removed translations satisfy
-      // the other constraints; solve() then applies them to the solution.
+      // the other constraints; build_preconditioner() then adds them to the
+      // Stokes operator.
       const auto make_velocity_constraints = [&](const bool add_nullspace_constraints)
       {
         constraints_v.clear();
@@ -1609,15 +1566,26 @@ namespace aspect
 
       make_velocity_constraints(/*add_nullspace_constraints=*/ false);
 
-      bool translations_in_nullspace = true;
+      translations_in_nullspace
+        = MatrixFreeStokesOperators::NullspaceTranslations::find_translations_in_nullspace(dof_handler_v,
+            constraints_v,
+            this->get_mpi_communicator());
+
+      bool all_removed_translations_in_nullspace = true;
       for (unsigned int d=0; d<dim; ++d)
         if (this->get_nullspace_constrained_velocity_dofs()[d] != numbers::invalid_dof_index
-            && !translation_satisfies_constraints(dof_handler_v, constraints_v, d,
-                                                  this->get_mpi_communicator()))
-          translations_in_nullspace = false;
+            && std::find(translations_in_nullspace.begin(), translations_in_nullspace.end(), d)
+            == translations_in_nullspace.end())
+          all_removed_translations_in_nullspace = false;
 
-      if (!translations_in_nullspace)
-        make_velocity_constraints(/*add_nullspace_constraints=*/ true);
+      if (!all_removed_translations_in_nullspace)
+        {
+          make_velocity_constraints(/*add_nullspace_constraints=*/ true);
+          translations_in_nullspace
+            = MatrixFreeStokesOperators::NullspaceTranslations::find_translations_in_nullspace(dof_handler_v,
+                constraints_v,
+                this->get_mpi_communicator());
+        }
     }
 
     // Set up pressure DoFHandler
@@ -1795,6 +1763,7 @@ namespace aspect
       mg_matrices_Schur_complement.resize(0, n_levels-1);
       mg_matrices_A_block.clear_elements();
       mg_matrices_A_block.resize(0, n_levels-1);
+      level_translations_in_nullspace.resize(0, n_levels-1);
 
       for (unsigned int level=0; level<n_levels; ++level)
         {
@@ -1898,6 +1867,14 @@ namespace aspect
                 /*add_refinement_edge_indices=*/false,
                 /*add_level_constraints=*/true,
                 /*add_user_constraints=*/true);
+
+            level_translations_in_nullspace[level]
+              = MatrixFreeStokesOperators::NullspaceTranslations::find_translations_in_nullspace(
+                  dof_handler_v,
+                  level_constraints_v,
+                  this->get_mpi_communicator(),
+                  level,
+                  mg_constrained_dofs_A_block.get_refinement_edge_indices(level));
           }
           {
 #if DEAL_II_VERSION_GTE(9,7,0)
@@ -1987,14 +1964,11 @@ namespace aspect
     this->get_computing_timer().enter_subsection("Build Stokes preconditioner");
 
     // Regularize the A block operators for translations in their nullspace:
-    std::vector<unsigned int> all_components(dim);
-    std::iota(all_components.begin(), all_components.end(), 0U);
-
     for (unsigned int level=0; level < this->get_triangulation().n_global_levels(); ++level)
       {
         mg_matrices_Schur_complement[level].compute_diagonal();
         mg_matrices_A_block[level].compute_diagonal();
-        mg_matrices_A_block[level].set_translation_nullspace(all_components);
+        mg_matrices_A_block[level].set_translation_nullspace(level_translations_in_nullspace[level]);
       }
 
     // Find the translations in the nullspace of the velocity block that
@@ -2004,18 +1978,17 @@ namespace aspect
     // see MatrixFreeStokesOperators::NullspaceTranslations.
     const std::array<types::global_dof_index,dim> &nullspace_dofs = this->get_nullspace_constrained_velocity_dofs();
     std::vector<unsigned int> removed_components;
-    for (unsigned int d=0; d<dim; ++d)
-      if (nullspace_dofs[d] != numbers::invalid_dof_index)
-        removed_components.push_back(d);
-
     std::vector<types::global_dof_index> pinned_dofs;
-    if (removed_components.size() > 0)
-      {
-        A_block_matrix.compute_diagonal();
-        A_block_matrix.set_translation_nullspace(removed_components);
-        for (const unsigned int component : A_block_matrix.get_nullspace_components())
-          pinned_dofs.push_back(nullspace_dofs[component]);
-      }
+    for (const unsigned int d : translations_in_nullspace)
+      if (nullspace_dofs[d] != numbers::invalid_dof_index)
+        {
+          removed_components.push_back(d);
+          pinned_dofs.push_back(nullspace_dofs[d]);
+        }
+
+    if (!removed_components.empty())
+      A_block_matrix.compute_diagonal();
+    A_block_matrix.set_translation_nullspace(removed_components);
     stokes_matrix.set_pinned_velocity_dofs(pinned_dofs);
 
     this->get_computing_timer().leave_subsection("Build Stokes preconditioner");
