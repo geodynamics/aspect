@@ -21,7 +21,6 @@
 
 #include <deal.II/base/template_constraints.h>
 #include <deal.II/numerics/vector_tools.h>
-
 #include <deal.II/matrix_free/tools.h>
 #include <deal.II/lac/solver_gmres.h>
 #include <deal.II/lac/solver_idr.h>
@@ -115,6 +114,9 @@ namespace aspect
     // Not very difficult to do, but will require a different mass matrix
     // operator:
     AssertThrow(!this->get_parameters().use_locally_conservative_discretization, ExcNotImplemented());
+    // Likely unnecessary to have a local smoothing implementation of weighted
+    // BFBT.
+    AssertThrow(!this->get_parameters().use_bfbt, ExcNotImplemented());
 
     // sanity check:
     Assert(this->introspection().variable("velocity").block_index==0, ExcNotImplemented());
@@ -698,15 +700,19 @@ namespace aspect
       /*do_solve_Schur*/ true,
       this->get_parameters().linear_solver_S_block_tolerance);
 
-    const internal::BlockSchurPreconditioner<internal::InverseVelocityBlock<GMGPreconditioner,VectorType,ABlockMatrixType>,
-          SchurApproximationType,BTBlockOperatorType, dealii::LinearAlgebra::distributed::BlockVector<double>>
+    const internal::BlockSchurPreconditioner<internal::InverseVelocityBlock<GMGPreconditioner, VectorType, ABlockMatrixType>,
+          BTBlockOperatorType,
+          dealii::LinearAlgebra::distributed::BlockVector<double>,
+          VectorType>
           preconditioner_cheap (
             inverse_velocity_block_cheap,
             schur_approximation_cheap,
             BT_block);
 
-    const internal::BlockSchurPreconditioner<internal::InverseVelocityBlock<GMGPreconditioner,VectorType,ABlockMatrixType>,
-          SchurApproximationType, BTBlockOperatorType, dealii::LinearAlgebra::distributed::BlockVector<double>>
+    const internal::BlockSchurPreconditioner<internal::InverseVelocityBlock<GMGPreconditioner, VectorType, ABlockMatrixType>,
+          BTBlockOperatorType,
+          dealii::LinearAlgebra::distributed::BlockVector<double>,
+          VectorType>
           preconditioner_expensive (
             inverse_velocity_block_expensive,
             schur_approximation_expensive,

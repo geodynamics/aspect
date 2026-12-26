@@ -20,8 +20,12 @@
 
 #include <aspect/mesh_deformation/interface.h>
 
+#include <deal.II/base/index_set.h>
+#include <deal.II/fe/component_mask.h>
 #include <deal.II/fe/mapping_q.h>
 #include <deal.II/fe/mapping_q_cache.h>
+#include <deal.II/grid/grid_tools_geometry.h>
+#include <deal.II/lac/la_parallel_vector.h>
 #include <deal.II/numerics/vector_tools.h>
 
 #include <deal.II/matrix_free/fe_evaluation.h>
@@ -61,8 +65,6 @@ namespace aspect
           amg_dst.reinit(locally_owned_dofs, communicator);
         }
 
-
-
         void operator()(const unsigned int,
                         VectorType &dst,
                         const VectorType &src) const override
@@ -96,8 +98,6 @@ namespace aspect
         mutable LinearAlgebra::Vector amg_dst;
     };
   }
-
-
 
   template <int dim, int velocity_degree>
   void
@@ -211,6 +211,8 @@ namespace aspect
   std::string
   StokesMatrixFreeHandlerGlobalCoarseningImplementation<dim, velocity_degree>::name () const
   {
+    if (this -> get_parameters().use_bfbt)
+      return "GMG-GC-BFBT";
     return "GMG-GC";
   }
 
@@ -254,11 +256,87 @@ namespace aspect
                                                      minimum_viscosity,
                                                      maximum_viscosity);
 
+    // Dampen copy of viscosity vector for weighted BFBT.
+    dealii::LinearAlgebra::distributed::Vector<double> active_viscosity_vector_damped;
+    if (this->get_parameters().use_bfbt)
+      active_viscosity_vector_damped = active_viscosity_vector;
+
+    // Boundary ids that carry a Dirichlet velocity condition,
+    // matching the sets used when building the velocity constraints.
+    std::set<types::boundary_id> dirichlet_ids = this->get_boundary_velocity_manager().get_zero_boundary_velocity_indicators();
+    for (const auto id : this->get_boundary_velocity_manager().get_prescribed_boundary_velocity_indicators())
+      {
+        const ComponentMask mask = this->get_boundary_velocity_manager().get_component_mask(id);
+        bool all_prescribed = true;
+        if (mask != ComponentMask(this->introspection().n_components, false))
+          for (unsigned int d=0; d<dim; ++d)
+            if (!mask[this->introspection().component_indices.velocities[d]])
+              all_prescribed = false;
+        if (all_prescribed)
+          dirichlet_ids.insert(id);
+      }
+
+
+    // It is necessary to compute a bounding box
+    // because we do not want a_r to depend
+    // on how the coarse grid itself is defined.
+    // we need to communicate the max and min of each
+    // extent because each rank only contains a portion
+    // of cells in the geometry.
+
+
+    if (this->get_parameters().use_bfbt)
+      {
+        const auto bounding_box=GridTools::compute_bounding_box(this->get_triangulation());
+        const auto &corners=bounding_box.get_boundary_points();
+        double L = 0.0;
+        for (unsigned int d = 0; d<dim; ++d)
+          {
+            const double lower_bound=Utilities::MPI::min(corners.first[d],
+                                                         this->get_mpi_communicator());
+            const double upper_bound=Utilities::MPI::max(corners.second[d],
+                                                         this->get_mpi_communicator());
+            L=std::max(L, upper_bound-lower_bound);
+          }
+        // The division by 16.0 is meant to match the a_r values in Rudi et al (2017) for the nsinker 3d box problem.
+        const double h_ref = L/16.0;
+        {
+          std::vector<types::global_dof_index> local_dof_indices_damped(dof_handler_projection.get_fe().dofs_per_cell);
+          for (const auto &cell : dof_handler_projection.active_cell_iterators())
+            if (!cell->is_artificial() && cell->at_boundary())
+              {
+                bool has_dirichlet_face = false;
+                for (unsigned int f = 0; f < GeometryInfo<dim>::faces_per_cell; ++f)
+                  if (cell->face(f)->at_boundary() &&
+                      dirichlet_ids.count(cell->face(f)->boundary_id()) > 0)
+                    {
+                      has_dirichlet_face = true;
+                      break;
+                    }
+                if (!has_dirichlet_face)
+                  continue;
+
+                const double a_r=h_ref/cell->minimum_vertex_distance();
+                cell->get_dof_indices(local_dof_indices_damped);
+                for (const auto dof : local_dof_indices_damped)
+                  if (active_viscosity_vector_damped.get_partitioner()->in_local_range(dof))
+                    active_viscosity_vector_damped(dof) *= a_r * a_r;
+              }
+        }
+      }
+
+
+    // w-BFBT related active level matrix free objects.
+    BT_block.set_cell_data(active_cell_data);
+    B_block.set_cell_data(active_cell_data);
+    lumped_velocity_mass_matrix.set_cell_data(active_cell_data);
+    lumped_velocity_mass_matrix_damped.set_cell_data(active_cell_data_damped);
+
     // Store viscosity tables and other data into the active level matrix-free objects.
     stokes_matrix.set_cell_data(active_cell_data);
-    BT_block.set_cell_data(active_cell_data);
 
-    if (this->get_parameters().n_expensive_stokes_solver_steps > 0)
+    // Weighted BFBT needs the A block for cheap solves too.
+    if (this->get_parameters().use_bfbt || this->get_parameters().n_expensive_stokes_solver_steps > 0)
       {
         A_block_matrix.set_cell_data(active_cell_data);
         Schur_complement_block_matrix.set_cell_data(active_cell_data);
@@ -283,6 +361,58 @@ namespace aspect
         mg_matrices_A_block[level].set_cell_data (level_cell_data[level]);
         mg_matrices_Schur_complement[level].set_cell_data (level_cell_data[level]);
       }
+    if (this->get_parameters().use_bfbt)
+      {
+        MGLevelObject<dealii::LinearAlgebra::distributed::Vector<GMGNumberType>> level_viscosity_vector_damped;
+        interpolate_viscosity_to_levels(active_viscosity_vector_damped, level_viscosity_vector_damped);
+
+        MatrixFreeStokesOperators::fill_level_cell_data(*this, dof_handler_projection,
+                                                        *stokes_matrix.get_matrix_free(),
+                                                        active_viscosity_vector_damped,
+                                                        minimum_viscosity, maximum_viscosity,
+                                                        active_cell_data_damped);
+
+        level_cell_data_damped.resize(min_level, max_level);
+        for (unsigned int level=min_level; level<=max_level; ++level)
+          MatrixFreeStokesOperators::fill_level_cell_data(*this, dofhandlers_projection[level],
+                                                          *mg_matrices_A_block[level].get_matrix_free(),
+                                                          level_viscosity_vector_damped[level],
+                                                          minimum_viscosity, maximum_viscosity,
+                                                          level_cell_data_damped[level]);
+
+      }
+    if (this->get_parameters().use_bfbt)
+      {
+        const auto sqrt_viscosity=[](const MatrixFreeStokesOperators::OperatorCellData<dim, GMGNumberType> &active_cell_data)
+        {
+          MatrixFreeStokesOperators::OperatorCellData<dim, GMGNumberType> cell_data_sqrt_viscosity=active_cell_data;
+          auto &viscosity = cell_data_sqrt_viscosity.viscosity;
+          for (unsigned int i=0; i<viscosity.size(0); ++i)
+            for (unsigned int j=0; j<viscosity.size(1); ++j)
+              for (unsigned int c=0; c<VectorizedArray<GMGNumberType>::size(); ++c)
+                if (viscosity(i,j)[c]>0.)
+                  viscosity(i,j)[c]=std::sqrt(viscosity(i,j)[c]);
+          return cell_data_sqrt_viscosity;
+        };
+        level_cell_data_laplace.resize(min_level, max_level);
+        level_cell_data_laplace_damped.resize(min_level, max_level);
+        for (unsigned int level=min_level; level<=max_level; ++level)
+          {
+            level_cell_data_laplace[level]=sqrt_viscosity(level_cell_data[level]);
+            mg_matrices_Laplace[level].set_cell_data(level_cell_data_laplace[level]);
+            mg_matrices_B_block[level].set_cell_data(level_cell_data[level]);
+            mg_matrices_BT_block[level].set_cell_data(level_cell_data[level]);
+          }
+
+
+        lumped_velocity_mass_matrix_finest_grid.set_cell_data(level_cell_data[max_level]);
+        lumped_velocity_mass_matrix_damped_finest_grid.set_cell_data(level_cell_data_damped[max_level]);
+        for (unsigned int level=min_level; level<=max_level; ++level)
+          {
+            level_cell_data_laplace_damped[level]=sqrt_viscosity(level_cell_data_damped[level]);
+            mg_matrices_Laplace_damped[level].set_cell_data(level_cell_data_laplace_damped[level]);
+          }
+      }
   }
 
 
@@ -295,6 +425,7 @@ namespace aspect
   {
     const auto &dof_handler_projection = dofhandlers_projection.back();
     level_viscosity_vector.resize(min_level, max_level);
+
 
     // Project the active level viscosity vector to multilevel vector representations
     // using MG transfer objects. This transfer is based on the same linear operator used to
@@ -329,6 +460,7 @@ namespace aspect
       transfer.interpolate_to_mg(dof_handler_projection,
                                  level_viscosity_vector,
                                  active_viscosity_vector);
+
     };
 
     if (dof_handler_projection.get_fe().degree == 0)
@@ -337,6 +469,7 @@ namespace aspect
       interpolate_viscosity(std::integral_constant<int, 1>());
     else
       Assert(false, ExcNotImplemented());
+
   }
 
 
@@ -524,32 +657,91 @@ namespace aspect
     using MSmootherType = PreconditionChebyshev<GMGSchurComplementMatrixType,VectorType>;
     mg::SmootherRelaxation<MSmootherType, VectorType>
     mg_smoother_Schur(4);
+
+    using MSmootherLaplaceType = PreconditionChebyshev<GMGLaplaceType,VectorType>;
+    mg::SmootherRelaxation<MSmootherLaplaceType, VectorType>
+    mg_smoother_Laplace(4);
+
+    mg::SmootherRelaxation<MSmootherLaplaceType, VectorType>
+    mg_smoother_Laplace_damped(4);
     {
       MGLevelObject<typename MSmootherType::AdditionalData> smoother_data_Schur;
       smoother_data_Schur.resize(min_level, max_level);
+      MGLevelObject<typename MSmootherLaplaceType::AdditionalData> smoother_data_Laplace;
+      MGLevelObject<typename MSmootherLaplaceType::AdditionalData> smoother_data_Laplace_damped;
+      smoother_data_Laplace.resize(min_level, max_level);
+      smoother_data_Laplace_damped.resize(min_level, max_level);
+
       for (unsigned int level = min_level; level<=max_level; ++level)
         {
           if (level > min_level)
             {
-              smoother_data_Schur[level].smoothing_range = 15.;
-              smoother_data_Schur[level].degree = 4;
-              smoother_data_Schur[level].eig_cg_n_iterations = 10;
+              if (this->get_parameters().use_bfbt)
+                {
+
+                  smoother_data_Laplace[level].smoothing_range = 15;
+                  smoother_data_Laplace[level].degree = 4;
+                  smoother_data_Laplace[level]. eig_cg_n_iterations= 10;
+
+                  smoother_data_Laplace_damped[level].smoothing_range = 15;
+                  smoother_data_Laplace_damped[level].degree = 4;
+                  smoother_data_Laplace_damped[level]. eig_cg_n_iterations= 10;
+                }
+              else
+                {
+                  smoother_data_Schur[level].smoothing_range = 15.;
+                  smoother_data_Schur[level].degree = 4;
+                  smoother_data_Schur[level].eig_cg_n_iterations = 10;
+
+                }
             }
           else
             {
-              // The pressure mass matrix scaled by inverse diagonal has eigenvalues in
-              // [0.5^dim, 1.5^dim] for Q1 and Q2 pressure. The Lanczos eigenvalue
-              // estimate in deal.II uses a mean zero starting vector, so it misses the
-              // largest eigenvalue. Instead, we manually prescribe the eigenvalues with
-              // a safety factor:
-              smoother_data_Schur[level].max_eigenvalue = 1.2*Utilities::fixed_power<dim>(1.5);
-              smoother_data_Schur[level].smoothing_range = 1.2*Utilities::fixed_power<dim>(3.0);
-              smoother_data_Schur[level].eig_cg_n_iterations = 0;
-              smoother_data_Schur[level].degree = 8;
+
+
+              if (this->get_parameters().use_bfbt)
+                {
+                  smoother_data_Laplace[level].smoothing_range = 1e-3;
+                  smoother_data_Laplace[level].degree = 8;
+                  smoother_data_Laplace[level].eig_cg_n_iterations=10;
+
+                  smoother_data_Laplace_damped[level].smoothing_range = 1e-3;
+                  smoother_data_Laplace_damped[level].degree = 8;
+                  smoother_data_Laplace_damped[level].eig_cg_n_iterations=10;
+                }
+              else
+                {
+
+                  // The pressure mass matrix scaled by inverse diagonal has eigenvalues in
+                  // [0.5^dim, 1.5^dim] for Q1 and Q2 pressure. The Lanczos eigenvalue
+                  // estimate in deal.II uses a mean zero starting vector, so it misses the
+                  // largest eigenvalue. Instead, we manually prescribe the eigenvalues with
+                  // a safety factor:
+                  smoother_data_Schur[level].max_eigenvalue = 1.2*Utilities::fixed_power<dim>(1.5);
+                  smoother_data_Schur[level].smoothing_range = 1.2*Utilities::fixed_power<dim>(3.0);
+                  smoother_data_Schur[level].eig_cg_n_iterations = 0;
+                  smoother_data_Schur[level].degree = 8;
+                }
             }
-          smoother_data_Schur[level].preconditioner = mg_matrices_Schur_complement[level].get_matrix_diagonal_inverse();
+          if (this->get_parameters().use_bfbt)
+            {
+              smoother_data_Laplace[level].preconditioner = mg_matrices_Laplace[level].get_matrix_diagonal_inverse();
+              smoother_data_Laplace_damped[level].preconditioner = mg_matrices_Laplace_damped[level].get_matrix_diagonal_inverse();
+            }
+          else
+            {
+              smoother_data_Schur[level].preconditioner = mg_matrices_Schur_complement[level].get_matrix_diagonal_inverse();
+            }
         }
-      mg_smoother_Schur.initialize(mg_matrices_Schur_complement, smoother_data_Schur);
+      if (this->get_parameters().use_bfbt)
+        {
+          mg_smoother_Laplace.initialize(mg_matrices_Laplace,smoother_data_Laplace);
+          mg_smoother_Laplace_damped.initialize(mg_matrices_Laplace_damped,smoother_data_Laplace_damped);
+        }
+      else
+        {
+          mg_smoother_Schur.initialize(mg_matrices_Schur_complement, smoother_data_Schur);
+        }
     }
 
     // Estimate the eigenvalues for the Chebyshev smoothers.
@@ -564,10 +756,30 @@ namespace aspect
         VectorType temp_velocity;
         VectorType temp_pressure;
         mg_matrices_A_block[level].initialize_dof_vector(temp_velocity);
-        mg_matrices_Schur_complement[level].initialize_dof_vector(temp_pressure);
+
+        if (this->get_parameters().use_bfbt)
+          {
+            mg_matrices_Laplace[level].initialize_dof_vector(temp_pressure);
+            mg_matrices_Laplace_damped[level].initialize_dof_vector(temp_pressure);
+          }
+        else
+          {
+            mg_matrices_Schur_complement[level].initialize_dof_vector(temp_pressure);
+
+          }
 
         mg_smoother_A[level].estimate_eigenvalues(temp_velocity);
-        mg_smoother_Schur[level].estimate_eigenvalues(temp_pressure);
+        if (this->get_parameters().use_bfbt)
+          {
+            mg_smoother_Laplace[level].estimate_eigenvalues(temp_pressure);
+            mg_smoother_Laplace_damped[level].estimate_eigenvalues(temp_pressure);
+
+          }
+        else
+          {
+            mg_smoother_Schur[level].estimate_eigenvalues(temp_pressure);
+
+          }
 
         if (level==min_level)
           {
@@ -618,8 +830,33 @@ namespace aspect
         mg_coarse_A = coarse_amg_A.get();
       }
 
+
+    //Schur complement matrix GMG
     MGCoarseGridApplySmoother<VectorType> mg_coarse_Schur;
-    mg_coarse_Schur.initialize(mg_smoother_Schur);
+
+
+    //Pressure Laplace operator for weighted BFBT GMG
+    MGCoarseGridApplySmoother<VectorType> mg_coarse_Laplace;
+    internal::MGCoarseGridApplySmootherRemoveNullspace<VectorType> mg_coarse_Laplace_remove_ns;
+
+    MGCoarseGridApplySmoother<VectorType> mg_coarse_Laplace_damped;
+    internal::MGCoarseGridApplySmootherRemoveNullspace<VectorType> mg_coarse_Laplace_damped_remove_ns;
+    if (this->get_parameters().use_bfbt)
+      {
+        mg_coarse_Laplace.initialize(mg_smoother_Laplace);
+        mg_coarse_Laplace_remove_ns.initialize(mg_coarse_Laplace, constraints_p_laplace[min_level]);
+
+        mg_coarse_Laplace_damped.initialize(mg_smoother_Laplace_damped);
+        mg_coarse_Laplace_damped_remove_ns.initialize(mg_coarse_Laplace_damped, constraints_p_laplace[min_level]);
+
+      }
+    else
+      {
+        mg_coarse_Schur.initialize(mg_smoother_Schur);
+
+      }
+
+
 
 
     if (print_details)
@@ -637,8 +874,10 @@ namespace aspect
     // MG Matrix
     mg::Matrix<VectorType> mg_matrix_A(mg_matrices_A_block);
     mg::Matrix<VectorType> mg_matrix_Schur(mg_matrices_Schur_complement);
-
+    mg::Matrix<VectorType> mg_matrix_Laplace(mg_matrices_Laplace);
+    mg::Matrix<VectorType> mg_matrix_Laplace_damped(mg_matrices_Laplace_damped);
     // MG object
+    // ABlock GMG
     Multigrid<VectorType> mg_A(mg_matrix_A,
                                *mg_coarse_A,
                                *mg_transfer_A_block,
@@ -646,6 +885,7 @@ namespace aspect
                                mg_smoother_A,
                                min_level, max_level);
 
+    // Schur complement matrix GMG
     Multigrid<VectorType> mg_Schur(mg_matrix_Schur,
                                    mg_coarse_Schur,
                                    *mg_transfer_Schur_complement,
@@ -653,10 +893,45 @@ namespace aspect
                                    mg_smoother_Schur,
                                    min_level, max_level);
 
+    //Pressure Laplace operator for GMG BFBT.
+
+    // The pressure Laplace features a mean value removal
+    //   if there is a pressure nullspace and
+    //   does not otherwise.
+    const MGCoarseGridBase<VectorType>   &coarse_Laplace = this->pressure_laplace_has_nullspace?
+                                                           static_cast<const MGCoarseGridBase<VectorType> &>(mg_coarse_Laplace_remove_ns)
+                                                           :
+                                                           static_cast<const MGCoarseGridBase<VectorType> &>(mg_coarse_Laplace);
+
+    const MGCoarseGridBase<VectorType>   &coarse_Laplace_damped = this->pressure_laplace_has_nullspace?
+                                                                  static_cast<const MGCoarseGridBase<VectorType> &>(mg_coarse_Laplace_damped_remove_ns)
+                                                                  :
+                                                                  static_cast<const MGCoarseGridBase<VectorType> &>(mg_coarse_Laplace_damped);
+    Multigrid<VectorType> mg_Laplace(mg_matrix_Laplace,
+                                     coarse_Laplace,
+                                     *mg_transfer_Schur_complement,
+                                     mg_smoother_Laplace,
+                                     mg_smoother_Laplace,
+                                     min_level,
+                                     max_level);
+
+    Multigrid<VectorType> mg_Laplace_damped(mg_matrix_Laplace_damped,
+                                            coarse_Laplace_damped,
+                                            *mg_transfer_Schur_complement,
+                                            mg_smoother_Laplace_damped,
+                                            mg_smoother_Laplace_damped,
+                                            min_level,
+                                            max_level);
+
+
+
     // GMG Preconditioner for ABlock and Schur complement
     using GMGPreconditioner = PreconditionMG<dim, VectorType, GCMGTransferType<dim,double>>;
     GMGPreconditioner prec_A(dofhandlers_v.back(), mg_A, *mg_transfer_A_block);
     GMGPreconditioner prec_Schur(dofhandlers_p.back(), mg_Schur, *mg_transfer_Schur_complement);
+    GMGPreconditioner prec_Laplace(dofhandlers_p.back(), mg_Laplace, *mg_transfer_Schur_complement);
+    GMGPreconditioner prec_Laplace_damped(dofhandlers_p.back(), mg_Laplace_damped, *mg_transfer_Schur_complement);
+
 
 
     // Many parts of the solver depend on the block layout (velocity = 0,
@@ -821,31 +1096,75 @@ namespace aspect
                                      this->get_parameters().linear_solver_A_block_tolerance
                                     );
     using SchurApproximationType=internal::SchurApproximation<GMGPreconditioner, StokesMatrixType, SchurComplementMatrixType, VectorType>;
+    using BlockSchurPreconditionerType = internal::BlockSchurPreconditioner<
+                                         internal::InverseVelocityBlock<GMGPreconditioner, VectorType, ABlockMatrixType>,
+                                         BTBlockOperatorType,
+                                         dealii::LinearAlgebra::distributed::BlockVector<double>,
+                                         VectorType>;
 
-    internal::SchurApproximation<GMGPreconditioner, StokesMatrixType, SchurComplementMatrixType, VectorType>
-    schur_approximation_cheap(prec_Schur,
-                              stokes_matrix,
-                              Schur_complement_block_matrix,
-                              /*do_solve_Schur*/ false,
-                              this->get_parameters().linear_solver_S_block_tolerance);
+    std::unique_ptr<internal::SchurComplementOperator<VectorType>> schur_approximation_cheap;
+    std::unique_ptr<internal::SchurComplementOperator<VectorType>> schur_approximation_expensive;
 
-    internal::SchurApproximation<GMGPreconditioner, StokesMatrixType, SchurComplementMatrixType, VectorType>
-    schur_approximation_expensive(prec_Schur,
-                                  stokes_matrix,
-                                  Schur_complement_block_matrix,
-                                  /*do_solve_Schur*/ true,
-                                  this->get_parameters().linear_solver_S_block_tolerance);
-    const internal::BlockSchurPreconditioner<internal::InverseVelocityBlock<GMGPreconditioner,VectorType,ABlockMatrixType>,
-          SchurApproximationType,BTBlockOperatorType, dealii::LinearAlgebra::distributed::BlockVector<double>>
-          preconditioner_cheap (inverse_velocity_block_cheap,
-                                schur_approximation_cheap,
-                                BT_block);
+    if (this->get_parameters().use_bfbt)
+      {
+        lumped_velocity_mass_matrix.compute_diagonal();
+        lumped_velocity_mass_matrix_damped.compute_diagonal();
 
-    const internal::BlockSchurPreconditioner<internal::InverseVelocityBlock<GMGPreconditioner,VectorType,ABlockMatrixType>,
-          SchurApproximationType, BTBlockOperatorType, dealii::LinearAlgebra::distributed::BlockVector<double>>
-          preconditioner_expensive (inverse_velocity_block_expensive,
-                                    schur_approximation_expensive,
-                                    BT_block);
+        const dealii::LinearAlgebra::distributed::Vector<double> &diag_lumped_mass_inv=lumped_velocity_mass_matrix.get_matrix_diagonal_inverse()->get_vector();
+        const dealii::LinearAlgebra::distributed::Vector<double> &diag_lumped_mass_inv_damped=lumped_velocity_mass_matrix_damped.get_matrix_diagonal_inverse()->get_vector();
+
+
+
+
+        using WeightedBFBTType = MatrixFreeStokesOperators::WeightedBFBT<StokesMatrixType, ABlockMatrixType, BBlockOperatorType, BTBlockOperatorType,  VectorType, GMGPreconditioner>;
+
+        schur_approximation_cheap = std::make_unique<WeightedBFBTType>(
+                                      prec_Laplace,
+                                      prec_Laplace_damped,
+                                      diag_lumped_mass_inv,
+                                      diag_lumped_mass_inv_damped,
+                                      stokes_matrix,
+                                      A_block_matrix,
+                                      B_block,
+                                      BT_block,
+                                      constraints_p[max_level],
+                                      this->pressure_laplace_has_nullspace);
+
+        schur_approximation_expensive = std::make_unique<WeightedBFBTType>(
+                                          prec_Laplace,
+                                          prec_Laplace_damped,
+                                          diag_lumped_mass_inv,
+                                          diag_lumped_mass_inv_damped,
+                                          stokes_matrix,
+                                          A_block_matrix,
+                                          B_block,
+                                          BT_block,
+                                          constraints_p[max_level],
+                                          this->pressure_laplace_has_nullspace);
+      }
+    else
+      {
+        schur_approximation_cheap= std::make_unique<SchurApproximationType>(prec_Schur,
+                                                                            stokes_matrix,
+                                                                            Schur_complement_block_matrix,
+                                                                            /*do_solve_Schur*/ false,
+                                                                            this->get_parameters().linear_solver_S_block_tolerance);
+
+        schur_approximation_expensive= std::make_unique<SchurApproximationType>(prec_Schur,
+                                                                                stokes_matrix,
+                                                                                Schur_complement_block_matrix,
+                                                                                /*do_solve_Schur*/ true,
+                                                                                this->get_parameters().linear_solver_S_block_tolerance);
+      }
+    const BlockSchurPreconditionerType preconditioner_cheap(
+      inverse_velocity_block_cheap,
+      *schur_approximation_cheap,
+      BT_block);
+
+    const BlockSchurPreconditionerType preconditioner_expensive(
+      inverse_velocity_block_expensive,
+      *schur_approximation_expensive,
+      BT_block);
 
     PrimitiveVectorMemory<dealii::LinearAlgebra::distributed::BlockVector<double>> mem;
 
@@ -939,7 +1258,7 @@ namespace aspect
           time_this("S_preconditioner", 5,
                     [&] ()
           {
-            prec_Schur.vmult(tmp_dst.block(1), tmp_src.block(1));
+            schur_approximation_cheap->vmult(tmp_dst.block(1), tmp_src.block(1));
           },
           [&] ()
           {
@@ -1096,7 +1415,7 @@ namespace aspect
           {
             // *this is converted to a pointer to SimulatorAccess for the signal
             this->get_signals().post_stokes_solver(*this,
-                                                   schur_approximation_cheap.n_iterations() + schur_approximation_expensive.n_iterations(),
+                                                   schur_approximation_cheap->n_iterations() + schur_approximation_expensive->n_iterations(),
                                                    inverse_velocity_block_cheap.n_iterations() + inverse_velocity_block_expensive.n_iterations(),
                                                    solver_control_cheap,
                                                    solver_control_expensive);
@@ -1116,10 +1435,10 @@ namespace aspect
           }
       }
 
-    // signal successful solver
+    //signal successful solver
     // *this is converted to a pointer to SimulatorAccess for the signal
     this->get_signals().post_stokes_solver(*this,
-                                           schur_approximation_cheap.n_iterations() + schur_approximation_expensive.n_iterations(),
+                                           schur_approximation_cheap->n_iterations() + schur_approximation_expensive->n_iterations(),
                                            inverse_velocity_block_cheap.n_iterations() + inverse_velocity_block_expensive.n_iterations(),
                                            solver_control_cheap,
                                            solver_control_expensive);
@@ -1144,9 +1463,9 @@ namespace aspect
 
     if (print_details)
       {
-        this->get_pcout() << "     Schur complement preconditioner: " << schur_approximation_cheap.n_iterations()
+        this->get_pcout() << "     Schur complement preconditioner: " << schur_approximation_cheap->n_iterations()
                           << '+'
-                          << schur_approximation_expensive.n_iterations()
+                          << schur_approximation_expensive->n_iterations()
                           << " iterations." << std::endl;
         this->get_pcout() << "     A block preconditioner: " << inverse_velocity_block_cheap.n_iterations()
                           << '+'
@@ -1213,6 +1532,8 @@ namespace aspect
   template <int dim, int velocity_degree>
   void StokesMatrixFreeHandlerGlobalCoarseningImplementation<dim, velocity_degree>::setup_dofs()
   {
+    if (this->get_parameters().use_bfbt)
+      this->compute_pressure_nullspace_flag();
     setup_multigrid_dofs();
     setup_operators();
     setup_mg_transfers();
@@ -1234,6 +1555,7 @@ namespace aspect
       ++min_level;
     constraints_v.resize(min_level, max_level);
     constraints_p.resize(min_level, max_level);
+    constraints_p_laplace.resize(min_level,max_level);
     dofhandlers_v.resize(min_level, max_level);
     dofhandlers_p.resize(min_level, max_level);
     dofhandlers_projection.resize(min_level, max_level);
@@ -1370,7 +1692,22 @@ namespace aspect
           DoFTools::make_hanging_node_constraints(dof_handler, constraint);
           this->get_geometry_model().make_periodicity_constraints(dof_handler,
                                                                   constraint);
-
+          // Constraints for pressure Laplace
+          // operator used in BFBT.
+          if (this->get_parameters().use_bfbt)
+            {
+              auto &constraint_laplace = constraints_p_laplace[l];
+              constraint_laplace.copy_from(constraint);
+              if (!this->free_velocity_boundaries.empty() && l < max_level)
+                {
+                  const IndexSet free_face_dofs = DoFTools::extract_boundary_dofs(dof_handler, ComponentMask(),
+                                                                                  this->free_velocity_boundaries);
+                  for (const auto i : free_face_dofs)
+                    if (constraint_laplace.can_store_line(i) && !constraint_laplace.is_constrained(i))
+                      constraint_laplace.constrain_dof_to_zero(i);
+                }
+              constraint_laplace.close();
+            }
           constraint.close();
         }
 
@@ -1396,6 +1733,10 @@ namespace aspect
     mg_matrices_A_block.resize(min_level, max_level);
     mg_matrices_Schur_complement.resize(min_level, max_level);
 
+    mg_matrices_Laplace.resize(min_level, max_level);
+    mg_matrices_Laplace_damped.resize(min_level, max_level);
+    mg_matrices_B_block.resize(min_level, max_level);
+    mg_matrices_BT_block.resize(min_level, max_level);
     for (auto l = min_level; l <= max_level; ++l)
       {
         const Mapping<dim> &mapping = get_level_triangulation_mapping(l);
@@ -1406,6 +1747,35 @@ namespace aspect
         matrix_free = std::make_shared<MatrixFree<dim,double>>();
         matrix_free_objects.push_back(matrix_free);
         mg_matrices_Schur_complement[l].reinit(mapping, dofhandlers_v[l], dofhandlers_p[l], constraints_v[l], constraints_p[l], matrix_free);
+        if (this->get_parameters().use_bfbt)
+          {
+            matrix_free = std::make_shared<MatrixFree<dim,double>>();
+            matrix_free_objects.push_back(matrix_free);
+            mg_matrices_Laplace[l].reinit(mapping, dofhandlers_v[l], dofhandlers_p[l],
+                                          constraints_v[l], constraints_p_laplace[l], matrix_free);
+            mg_matrices_Laplace_damped[l].initialize(matrix_free,
+                                                     std::vector<unsigned int> {1},
+                                                     std::vector<unsigned int> {1});
+            mg_matrices_B_block[l].initialize(matrix_free);
+            mg_matrices_BT_block[l].initialize(matrix_free);
+
+            // On the finest level, set up the operator
+            // used to compute the diagonal of
+            // the lumped velocity mass matrix
+            // and its damped version. This is only
+            // relevant on the finest level if the boundary
+            // has a part with non prescribed velocity, as
+            // then set_BCinvBT() is used in place of
+            // pressure Laplace.
+            if (l == max_level)
+              {
+                const std::vector<unsigned int> selected = {0};
+                lumped_velocity_mass_matrix_finest_grid.clear();
+                lumped_velocity_mass_matrix_finest_grid.initialize(matrix_free, selected);
+                lumped_velocity_mass_matrix_damped_finest_grid.clear();
+                lumped_velocity_mass_matrix_damped_finest_grid.initialize(matrix_free, selected);
+              }
+          }
       }
 
     // All active operators share the same MatrixFree object.
@@ -1438,6 +1808,24 @@ namespace aspect
     A_block_matrix.clear();
     const std::vector<unsigned int> select_velocity = {0};
     A_block_matrix.initialize(matrix_free, select_velocity);
+    if (this->get_parameters().use_bfbt)
+      {
+        // B Block matrix (for w-BFBT)
+        {
+          B_block.clear();
+          B_block.initialize(matrix_free);
+        }
+        // Lumped velocity mass matrices (for w-BFBT)
+        {
+          const std::vector<unsigned int> selected= {0};
+
+          lumped_velocity_mass_matrix.clear();
+          lumped_velocity_mass_matrix.initialize(matrix_free,selected);
+
+          lumped_velocity_mass_matrix_damped.clear();
+          lumped_velocity_mass_matrix_damped.initialize(matrix_free,selected);
+        }
+      }
 
     BT_block.clear();
     BT_block.initialize(matrix_free);
@@ -1448,7 +1836,6 @@ namespace aspect
   }
 
 
-
   template <int dim, int velocity_degree>
   void
   StokesMatrixFreeHandlerGlobalCoarseningImplementation<dim, velocity_degree>::setup_mg_transfers()
@@ -1456,16 +1843,21 @@ namespace aspect
     transfers_v.resize(min_level, max_level);
     transfers_p.resize(min_level, max_level);
 
+    const bool bfbt = this->get_parameters().use_bfbt;
     for (unsigned int l = min_level; l < max_level; ++l)
       {
+
         transfers_v[l + 1].reinit(dofhandlers_v[l + 1],
                                   dofhandlers_v[l],
                                   constraints_v[l + 1],
                                   constraints_v[l]);
-        transfers_p[l + 1].reinit(dofhandlers_p[l + 1],
-                                  dofhandlers_p[l],
-                                  constraints_p[l + 1],
-                                  constraints_p[l]);
+
+        transfers_p[l+1].reinit(dofhandlers_p[l+1],
+                                dofhandlers_p[l],
+                                bfbt ? constraints_p_laplace[l+1]:
+                                constraints_p[l+1],
+                                bfbt ? constraints_p_laplace[l] :
+                                constraints_p[l]);
       }
 
     mg_transfer_A_block = std::make_unique<GCMGTransferType<dim,GMGNumberType>>(transfers_v, [&](const auto l, auto &vec)
@@ -1473,9 +1865,13 @@ namespace aspect
       mg_matrices_A_block[l].initialize_dof_vector(vec);
     });
 
-    mg_transfer_Schur_complement = std::make_unique<GCMGTransferType<dim,GMGNumberType>>(transfers_p, [&](const auto l, auto &vec)
+
+    mg_transfer_Schur_complement  = std::make_unique<GCMGTransferType<dim,GMGNumberType>>(transfers_p, [&](const auto l, auto &vec)
     {
-      mg_matrices_Schur_complement[l].initialize_dof_vector(vec);
+      if (this->get_parameters().use_bfbt)
+        mg_matrices_Laplace[l].initialize_dof_vector(vec);
+      else
+        mg_matrices_Schur_complement[l].initialize_dof_vector(vec);
     });
   }
 
@@ -1488,8 +1884,29 @@ namespace aspect
 
     for (auto l = min_level; l <= max_level; ++l)
       {
-        mg_matrices_Schur_complement[l].compute_diagonal();
+        if (this->get_parameters().use_bfbt)
+          {
+            mg_matrices_Laplace[l].compute_diagonal();
+            mg_matrices_Laplace_damped[l].compute_diagonal();
+          }
+        else
+          mg_matrices_Schur_complement[l].compute_diagonal();
         mg_matrices_A_block[l].compute_diagonal();
+      }
+    // On the finest level use the true BC^{-1}B^T operator.
+    if (this->get_parameters().use_bfbt)
+      {
+        lumped_velocity_mass_matrix_finest_grid.compute_diagonal();
+        lumped_velocity_mass_matrix_damped_finest_grid.compute_diagonal();
+
+        if (!this->free_velocity_boundaries.empty())
+          {
+            mg_matrices_Laplace[max_level].set_BCinvBT(mg_matrices_B_block[max_level], mg_matrices_BT_block[max_level],
+                                                       lumped_velocity_mass_matrix_finest_grid.get_matrix_diagonal_inverse()->get_vector());
+
+            mg_matrices_Laplace_damped[max_level].set_BCinvBT(mg_matrices_B_block[max_level], mg_matrices_BT_block[max_level],
+                                                              lumped_velocity_mass_matrix_damped_finest_grid.get_matrix_diagonal_inverse()->get_vector());
+          }
       }
     this->get_computing_timer().leave_subsection("Build Stokes preconditioner");
   }
@@ -1526,7 +1943,7 @@ namespace aspect
     std::size_t total = 0;
 
     for (auto l = min_level; l <= max_level; ++l)
-      total += constraints_v[l].memory_consumption() + constraints_p[l].memory_consumption();
+      total += constraints_v[l].memory_consumption() + constraints_p[l].memory_consumption() + constraints_p_laplace[l].memory_consumption();
 
     return total;
   }
