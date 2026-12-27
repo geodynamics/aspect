@@ -36,15 +36,10 @@ Additional information:
     dealii::MGTransferMatrixFree<2, double, dealii::MemorySpace::Host> >,
     dealii::LinearAlgebra::distributed::Vector<double>,
     aspect::MatrixFreeStokesOperators::ABlockOperator<2, 2, double> >,
-    aspect::internal::SchurApproximation<dealii::PreconditionMG<2,
-    dealii::LinearAlgebra::distributed::Vector<double>,
-    dealii::MGTransferMatrixFree<2, double, dealii::MemorySpace::Host> >,
-    aspect::MatrixFreeStokesOperators::StokesOperator<2, 2, double>,
-    aspect::MatrixFreeStokesOperators::MassMatrixOperator<2, 1, double>,
-    dealii::LinearAlgebra::distributed::Vector<double> >,
     aspect::MatrixFreeStokesOperators::BTBlockOperator<2, 2, double>,
-    dealii::LinearAlgebra::distributed::BlockVector<double> >; VectorType
-    = dealii::LinearAlgebra::distributed::BlockVector<double>]
+    dealii::LinearAlgebra::distributed::BlockVector<double>,
+    dealii::LinearAlgebra::distributed::Vector<double> >; VectorType =
+    dealii::LinearAlgebra::distributed::BlockVector<double>]
     The violated condition was:
     iteration_state == SolverControl::success
     Additional information:
