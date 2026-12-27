@@ -1395,6 +1395,16 @@ namespace aspect
        */
       void setup_nullspace_constraints(AffineConstraints<double> &constraints);
 
+      /**
+       * Subtract translations from the velocity in block zero of @p vector so
+       * that it is zero in the degrees of freedom that
+       * setup_nullspace_constraints() constrained to zero.
+       *
+       * This function is implemented in
+       * <code>source/simulator/nullspace.cc</code>.
+       */
+      void apply_nullspace_constraints_to_velocity(LinearAlgebra::BlockVector &vector) const;
+
 
       /**
        * Eliminate the nullspace of the velocity in the given vector. Both
@@ -2032,6 +2042,13 @@ namespace aspect
        */
       AffineConstraints<double>                                 constraints;
       AffineConstraints<double>                                 current_constraints;
+
+      /**
+       * The velocity degree of freedom per component that
+       * setup_nullspace_constraints() constrained to zero, or
+       * numbers::invalid_dof_index.
+       */
+      std::array<types::global_dof_index,dim>                   nullspace_constrained_velocity_dofs;
 
       /**
        * A place to store the latest correction computed by normalize_pressure().

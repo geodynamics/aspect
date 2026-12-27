@@ -1098,6 +1098,11 @@ namespace aspect
                             LinearAlgebra::BlockVector &distributed_stokes_solution) const;
 
       /**
+       * See Simulator::apply_nullspace_constraints_to_velocity().
+       */
+      void apply_nullspace_constraints_to_velocity(LinearAlgebra::BlockVector &vector) const;
+
+      /**
        * Adjust the pressure variable (which is only determined up to
        * a constant by the equations) by adding a constant to it in
        * such a way that the pressure on the surface or within the

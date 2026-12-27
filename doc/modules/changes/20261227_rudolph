@@ -1,0 +1,7 @@
+Fixed: With translation nullspace removal, the block AMG Stokes solver
+could report a large nonlinear residual even for a converged linear model.
+The solver now shifts the velocity field by a constant translation to
+satisfy the pinned velocity constraint before evaluating the residual.
+This fixes https://github.com/geodynamics/aspect/issues/5371 for block AMG.
+<br>
+(Max Rudolph, 2026/12/27)
