@@ -59,7 +59,8 @@ namespace aspect
         virtual void operator()(const unsigned int level,
                                 VectorType &dst,
                                 const VectorType &src) const override;
-        void initialize(const dealii::MGCoarseGridApplySmoother<VectorType> &coarse_grid_solver, const dealii::AffineConstraints<double> &constraints);
+        void initialize(const dealii::MGCoarseGridApplySmoother<VectorType> &coarse_grid_solver, 
+                        const dealii::AffineConstraints<double> &constraints);
       private:
         const dealii::MGCoarseGridApplySmoother<VectorType> *coarse_grid_solver=nullptr;
         const dealii::AffineConstraints<double> *constraints=nullptr;
@@ -634,6 +635,14 @@ namespace aspect
          * A pointer to the current cell data that contains viscosity and other required parameters per cell.
          */
         const OperatorCellData<dim,number> *cell_data;
+
+        /**
+         * A pointer to the triple product BC^{-1}B^T, where C is the lumped velocity mass matrix
+         * weighted by the square root of viscosity. This is part of the weighted BFBT Schur complement
+         * approximation. Note that even when weighted BFBT is used, this should be a nullptr unless
+         * BC^{-1}B^T is used on the finest level, which is only when there exists a part of the boundary
+         * that does not prescribe a normal velocity.
+         */
         std::unique_ptr<BC_invBT_Operator<BOperatorType, BTOperatorType>> BCinvBTOperator;
     };
 

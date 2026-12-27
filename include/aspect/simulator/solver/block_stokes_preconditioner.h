@@ -142,7 +142,6 @@ namespace aspect
         }
       else
         {
-          dst=0.0;
           preconditioner.vmult (dst, src);
           n_iterations_ += 1;
         }
@@ -155,6 +154,7 @@ namespace aspect
     {
       return n_iterations_;
     }
+
     /**
     * Base class for Schur Complement operators.
     */
@@ -186,11 +186,11 @@ namespace aspect
     {
       public:
         /**
-           * @brief Constructor
-           * @param A_inverse_operator Approximation of the inverse of the velocity block.
-           * @param S_inverse_operator Approximation for the inverse Schur complement.
-           * @param BT_operator Operator for the B^T block of the Stokes system.
-           */
+         * @brief Constructor
+         * @param A_inverse_operator Approximation of the inverse of the velocity block.
+         * @param S_inverse_operator Approximation for the inverse Schur complement.
+         * @param BT_operator Operator for the B^T block of the Stokes system.
+         */
         BlockSchurPreconditioner(
           const AInvOperator                                  &A_inverse_operator,
           const SchurComplementOperator<typename VectorType::BlockType>   &S_inverse_operator,
