@@ -1470,7 +1470,7 @@ namespace aspect
     block_dst=0;
     BT_operator.vmult(block_dst,block_src);
 
-    block_dst.block(0).scale(diag_A_inv);
+    block_dst.block(0).scale(inverse_lumped_velocity_mass_matrix);
 
     block_src.block(0)=block_dst.block(0);
     block_src.block(1)=0;

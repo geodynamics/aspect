@@ -390,8 +390,9 @@ namespace aspect
          */
         const OperatorCellData<dim,number> *cell_data;
     };
+
     /**
-    * Operator for the B^T block.
+    * Operator for the B block.
     */
     template <int dim, int degree_v, typename number>
     class BBlockOperator
@@ -529,25 +530,41 @@ namespace aspect
         const OperatorCellData<dim,number> *cell_data;
     };
 
-
+    /**
+     * The triple product BC^{-1}B^T where C is the inverse viscosity weighted
+     * lumped velocity mass matrix. This triple product is used
+     * in the Weighted BFBT implementation, but only ever
+     * on the finest level of the GMG v cycle, and 
+     * only if a part of the boundary does not prescribe a normal velocity.
+     * Otherwise, a pressure Laplace operator viscosity weighted is used in place.
+     */
     template<class BOperatorType, class BTOperatorType>
     class BC_invBT_Operator
     {
       public:
+       /**
+        * Constructor.
+        *
+        * @param B_operator Operator for the B block.
+        * @param BT_operator Operator for the B^T block.
+        * @param inverse_lumped_velocity_mass_matrix The diagonal
+        * of C^{-1}, which is the inverse viscosity weighted lumped velocity 
+        * mass matrix's diagonal.
+        */
         BC_invBT_Operator(
           const BOperatorType &B_operator,
           const BTOperatorType &BT_operator,
-          const dealii::LinearAlgebra::distributed::Vector<double> &diag_A_inv):
+          const dealii::LinearAlgebra::distributed::Vector<double> &inverse_lumped_velocity_mass_matrix):
           B_operator(B_operator),
           BT_operator(BT_operator),
-          diag_A_inv(diag_A_inv)
+          inverse_lumped_velocity_mass_matrix(inverse_lumped_velocity_mass_matrix)
         {}
         void vmult(dealii::LinearAlgebra::distributed::Vector<double> &dst,
                    const dealii::LinearAlgebra::distributed::Vector<double> &src) const;
       private:
         const BOperatorType &B_operator;
         const BTOperatorType &BT_operator;
-        const dealii::LinearAlgebra::distributed::Vector<double> &diag_A_inv;
+        const dealii::LinearAlgebra::distributed::Vector<double> &inverse_lumped_velocity_mass_matrix;
     };
     /**
      * Operator for the pressure Laplace operator used in the BFBT preconditioner. Matrix is weighted by
@@ -602,9 +619,6 @@ namespace aspect
         void set_BCinvBT(const BOperatorType &B,
                          const BTOperatorType &BT,
                          const dealii::LinearAlgebra::distributed::Vector<double> &inverse_lumped_velocity_mass_matrix);
-
-
-
       private:
 
         /**
