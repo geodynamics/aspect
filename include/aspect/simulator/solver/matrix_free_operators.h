@@ -859,15 +859,7 @@ namespace aspect
         const dealii::AffineConstraints<double> &constraints;
         const bool pressure_laplace_has_nullspace;
     };
-
-
-
-
-
-
   }
-
-
 
 }
 

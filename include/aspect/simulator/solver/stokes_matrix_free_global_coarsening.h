@@ -316,7 +316,7 @@ namespace aspect
       std::unique_ptr<GCMGTransferType<dim,GMGNumberType>> mg_transfer_A_block;
       std::unique_ptr<GCMGTransferType<dim,GMGNumberType>> mg_transfer_Schur_complement;
 
-/// For weighted BFBT.
+      // For weighted BFBT:
       using BBlockOperatorType     = MatrixFreeStokesOperators::BBlockOperator<dim,velocity_degree,double>;
       using GMGLaplaceType = MatrixFreeStokesOperators::PressureLaplaceOperator<dim,velocity_degree-1,GMGNumberType,
             GMGBBlockOperatorType, GMGBTBlockOperatorType>;
