@@ -59,7 +59,7 @@ namespace aspect
         virtual void operator()(const unsigned int level,
                                 VectorType &dst,
                                 const VectorType &src) const override;
-        void initialize(const dealii::MGCoarseGridApplySmoother<VectorType> &coarse_grid_solver, 
+        void initialize(const dealii::MGCoarseGridApplySmoother<VectorType> &coarse_grid_solver,
                         const dealii::AffineConstraints<double> &constraints);
       private:
         const dealii::MGCoarseGridApplySmoother<VectorType> *coarse_grid_solver=nullptr;
@@ -534,7 +534,7 @@ namespace aspect
      * The triple product BC^{-1}B^T where C is the inverse viscosity weighted
      * lumped velocity mass matrix. This triple product is used
      * in the Weighted BFBT implementation, but only ever
-     * on the finest level of the GMG v cycle, and 
+     * on the finest level of the GMG v cycle, and
      * only if a part of the boundary does not prescribe a normal velocity.
      * Otherwise, a pressure Laplace operator viscosity weighted is used in place.
      */
@@ -542,15 +542,15 @@ namespace aspect
     class BC_invBT_Operator
     {
       public:
-       /**
-        * Constructor.
-        *
-        * @param B_operator Operator for the B block.
-        * @param BT_operator Operator for the B^T block.
-        * @param inverse_lumped_velocity_mass_matrix The diagonal
-        * of C^{-1}, which is the inverse viscosity weighted lumped velocity 
-        * mass matrix's diagonal.
-        */
+        /**
+         * Constructor.
+         *
+         * @param B_operator Operator for the B block.
+         * @param BT_operator Operator for the B^T block.
+         * @param inverse_lumped_velocity_mass_matrix The diagonal
+         * of C^{-1}, which is the inverse viscosity weighted lumped velocity
+         * mass matrix's diagonal.
+         */
         BC_invBT_Operator(
           const BOperatorType &B_operator,
           const BTOperatorType &BT_operator,
@@ -818,7 +818,7 @@ namespace aspect
     };
 
     /**
-     * Approximates the Schur Complement with Weighted BFBT given by Rudi et al (2017). 
+     * Approximates the Schur Complement with Weighted BFBT given by Rudi et al (2017).
      * S_inv_wbfbt=(BC^{-1}B^T)^{-1}(BC^{-1}AD^{-1}B^T)(BD^{-1}B^T)^{-1}, where C and
      * D are both viscosity weighted lumped velocity mass matrices, potentially differing with
      * due to boundary corrections. BC^{-1}B^T and BD^{-1}B^T are only represented via triple
