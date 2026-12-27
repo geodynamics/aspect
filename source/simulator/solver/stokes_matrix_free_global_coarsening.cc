@@ -1,4 +1,5 @@
 // ------------------------------------------------------
+// /
 //
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
@@ -1099,8 +1100,7 @@ namespace aspect
     using BlockSchurPreconditionerType = internal::BlockSchurPreconditioner<
                                          internal::InverseVelocityBlock<GMGPreconditioner, VectorType, ABlockMatrixType>,
                                          BTBlockOperatorType,
-                                         dealii::LinearAlgebra::distributed::BlockVector<double>,
-                                         VectorType>;
+                                         dealii::LinearAlgebra::distributed::BlockVector<double>>;
 
     std::unique_ptr<internal::SchurComplementOperator<VectorType>> schur_approximation_cheap;
     std::unique_ptr<internal::SchurComplementOperator<VectorType>> schur_approximation_expensive;

@@ -176,7 +176,7 @@ namespace aspect
      *  [A B^T
      *   0 S]^{-1}
      */
-    template <class AInvOperator, class BTOperator, class VectorType, class PressureVectorType>
+    template <class AInvOperator, class BTOperator, class VectorType >
     class BlockSchurPreconditioner : public
 #if DEAL_II_VERSION_GTE(9,7,0)
       EnableObserverPointer
@@ -193,7 +193,7 @@ namespace aspect
            */
         BlockSchurPreconditioner(
           const AInvOperator                                  &A_inverse_operator,
-          const SchurComplementOperator<PressureVectorType>   &S_inverse_operator,
+          const SchurComplementOperator<typename VectorType::BlockType>   &S_inverse_operator,
           const BTOperator                                    &BT_operator);
 
 
@@ -208,16 +208,16 @@ namespace aspect
          * References to the various operators this preconditioner works with.
          */
         const AInvOperator                                  &A_inverse_operator;
-        const SchurComplementOperator<PressureVectorType>   &S_inverse_operator;
+        const SchurComplementOperator<typename VectorType::BlockType>   &S_inverse_operator;
         const BTOperator                                    &BT_operator;
         mutable VectorType                                   tmp;
     };
 
-    template <class AInvOperator, class BTOperator, class VectorType, class PressureVectorType>
-    BlockSchurPreconditioner<AInvOperator, BTOperator, VectorType, PressureVectorType>::
+    template <class AInvOperator, class BTOperator, class VectorType >
+    BlockSchurPreconditioner<AInvOperator, BTOperator, VectorType >::
     BlockSchurPreconditioner(
       const AInvOperator                                  &A_inverse_operator,
-      const SchurComplementOperator<PressureVectorType>   &S_inverse_operator,
+      const SchurComplementOperator<typename VectorType::BlockType>   &S_inverse_operator,
       const BTOperator                                    &BT_operator)
       :
       A_inverse_operator(A_inverse_operator),
@@ -229,9 +229,9 @@ namespace aspect
 
 
 
-    template <class AInvOperator, class BTOperator, class VectorType, class PressureVectorType>
+    template <class AInvOperator, class BTOperator, class VectorType>
     void
-    BlockSchurPreconditioner<AInvOperator, BTOperator, VectorType, PressureVectorType>::
+    BlockSchurPreconditioner<AInvOperator, BTOperator, VectorType>::
     vmult(VectorType       &dst,
           const VectorType &src) const
     {

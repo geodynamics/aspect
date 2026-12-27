@@ -702,8 +702,7 @@ namespace aspect
 
     const internal::BlockSchurPreconditioner<internal::InverseVelocityBlock<GMGPreconditioner, VectorType, ABlockMatrixType>,
           BTBlockOperatorType,
-          dealii::LinearAlgebra::distributed::BlockVector<double>,
-          VectorType>
+          dealii::LinearAlgebra::distributed::BlockVector<double>>
           preconditioner_cheap (
             inverse_velocity_block_cheap,
             schur_approximation_cheap,
@@ -711,8 +710,7 @@ namespace aspect
 
     const internal::BlockSchurPreconditioner<internal::InverseVelocityBlock<GMGPreconditioner, VectorType, ABlockMatrixType>,
           BTBlockOperatorType,
-          dealii::LinearAlgebra::distributed::BlockVector<double>,
-          VectorType>
+          dealii::LinearAlgebra::distributed::BlockVector<double>>
           preconditioner_expensive (
             inverse_velocity_block_expensive,
             schur_approximation_expensive,
