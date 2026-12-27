@@ -658,15 +658,6 @@ namespace aspect
         LumpedVelocityMassOperator ();
 
         /**
-         * Reset the object.
-         */
-
-        /**
-         * Initialize the MatrixFree object given in @p mf_storage and use that to
-         * initialize this operator.
-         */
-
-        /**
          * Pass in a reference to the problem data.
          */
         void set_cell_data (const OperatorCellData<dim,number> &data);
@@ -812,6 +803,14 @@ namespace aspect
 
     };
 
+    /**
+     * Approximates the Schur Complement with Weighted BFBT given by Rudi et al (2017). 
+     * S_inv_wbfbt=(BC^{-1}B^T)^{-1}(BC^{-1}AD^{-1}B^T)(BD^{-1}B^T)^{-1}, where C and
+     * D are both viscosity weighted lumped velocity mass matrices, potentially differing with
+     * due to boundary corrections. BC^{-1}B^T and BD^{-1}B^T are only represented via triple
+     * products when there exists a part of the boundary where normal velocity is not prescribed, otherwise
+     * the GMG v cycle cosists of a discretized pressure Laplace operator.
+     */
     template <class StokesMatrixType, class AOperatorType, class BOperatorType, class BTOperatorType, class VectorType, class PreconditionerMp>
     class WeightedBFBT: public internal::SchurComplementOperator<VectorType>
     {
