@@ -27,26 +27,30 @@ namespace aspect
   using GMGNumberType = double;
 
   /**
-   * Base class for the matrix free GMG solver for the Stokes system. The
-   * actual implementation is found inside StokesMatrixFreeHandlerLocalSmoothingImplementation.
+   * Base class for matrix-free Stokes solvers that use geometric multigrid.
+   * Local smoothing uses the refinement levels of the simulator triangulation.
+   * Global coarsening uses a separate triangulation for each level.
+
    */
   template <int dim>
   class StokesMatrixFreeHandler: public StokesSolver::Interface<dim>
   {
     public:
       /**
-       * Allocates and sets up the members of the StokesMatrixFreeHandler. This
-       * is called by Simulator<dim>::setup_dofs()
+       * Set up the DoFHandlers, constraints, matrix-free operators, and
+       * multigrid transfers for the current mesh.
        */
       virtual void setup_dofs()=0;
 
       /**
-       * Set up the triangulations used by the multigrid hierarchy.
+       * Create the sequence of triangulations for global coarsening.
+       * The default implementation does nothing, as required for local smoothing.
        */
       virtual void setup_multigrid_hierarchy();
 
       /**
-       * Return the triangulations used by the multigrid hierarchy.
+       * Return the sequence of triangulations for global coarsening.
+       * The local smoothing implementation throws an exception.
        */
       virtual const std::vector<std::shared_ptr<const Triangulation<dim, dim>>> &
       get_multigrid_triangulations() const = 0;
@@ -85,7 +89,8 @@ namespace aspect
       virtual std::size_t get_mg_transfer_memory_consumption() const = 0;
 
       /**
-       * Return memory consumption in bytes for all transfer objects.
+       * Return the memory used by the velocity and pressure constraints
+       * in bytes.
        */
       virtual std::size_t get_constraint_memory_consumption() const = 0;
 
