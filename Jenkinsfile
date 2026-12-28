@@ -4,6 +4,11 @@ pipeline {
   agent none
 
   options {
+    // Limit the number of builds and artifacts from each branch/PR:
+    buildDiscarder(logRotator(
+      numToKeepStr: '20',
+      artifactNumToKeepStr: '20'
+    ))
     timeout(time: 3, unit: 'HOURS')
     disableConcurrentBuilds(abortPrevious: true)
   }

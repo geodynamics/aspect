@@ -16,27 +16,29 @@ Settings to apply inside Jenkins:
   - trigger build on pull request comment: .* /rebuild.* (without space!)
   - Jenkinsfile: choose Jenkinsfile.osx
   - scan: every 4 hours
-  - discard: 5+ items
 */
-
-// load library https://github.com/tjhei/jenkins-stuff to provide
-// killold.killOldBuilds() function:
-@Library('tjhei') _
 
 pipeline
 {
   agent none
 
+  options {
+    // Limit the number of builds and artifacts from each branch/PR:
+    buildDiscarder(logRotator(
+      numToKeepStr: '20',
+      artifactNumToKeepStr: '20'
+    ))
+    disableConcurrentBuilds(abortPrevious: true)
+  }
+
   stages
   {
-    stage("abort old")
+    stage("init")
     {
       agent none
       steps
       {
         githubNotify context: 'Jenkins: OSX', description: 'initializing...',  status: 'PENDING'
-        // kill older builds in this PR:
-        script { killold.killOldBuilds() }
       }
     }
 
