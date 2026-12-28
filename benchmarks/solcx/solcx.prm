@@ -63,4 +63,13 @@ end
 
 subsection Postprocess
   set List of postprocessors = SolCxPostprocessor, visualization
+
+  subsection Visualization
+    set List of output variables = material properties, density anomaly
+
+    subsection Material properties
+      set List of material properties = density
+    end
+  end
+
 end

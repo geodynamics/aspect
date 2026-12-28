@@ -1,3 +1,6 @@
+# A description of the SolCX benchmark for which a known solution
+# is available. See the manual for more information.
+
 set Additional shared libraries            = ./libsolcx.so
 
 ############### Global parameters
@@ -7,6 +10,8 @@ set Start time                             = 0
 set End time                               = 0
 set Output directory                       = output
 set Pressure normalization                 = volume
+set Nonlinear solver scheme                = no Advection, iterated Stokes
+set Use years instead of seconds           = false
 
 ############### Parameters describing the model
 
@@ -37,6 +42,7 @@ end
 
 ############### Parameters describing the temperature field
 
+
 subsection Initial temperature model
   set List of model names = perturbed box
 end
@@ -57,4 +63,13 @@ end
 
 subsection Postprocess
   set List of postprocessors = SolCxPostprocessor, visualization
+
+  subsection Visualization
+    set List of output variables = material properties, density anomaly
+
+    subsection Material properties
+      set List of material properties = density
+    end
+  end
+
 end
