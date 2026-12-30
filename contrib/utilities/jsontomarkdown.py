@@ -72,6 +72,25 @@ def test_mangling():
         assert(demangle(mangle(s)) == s)
     
     
+# The MyST markdown parser only recognizes display math if it is separated
+# from the surrounding text: A LaTeX environment such as 'align' has to start
+# at the beginning of a line, and nothing may follow its end on the same line.
+# Our doc strings frequently have equations in the middle of a line, so put
+# them into their own paragraphs. MyST as we configure it also does not
+# understand \[...\], so convert this to $$...$$.
+def separate_display_math(text) :
+    tmp = re.sub(r'\s*(\\begin\{(align|equation|gather)(\*?)\}.*?\\end\{\2\3\})\s*',
+                 r'\n\n\1\n\n',
+                 text,
+                 flags=re.DOTALL)
+    # Do not match the optional argument of a line break, as in '\\[2pt]':
+    tmp = re.sub(r'\s*(?<!\\)\\\[(.*?)(?<!\\)\\\]\s*',
+                 r'\n\n$$\1$$\n\n',
+                 tmp,
+                 flags=re.DOTALL)
+    return tmp
+
+
 # Our doc strings are written for latex, but here we want to output them
 # in markdown. Escape some common latex-isms.
 def escape_doc_string(text) :
@@ -109,7 +128,7 @@ def escape_doc_string(text) :
                  r'{\1}(',
                  tmp)
 
-    return tmp;
+    return separate_display_math(tmp)
 
 
 

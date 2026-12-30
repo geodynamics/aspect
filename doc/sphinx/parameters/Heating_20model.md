@@ -39,7 +39,9 @@ Since the symbol $t$ indicating time may appear in the formulas for the heating 
 If there is no field called porosity, the heating terms are 0.
 
 &lsquo;radioactive decay&rsquo;: Implementation of a model in which the internal heating rate is radioactive decaying in the following rule:
-\[(\text{initial concentration})\cdot 0.5^{\text{time}/(\text{half life})}\]
+
+$$(\text{initial concentration})\cdot 0.5^{\text{time}/(\text{half life})}$$
+
 The crust and mantle can have different concentrations, and the crust can be defined either by depth or by a certain compositional field.
 The formula is interpreted as having units W/kg.
 
