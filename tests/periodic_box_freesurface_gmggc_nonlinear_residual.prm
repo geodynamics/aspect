@@ -1,0 +1,13 @@
+# Like periodic_box_freesurface_gmggc, but repeat the Stokes solve in each
+# time step. The model is linear, so the nonlinear residual after the second
+# iteration is the residual of the first linear solve and must be small. The
+# free surface stabilization makes the Stokes operator nonsymmetric, and an
+# earlier version of the nullspace handling in the GMG solver did not reach
+# the requested residual once the surface was inclined.
+# MPI: 2
+
+include $ASPECT_SOURCE_DIR/tests/periodic_box_freesurface_gmggc.prm
+
+set Nonlinear solver scheme      = single Advection, iterated Stokes
+set Max nonlinear iterations     = 5
+set Nonlinear solver tolerance   = 1e-6

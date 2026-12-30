@@ -9,9 +9,9 @@ Number of degrees of freedom: 13,764 (8,450+1,089+4,225)
      GMG levels: 6
      Viscosity range: 1e+20 - 1e+20
      GMG workload imbalance: 1.00073
-     Stokes solver (GMRES): 53+0 iterations.
-     Schur complement preconditioner: 54+0 iterations.
-     A block preconditioner: 54+0 iterations.
+     Stokes solver (GMRES): 11+0 iterations.
+     Schur complement preconditioner: 12+0 iterations.
+     A block preconditioner: 12+0 iterations.
 
 Number of active cells: 1,114 (on 7 levels)
 Number of degrees of freedom: 15,480 (9,506+1,221+4,753)
@@ -23,9 +23,9 @@ Number of degrees of freedom: 15,480 (9,506+1,221+4,753)
      GMG levels: 7
      Viscosity range: 1e+20 - 1e+20
      GMG workload imbalance: 1.00067
-     Stokes solver (GMRES): 64+0 iterations.
-     Schur complement preconditioner: 65+0 iterations.
-     A block preconditioner: 65+0 iterations.
+     Stokes solver (GMRES): 22+0 iterations.
+     Schur complement preconditioner: 23+0 iterations.
+     A block preconditioner: 23+0 iterations.
 
 Number of active cells: 1,183 (on 7 levels)
 Number of degrees of freedom: 16,481 (10,122+1,298+5,061)
@@ -37,9 +37,9 @@ Number of degrees of freedom: 16,481 (10,122+1,298+5,061)
      GMG levels: 7
      Viscosity range: 1e+20 - 1e+20
      GMG workload imbalance: 1.0298
-     Stokes solver (GMRES): 68+0 iterations.
-     Schur complement preconditioner: 69+0 iterations.
-     A block preconditioner: 69+0 iterations.
+     Stokes solver (GMRES): 23+0 iterations.
+     Schur complement preconditioner: 24+0 iterations.
+     A block preconditioner: 24+0 iterations.
 
    Postprocessing:
      Writing graphical output: output-periodic_box_gmg/solution/solution-00000
@@ -51,9 +51,9 @@ Number of degrees of freedom: 16,481 (10,122+1,298+5,061)
      GMG levels: 7
      Viscosity range: 1e+20 - 1e+20
      GMG workload imbalance: 1.0298
-     Stokes solver (GMRES): 65+0 iterations.
-     Schur complement preconditioner: 66+0 iterations.
-     A block preconditioner: 66+0 iterations.
+     Stokes solver (GMRES): 20+0 iterations.
+     Schur complement preconditioner: 21+0 iterations.
+     A block preconditioner: 21+0 iterations.
 
    Postprocessing:
      Writing graphical output: output-periodic_box_gmg/solution/solution-00001
@@ -65,9 +65,9 @@ Number of degrees of freedom: 16,481 (10,122+1,298+5,061)
      GMG levels: 7
      Viscosity range: 1e+20 - 1e+20
      GMG workload imbalance: 1.0298
-     Stokes solver (GMRES): 64+0 iterations.
-     Schur complement preconditioner: 65+0 iterations.
-     A block preconditioner: 65+0 iterations.
+     Stokes solver (GMRES): 17+0 iterations.
+     Schur complement preconditioner: 18+0 iterations.
+     A block preconditioner: 18+0 iterations.
 
    Postprocessing:
      Writing graphical output: output-periodic_box_gmg/solution/solution-00002
@@ -79,9 +79,9 @@ Number of degrees of freedom: 16,481 (10,122+1,298+5,061)
      GMG levels: 7
      Viscosity range: 1e+20 - 1e+20
      GMG workload imbalance: 1.0298
-     Stokes solver (GMRES): 64+0 iterations.
-     Schur complement preconditioner: 65+0 iterations.
-     A block preconditioner: 65+0 iterations.
+     Stokes solver (GMRES): 18+0 iterations.
+     Schur complement preconditioner: 19+0 iterations.
+     A block preconditioner: 19+0 iterations.
 
    Postprocessing:
      Writing graphical output: output-periodic_box_gmg/solution/solution-00003
@@ -93,9 +93,9 @@ Number of degrees of freedom: 16,481 (10,122+1,298+5,061)
      GMG levels: 7
      Viscosity range: 1e+20 - 1e+20
      GMG workload imbalance: 1.0298
-     Stokes solver (GMRES): 64+0 iterations.
-     Schur complement preconditioner: 65+0 iterations.
-     A block preconditioner: 65+0 iterations.
+     Stokes solver (GMRES): 18+0 iterations.
+     Schur complement preconditioner: 19+0 iterations.
+     A block preconditioner: 19+0 iterations.
 
    Postprocessing:
      Writing graphical output: output-periodic_box_gmg/solution/solution-00004
@@ -107,9 +107,9 @@ Number of degrees of freedom: 16,481 (10,122+1,298+5,061)
      GMG levels: 7
      Viscosity range: 1e+20 - 1e+20
      GMG workload imbalance: 1.0298
-     Stokes solver (GMRES): 64+0 iterations.
-     Schur complement preconditioner: 65+0 iterations.
-     A block preconditioner: 65+0 iterations.
+     Stokes solver (GMRES): 15+0 iterations.
+     Schur complement preconditioner: 16+0 iterations.
+     A block preconditioner: 16+0 iterations.
 
    Postprocessing:
      Writing graphical output: output-periodic_box_gmg/solution/solution-00005

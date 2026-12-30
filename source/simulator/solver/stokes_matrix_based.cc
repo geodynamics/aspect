@@ -467,6 +467,10 @@ namespace aspect
 
           this->denormalize_pressure (last_pressure_normalization_adjustment,
                                       linearized_stokes_initial_guess);
+
+          // Shift the velocity by a translation so that it satisfies the
+          // nullspace constraints:
+          this->apply_nullspace_constraints_to_velocity(linearized_stokes_initial_guess);
         }
       else
         {
