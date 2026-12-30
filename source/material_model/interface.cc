@@ -511,6 +511,36 @@ namespace aspect
 
 
 
+      namespace
+      {
+        /**
+         * Disable floating point exceptions for as long as an object of this
+         * class exists, independent of how the current scope is left. This
+         * does nothing in release mode.
+         */
+        class DisableFloatingPointExceptions
+        {
+          public:
+            DisableFloatingPointExceptions()
+            {
+#if defined(DEBUG) && defined(ASPECT_USE_FP_EXCEPTIONS)
+              fedisableexcept(FE_DIVBYZERO|FE_INVALID);
+#endif
+            }
+
+            ~DisableFloatingPointExceptions()
+            {
+#if defined(DEBUG) && defined(ASPECT_USE_FP_EXCEPTIONS)
+              // Forget what happened in the meantime before enabling the exceptions again.
+              feclearexcept(FE_DIVBYZERO|FE_INVALID);
+              feenableexcept(FE_DIVBYZERO|FE_INVALID);
+#endif
+            }
+        };
+      }
+
+
+
       // Do the requested averaging operation for one array. The
       // projection matrix argument is only used if the operation
       // chosen is project_to_Q1.
@@ -519,6 +549,12 @@ namespace aspect
                              const FullMatrix<double>      &expansion_matrix,
                              std::vector<double>           &values_out)
       {
+        // Disable floating point exceptions while averaging. Errors will be reported
+        // as soon as somebody will try to use the averaged values later. This also has
+        // to include the check for fields that were not filled, because these contain
+        // signaling NaNs.
+        const DisableFloatingPointExceptions disable_floating_point_exceptions;
+
         // if an output field has not been filled (because it was
         // not requested), then simply do nothing -- no harm no foul
         // note that it is still an error if only some entries are NaN
@@ -538,14 +574,6 @@ namespace aspect
                 ((projection_matrix.m() == 0) &&
                  (projection_matrix.n() == 0)),
                 ExcInternalError());
-
-#ifdef DEBUG
-#ifdef ASPECT_USE_FP_EXCEPTIONS
-        // disable floating point exceptions while averaging. Errors will be reported
-        // as soon as somebody will try to use the averaged values later.
-        fedisableexcept(FE_DIVBYZERO|FE_INVALID);
-#endif
-#endif
 
         // otherwise do as instructed
         switch (operation)
@@ -678,13 +706,6 @@ namespace aspect
                            ExcMessage ("This averaging operation is not implemented."));
             }
           }
-
-#ifdef DEBUG
-#ifdef ASPECT_USE_FP_EXCEPTIONS
-        // enable floating point exceptions again:
-        feenableexcept(FE_DIVBYZERO|FE_INVALID);
-#endif
-#endif
       }
 
 

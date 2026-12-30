@@ -10,6 +10,8 @@
 #include <aspect/material_model/interface.h>
 #include <aspect/material_model/utilities.h>
 
+#include <deal.II/base/signaling_nan.h>
+
 #include <cfenv>
 #include <cstdio>
 #include <fstream>
@@ -62,7 +64,8 @@ TEST_CASE("Averaging of material properties keeps floating point exceptions enab
   const int after_zero = fegetexcept();
   feenableexcept(FE_DIVBYZERO|FE_INVALID);
 
-  std::vector<double> not_filled(2, std::numeric_limits<double>::quiet_NaN());
+  // Properties that were not requested contain signaling NaNs.
+  std::vector<double> not_filled(2, dealii::numbers::signaling_nan<double>());
   average_property(harmonic_average, unused, unused, not_filled);
   const int after_not_filled = fegetexcept();
 
