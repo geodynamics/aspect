@@ -180,6 +180,10 @@ namespace aspect
          */
         double melt_compressibility;
         /**
+         * This variable is read from the parameter file through a parameter called 'Melt bulk modulus derivative'.
+         */
+        double melt_bulk_modulus_derivative;
+        /**
          * This variable is read from the parameter file through a parameter called 'Include melting and freezing'.
          */
         bool include_melting_and_freezing;

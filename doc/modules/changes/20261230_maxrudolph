@@ -1,0 +1,12 @@
+Fixed: Many bugs in the material models and the classes they use. Among
+others, this changes the results of the following: compressibility in the
+'entropy model', thermal diffusivities and conductivities in 'visco plastic'
+if there are phase transitions, lateral temperature averages in
+'Steinberger', melt extraction in 3d with the 'katz2003' reaction model,
+the density and thermal expansivity in 'latent heat melt', the
+temperature dependence of the compaction viscosity in 'melt global',
+plastic dilation, and the first time step of viscoelastic models. The
+material models 'averaging', 'compositing', and 'replace lithosphere
+viscosity' now update their base models in every time step.
+<br>
+(Max Rudolph, 2026/12/30)

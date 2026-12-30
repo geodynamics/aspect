@@ -511,6 +511,36 @@ namespace aspect
 
 
 
+      namespace
+      {
+        /**
+         * Disable floating point exceptions for as long as an object of this
+         * class exists, independent of how the current scope is left. This
+         * does nothing in release mode.
+         */
+        class DisableFloatingPointExceptions
+        {
+          public:
+            DisableFloatingPointExceptions()
+            {
+#if defined(DEBUG) && defined(ASPECT_USE_FP_EXCEPTIONS)
+              fedisableexcept(FE_DIVBYZERO|FE_INVALID);
+#endif
+            }
+
+            ~DisableFloatingPointExceptions()
+            {
+#if defined(DEBUG) && defined(ASPECT_USE_FP_EXCEPTIONS)
+              // Forget what happened in the meantime before enabling the exceptions again.
+              feclearexcept(FE_DIVBYZERO|FE_INVALID);
+              feenableexcept(FE_DIVBYZERO|FE_INVALID);
+#endif
+            }
+        };
+      }
+
+
+
       // Do the requested averaging operation for one array. The
       // projection matrix argument is only used if the operation
       // chosen is project_to_Q1.
@@ -519,13 +549,11 @@ namespace aspect
                              const FullMatrix<double>      &expansion_matrix,
                              std::vector<double>           &values_out)
       {
-#ifdef DEBUG
-#ifdef ASPECT_USE_FP_EXCEPTIONS
-        // disable floating point exceptions while averaging. Errors will be reported
-        // as soon as somebody will try to use the averaged values later.
-        fedisableexcept(FE_DIVBYZERO|FE_INVALID);
-#endif
-#endif
+        // Disable floating point exceptions while averaging. Errors will be reported
+        // as soon as somebody will try to use the averaged values later. This also has
+        // to include the check for fields that were not filled, because these contain
+        // signaling NaNs.
+        const DisableFloatingPointExceptions disable_floating_point_exceptions;
 
         // if an output field has not been filled (because it was
         // not requested), then simply do nothing -- no harm no foul
@@ -570,13 +598,11 @@ namespace aspect
             case harmonic_average:
             {
               // if one of the values is zero, the average is 0.0
-              for (unsigned int i=0; i<N; ++i)
-                if (values_out[i] == 0.0)
-                  {
-                    for (unsigned int j=0; j<N; ++j)
-                      values_out[j] = 0.0;
-                    return;
-                  }
+              if (std::find(values_out.begin(), values_out.end(), 0.0) != values_out.end())
+                {
+                  std::fill(values_out.begin(), values_out.end(), 0.0);
+                  break;
+                }
 
               double sum = 0;
               for (unsigned int i=0; i<N; ++i)
@@ -680,13 +706,6 @@ namespace aspect
                            ExcMessage ("This averaging operation is not implemented."));
             }
           }
-
-#ifdef DEBUG
-#ifdef ASPECT_USE_FP_EXCEPTIONS
-        // enable floating point exceptions again:
-        feenableexcept(FE_DIVBYZERO|FE_INVALID);
-#endif
-#endif
       }
 
 
@@ -930,9 +949,17 @@ namespace aspect
                           values_out.thermal_conductivities);
         average_property (operation, projection_matrix, expansion_matrix,
                           values_out.compressibilities);
-        average_property (operation, projection_matrix, expansion_matrix,
+
+        // The entropy derivatives can be negative, for which geometric averages are not defined.
+        const AveragingOperation operation_for_signed_properties
+          = (operation == geometric_average || operation == log_average
+             ?
+             arithmetic_average
+             :
+             operation);
+        average_property (operation_for_signed_properties, projection_matrix, expansion_matrix,
                           values_out.entropy_derivative_pressure);
-        average_property (operation, projection_matrix, expansion_matrix,
+        average_property (operation_for_signed_properties, projection_matrix, expansion_matrix,
                           values_out.entropy_derivative_temperature);
 
         // The reaction terms are unfortunately stored in reverse

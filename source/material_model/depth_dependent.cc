@@ -13,6 +13,7 @@
 // ------------------------------------------------------
 
 #include <aspect/material_model/depth_dependent.h>
+#include <aspect/newton.h>
 #include <aspect/utilities.h>
 #include <aspect/geometry_model/interface.h>
 
@@ -109,11 +110,20 @@ namespace aspect
       base_model->evaluate(in,out);
       if (in.requests_property(MaterialProperties::viscosity))
         {
-          // Scale the base model viscosity value by the depth dependent prefactor
+          const std::shared_ptr<MaterialModelDerivatives<dim>> derivatives
+            = out.template get_additional_output_object<MaterialModelDerivatives<dim>>();
+
+          // Scale the base model viscosity value and its derivatives by the depth dependent prefactor
           for (unsigned int i=0; i < out.n_evaluation_points(); ++i)
             {
               const double depth = this->get_geometry_model().depth(in.position[i]);
-              out.viscosities[i] *= calculate_depth_dependent_prefactor(depth);
+              const double prefactor = calculate_depth_dependent_prefactor(depth);
+              out.viscosities[i] *= prefactor;
+              if (derivatives != nullptr)
+                {
+                  derivatives->viscosity_derivative_wrt_strain_rate[i] *= prefactor;
+                  derivatives->viscosity_derivative_wrt_pressure[i] *= prefactor;
+                }
             }
         }
     }

@@ -140,7 +140,7 @@ namespace aspect
           prm.declare_entry ("Stress exponents for grain boundary sliding", "1.8",
                              Patterns::List(Patterns::Double(0.)),
                              "Here we use the default values for ice as given in Goldsby & Kohlstedt, 2001. Units: None.");
-          prm.declare_entry ("Grain size exponents for grain boundary sliding", "1.4.",
+          prm.declare_entry ("Grain size exponents for grain boundary sliding", "1.4",
                              Patterns::Anything(),
                              "Here we use the default values for ice as given in Goldsby & Kohlstedt, 2001. Units: None.");
           prm.declare_entry ("Activation energies for grain boundary sliding", "49e3",

@@ -510,6 +510,39 @@ namespace aspect
 
 
       template <int dim>
+      std::vector<double>
+      Elasticity<dim>::compute_averaged_viscosities (const MaterialModel::MaterialModelInputs<dim> &in,
+                                                     const MaterialModel::MaterialModelOutputs<dim> &out) const
+      {
+        // The viscosity should be averaged if material averaging is applied.
+        // Here the averaging scheme "project to Q1 (only viscosity)"  is
+        // excluded, because there is no way to know the quadrature formula
+        // used for evaluation.
+        // TODO: find a way to include "project to Q1 (only viscosity)" as well.
+        if (this->get_parameters().material_averaging == MaterialAveraging::none ||
+            this->get_parameters().material_averaging == MaterialAveraging::project_to_Q1 ||
+            this->get_parameters().material_averaging == MaterialAveraging::project_to_Q1_only_viscosity)
+          return out.viscosities;
+
+        MaterialModelOutputs<dim> out_copy(out.n_evaluation_points(),
+                                           this->introspection().n_compositional_fields);
+        out_copy.viscosities = out.viscosities;
+
+        const MaterialAveraging::AveragingOperation averaging_operation_for_viscosity =
+          get_averaging_operation_for_viscosity(this->get_parameters().material_averaging);
+        MaterialAveraging::average(averaging_operation_for_viscosity,
+                                   in.current_cell,
+                                   this->introspection().quadratures.velocities,
+                                   this->get_mapping(),
+                                   in.requested_properties,
+                                   out_copy);
+
+        return out_copy.viscosities;
+      }
+
+
+
+      template <int dim>
       void
       Elasticity<dim>::fill_elastic_additional_outputs (const MaterialModel::MaterialModelInputs<dim> &in,
                                                         const std::vector<double> &average_elastic_shear_moduli,
@@ -522,12 +555,15 @@ namespace aspect
         if (elastic_additional_out == nullptr || !in.requests_property(MaterialProperties::additional_outputs))
           return;
 
+        // Use the same viscosity as for the stress that is stored on the compositional fields.
+        const std::vector<double> effective_creep_viscosities = compute_averaged_viscosities(in, out);
+
         const double timestep_ratio = calculate_timestep_ratio();
         const unsigned int stress_start_index = this->introspection().compositional_index_for_name("ve_stress_xx");
 
         for (unsigned int i = 0; i < in.n_evaluation_points(); ++i)
           {
-            const double eta = out.viscosities[i];
+            const double eta = effective_creep_viscosities[i];
             const SymmetricTensor<2, dim> deviatoric_strain_rate = Utilities::Tensors::consistent_deviator(in.strain_rate[i]);
             const SymmetricTensor<2,dim> stress_0_advected (Utilities::Tensors::to_symmetric_tensor<dim>(&in.composition[i][stress_start_index],
                                                             &in.composition[i][stress_start_index]+n_independent_components));
@@ -671,33 +707,7 @@ namespace aspect
           {
             const unsigned int stress_start_index = this->introspection().compositional_index_for_name("ve_stress_xx");
 
-            // The viscosity should be averaged if material averaging is applied.
-            // Here the averaging scheme "project to Q1 (only viscosity)"  is
-            // excluded, because there is no way to know the quadrature formula
-            // used for evaluation.
-            // TODO: find a way to include "project to Q1 (only viscosity)" as well.
-            std::vector<double> effective_creep_viscosities;
-            if (this->get_parameters().material_averaging != MaterialAveraging::none &&
-                this->get_parameters().material_averaging != MaterialAveraging::project_to_Q1 &&
-                this->get_parameters().material_averaging != MaterialAveraging::project_to_Q1_only_viscosity)
-              {
-                MaterialModelOutputs<dim> out_copy(out.n_evaluation_points(),
-                                                   this->introspection().n_compositional_fields);
-                out_copy.viscosities = out.viscosities;
-
-                const MaterialAveraging::AveragingOperation averaging_operation_for_viscosity =
-                  get_averaging_operation_for_viscosity(this->get_parameters().material_averaging);
-                MaterialAveraging::average(averaging_operation_for_viscosity,
-                                           in.current_cell,
-                                           this->introspection().quadratures.velocities,
-                                           this->get_mapping(),
-                                           in.requested_properties,
-                                           out_copy);
-
-                effective_creep_viscosities = out_copy.viscosities;
-              }
-            else
-              effective_creep_viscosities = out.viscosities;
+            const std::vector<double> effective_creep_viscosities = compute_averaged_viscosities(in, out);
 
 
             for (unsigned int i = 0; i < in.n_evaluation_points(); ++i)
@@ -794,8 +804,9 @@ namespace aspect
       {
         // The elastic time step ($\Delta t_el$, dte) is equal to the numerical time step if the time step number
         // is greater than 0 and the parameter 'use_fixed_elastic_time_step' is set to false.
-        // On the first (0) time step, the elastic time step is always equal to the value
-        // specified in 'fixed_elastic_time_step', which is also used in all subsequent time
+        // On the first (0) time step, the elastic time step is equal to the value
+        // specified in 'fixed_elastic_time_step' (or the largest possible time step, if that is
+        // smaller and the time step is not fixed), which is also used in all subsequent time
         // steps if 'use_fixed_elastic_time_step' is set to true.
         //
         // We also use this parameter when we are still *before* the first time step,
@@ -803,13 +814,18 @@ namespace aspect
         if (use_fixed_elastic_time_step && this->get_timestep_number() > 0 && this->simulator_is_past_initialization())
           AssertThrow(fixed_elastic_time_step >= this->get_timestep(), ExcMessage("The elastic timestep has to be equal to or bigger than the numerical timestep"));
 
-        const double dte = ( ( this->get_timestep_number() > 0 &&
-                               this->simulator_is_past_initialization() &&
-                               use_fixed_elastic_time_step == false )
-                             ?
-                             this->get_timestep() * stabilization_time_scale_factor
-                             :
-                             fixed_elastic_time_step);
+        double dte = fixed_elastic_time_step;
+        if (this->get_timestep_number() > 0 &&
+            this->simulator_is_past_initialization() &&
+            use_fixed_elastic_time_step == false)
+          dte = this->get_timestep() * stabilization_time_scale_factor;
+        else if (require_unrotated_viscoelastic_stress() == false)
+          // Without the unrotated stress we can not interpolate between the computational and
+          // the elastic time step. Therefore, they have to be equal, also in the first time step,
+          // for which calculate_timestep_ratio() makes the same guess.
+          dte = std::min(fixed_elastic_time_step,
+                         std::min(this->get_parameters().maximum_time_step, this->get_parameters().maximum_first_time_step));
+
         return dte;
       }
 

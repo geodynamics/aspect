@@ -83,7 +83,7 @@ namespace aspect
       /* The following returns whether or not the material is plastically yielding
        * as documented in evaluate.
        */
-      const IsostrainViscosities isostrain_viscosities = rheology->calculate_isostrain_viscosities(in, 0, volume_fractions, phase_function_values, phase_function.n_phase_transitions_for_each_composition());
+      const IsostrainViscosities isostrain_viscosities = rheology->calculate_isostrain_viscosities(in, 0, volume_fractions, phase_function_values, n_phase_transitions_for_each_chemical_composition);
 
       const std::vector<double>::const_iterator max_composition = std::max_element(volume_fractions.begin(), volume_fractions.end());
       const bool plastic_yielding = isostrain_viscosities.composition_yielding[std::distance(volume_fractions.begin(), max_composition)];
@@ -178,7 +178,11 @@ namespace aspect
               double thermal_diffusivity = 0.0;
 
               for (unsigned int j=0; j < volume_fractions.size(); ++j)
-                thermal_diffusivity += volume_fractions[j] * thermal_diffusivities[j];
+                thermal_diffusivity += volume_fractions[j]
+                                       * MaterialUtilities::phase_average_value(phase_function_values,
+                                                                                n_phase_transitions_for_each_chemical_composition,
+                                                                                thermal_diffusivities,
+                                                                                j);
 
               // Thermal conductivity at the given positions. If the temperature equation uses
               // the reference density profile formulation, use the reference density to
@@ -196,7 +200,13 @@ namespace aspect
             {
               // Use thermal conductivity values specified in the parameter file, if this
               // option was selected.
-              out.thermal_conductivities[i] = MaterialUtilities::average_value (volume_fractions, thermal_conductivities, MaterialUtilities::arithmetic);
+              std::vector<double> composition_conductivities (volume_fractions.size());
+              for (unsigned int j=0; j < volume_fractions.size(); ++j)
+                composition_conductivities[j] = MaterialUtilities::phase_average_value(phase_function_values,
+                                                                                       n_phase_transitions_for_each_chemical_composition,
+                                                                                       thermal_conductivities,
+                                                                                       j);
+              out.thermal_conductivities[i] = MaterialUtilities::average_value (volume_fractions, composition_conductivities, MaterialUtilities::arithmetic);
             }
 
           out.compressibilities[i] = MaterialUtilities::average_value (volume_fractions, eos_outputs.compressibilities, MaterialUtilities::arithmetic);
@@ -254,8 +264,17 @@ namespace aspect
 
                 rheology->compute_viscosity_derivatives(i, volume_fractions,
                                                         isostrain_viscosities,
-                                                        in, out, phase_function_values,
-                                                        n_phase_transitions_for_each_chemical_composition);
+                                                        in, out,
+                                                        (use_dominant_phase_for_viscosity
+                                                         ?
+                                                         phase_function_discrete_values
+                                                         :
+                                                         phase_function_values),
+                                                        (use_dominant_phase_for_viscosity
+                                                         ?
+                                                         phase_function_discrete->n_phase_transitions_for_each_chemical_composition()
+                                                         :
+                                                         n_phase_transitions_for_each_chemical_composition));
             }
           else
             {

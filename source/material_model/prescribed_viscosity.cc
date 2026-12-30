@@ -13,6 +13,7 @@
 // ------------------------------------------------------
 
 #include <aspect/material_model/prescribed_viscosity.h>
+#include <aspect/newton.h>
 #include <aspect/utilities.h>
 #include <aspect/geometry_model/interface.h>
 
@@ -50,6 +51,9 @@ namespace aspect
                                        typename Interface<dim>::MaterialModelOutputs &out) const
     {
       base_model->evaluate(in,out);
+      const std::shared_ptr<MaterialModelDerivatives<dim>> derivatives
+        = out.template get_additional_output_object<MaterialModelDerivatives<dim>>();
+
       for (unsigned int i=0; i<out.n_evaluation_points(); ++i)
         {
           if (in.requests_property(MaterialProperties::viscosity))
@@ -59,6 +63,12 @@ namespace aspect
               if (indicator > 0.5)
                 {
                   out.viscosities[i] = prescribed_viscosity_function.value(in.position[i]);
+                  // The prescribed viscosity is constant.
+                  if (derivatives != nullptr)
+                    {
+                      derivatives->viscosity_derivative_wrt_strain_rate[i] = SymmetricTensor<2,dim>();
+                      derivatives->viscosity_derivative_wrt_pressure[i] = 0.0;
+                    }
                 }
             }
         }
@@ -95,13 +105,13 @@ namespace aspect
 
           prm.enter_subsection ("Indicator function");
           {
-            Functions::ParsedFunction<dim>::declare_parameters (prm, 3);
+            Functions::ParsedFunction<dim>::declare_parameters (prm, 1);
           }
           prm.leave_subsection ();
 
           prm.enter_subsection ("Viscosity function");
           {
-            Functions::ParsedFunction<dim>::declare_parameters (prm, 3);
+            Functions::ParsedFunction<dim>::declare_parameters (prm, 1);
           }
           prm.leave_subsection ();
         }

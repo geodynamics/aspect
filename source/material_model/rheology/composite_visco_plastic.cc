@@ -203,8 +203,8 @@ namespace aspect
 
                 if (use_peierls_creep)
                   {
-                    peierls_creep_parameters.push_back(peierls_creep->compute_creep_parameters(composition));
-                    viscoplastic_viscosity_guess_c = std::min(peierls_creep->compute_approximate_viscosity(edot_ii, pressure, temperature, composition), viscoplastic_viscosity_guess_c);
+                    peierls_creep_parameters.push_back(peierls_creep->compute_creep_parameters(composition, phase_function_values, n_phase_transitions_per_composition));
+                    viscoplastic_viscosity_guess_c = std::min(peierls_creep->compute_approximate_viscosity(edot_ii, pressure, temperature, composition, phase_function_values, n_phase_transitions_per_composition), viscoplastic_viscosity_guess_c);
                   }
 
                 if (use_drucker_prager)
@@ -280,7 +280,7 @@ namespace aspect
         std::pair<double, double> log_edot_ii_and_deriv_iterate = calculate_isostress_log_strain_rate_and_derivative(log_edot_and_deriv,
                                                                   viscoplastic_stress,
                                                                   partial_strain_rates);
-        double log_strain_rate_residual = log_edot_ii_and_deriv_iterate.first - log_edot_ii;
+        double log_strain_rate_residual = log_edot_ii - log_edot_ii_and_deriv_iterate.first;
 
         // 4) In this rheology model, the total strain rate is partitioned between
         // different flow components. We do not know how the strain is partitioned
@@ -500,8 +500,8 @@ namespace aspect
 
         if (use_peierls_creep)
           {
-            peierls_creep_parameters = peierls_creep->compute_creep_parameters(composition);
-            viscoplastic_viscosity_guess = std::min(peierls_creep->compute_approximate_viscosity(edot_ii, pressure, temperature, composition), viscoplastic_viscosity_guess);
+            peierls_creep_parameters = peierls_creep->compute_creep_parameters(composition, phase_function_values, n_phase_transitions_per_composition);
+            viscoplastic_viscosity_guess = std::min(peierls_creep->compute_approximate_viscosity(edot_ii, pressure, temperature, composition, phase_function_values, n_phase_transitions_per_composition), viscoplastic_viscosity_guess);
           }
 
         if (use_drucker_prager)
@@ -540,7 +540,7 @@ namespace aspect
         std::pair<double, double> log_edot_ii_and_deriv_iterate = calculate_composition_log_strain_rate_and_derivative(log_edot_and_deriv,
                                                                   viscoplastic_stress,
                                                                   partial_strain_rates);
-        double log_strain_rate_residual = log_edot_ii_and_deriv_iterate.first - log_edot_ii;
+        double log_strain_rate_residual = log_edot_ii - log_edot_ii_and_deriv_iterate.first;
 
         // 4) In this rheology model, the total strain rate is partitioned between
         // different flow components. We do not know how the strain is partitioned

@@ -298,6 +298,10 @@ namespace aspect
         stress_exponents = Utilities::MapParsing::parse_map_to_double_array(prm.get("Stress exponents for diffusion creep"),
                                                                             options);
 
+        for (const double stress_exponent : stress_exponents)
+          AssertThrow(stress_exponent == 1.0,
+                      ExcMessage("Diffusion creep is only implemented for a stress exponent of one."));
+
         options.property_name = "Grain size exponents for diffusion creep";
         grain_size_exponents = Utilities::MapParsing::parse_map_to_double_array(prm.get("Grain size exponents for diffusion creep"),
                                                                                 options);

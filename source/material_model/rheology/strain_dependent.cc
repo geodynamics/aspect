@@ -466,8 +466,9 @@ namespace aspect
             case finite_strain_tensor:
             {
               // Calculate second invariant of left stretching tensor "L"
-              const Tensor<2,dim> strain(make_array_view(&composition[0],
-                                                         &composition[0] + Tensor<2,dim>::n_independent_components));
+              const unsigned int n_first = this->introspection().compositional_index_for_name("s11");
+              const Tensor<2,dim> strain(make_array_view(&composition[n_first],
+                                                         &composition[n_first] + Tensor<2,dim>::n_independent_components));
               const SymmetricTensor<2,dim> L = symmetrize( strain * transpose(strain) );
 
               const double strain_ii = std::fabs(Utilities::Tensors::consistent_second_invariant_of_deviatoric_tensor(L));
@@ -598,9 +599,14 @@ namespace aspect
         // Constrain the second strain invariant of the previous timestep by the strain interval
         const double cut_off_strain_ii = std::clamp(strain_ii, start_plastic_strain_weakening_intervals[j], end_plastic_strain_weakening_intervals[j]);
 
-        // Linear strain weakening of cohesion and internal friction angle between specified strain values
-        const double strain_fraction = (cut_off_strain_ii - start_plastic_strain_weakening_intervals[j]) /
-                                       (start_plastic_strain_weakening_intervals[j] - end_plastic_strain_weakening_intervals[j]);
+        // Linear strain weakening of cohesion and internal friction angle between specified strain values,
+        // or a step if the interval has no width
+        const double strain_fraction = (start_plastic_strain_weakening_intervals[j] == end_plastic_strain_weakening_intervals[j]
+                                        ?
+                                        (strain_ii >= end_plastic_strain_weakening_intervals[j] ? -1. : 0.)
+                                        :
+                                        (cut_off_strain_ii - start_plastic_strain_weakening_intervals[j]) /
+                                        (start_plastic_strain_weakening_intervals[j] - end_plastic_strain_weakening_intervals[j]));
 
         const double weakening_cohesion = 1. + (1. - cohesion_strain_weakening_factors[j]) * strain_fraction;
         const double weakening_friction = 1. + (1. - friction_strain_weakening_factors[j]) * strain_fraction;
@@ -618,9 +624,14 @@ namespace aspect
         // Constrain the second strain invariant of the previous timestep by the strain interval
         const double cut_off_strain_ii = std::clamp(strain_ii, start_viscous_strain_weakening_intervals[j], end_viscous_strain_weakening_intervals[j]);
 
-        // Linear strain weakening of the viscous flow law prefactors between specified strain values
-        const double strain_fraction = (cut_off_strain_ii - start_viscous_strain_weakening_intervals[j]) /
-                                       (start_viscous_strain_weakening_intervals[j] - end_viscous_strain_weakening_intervals[j]);
+        // Linear strain weakening of the viscous flow law prefactors between specified strain values,
+        // or a step if the interval has no width
+        const double strain_fraction = (start_viscous_strain_weakening_intervals[j] == end_viscous_strain_weakening_intervals[j]
+                                        ?
+                                        (strain_ii >= end_viscous_strain_weakening_intervals[j] ? -1. : 0.)
+                                        :
+                                        (cut_off_strain_ii - start_viscous_strain_weakening_intervals[j]) /
+                                        (start_viscous_strain_weakening_intervals[j] - end_viscous_strain_weakening_intervals[j]));
         return 1. + ( 1. - viscous_strain_weakening_factors[j] ) * strain_fraction;
       }
 
@@ -844,7 +855,7 @@ namespace aspect
                     const unsigned int n_first = this->introspection().compositional_index_for_name("s11");
                     for (unsigned int i = n_first; i < n_first + Tensor<2, dim>::n_independent_components; ++i)
                       {
-                        strain[Tensor<2, dim>::unrolled_to_component_indices(i)] = in.composition[q][i];
+                        strain[Tensor<2, dim>::unrolled_to_component_indices(i-n_first)] = in.composition[q][i];
                       }
 
                     // Compute the strain accumulated in this timestep.
@@ -853,7 +864,7 @@ namespace aspect
                     // Output the strain increment component-wise to its respective compositional field's reaction terms.
                     for (unsigned int i = n_first; i < n_first + Tensor<2, dim>::n_independent_components; ++i)
                       {
-                        out.reaction_terms[q][i] = strain_increment[Tensor<2, dim>::unrolled_to_component_indices(i)];
+                        out.reaction_terms[q][i] = strain_increment[Tensor<2, dim>::unrolled_to_component_indices(i-n_first)];
                       }
                   }
               }

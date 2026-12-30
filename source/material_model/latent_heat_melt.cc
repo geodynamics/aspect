@@ -74,7 +74,12 @@ namespace aspect
 
           out.specific_heat[i] = reference_specific_heat;
           out.thermal_conductivities[i] = k_value;
-          out.thermal_expansion_coefficients[i] = thermal_alpha;
+
+          // average the thermal expansivities of solid and melt
+          const double melt_fraction_at_point = melt_fraction(in.temperature[i], in.pressure[i], in.composition[i], in.position[i]);
+          const double average_thermal_alpha = (1.0 - melt_fraction_at_point) * thermal_alpha
+                                               + melt_fraction_at_point * melt_thermal_alpha;
+          out.thermal_expansion_coefficients[i] = average_thermal_alpha;
           out.compressibilities[i] = reference_compressibility;
 
           temperature_dependence = 1.0;
@@ -82,11 +87,12 @@ namespace aspect
           if (this->include_adiabatic_heating ())
             {
               // temperature dependence is 1 - alpha * (T - T(adiabatic))
-              temperature_dependence -= (in.temperature[i] - this->get_adiabatic_conditions().temperature(in.position[i])) * thermal_alpha;
+              temperature_dependence -= (in.temperature[i] - this->get_adiabatic_conditions().temperature(in.position[i])) * average_thermal_alpha;
             }
           else
             {
-              temperature_dependence -= in.temperature[i] * thermal_alpha;
+              // temperature dependence is 1 - alpha * (T - T_0)
+              temperature_dependence -= (in.temperature[i] - reference_T) * average_thermal_alpha;
             }
           // second, calculate composition dependence of density
           // constant density difference between peridotite and eclogite
@@ -102,7 +108,7 @@ namespace aspect
 
           // fourth, melt fraction dependence
           double melt_dependence = (1.0 - relative_melt_density)
-                                   * melt_fraction(in.temperature[i], in.pressure[i], in.composition[i], in.position[i]);
+                                   * melt_fraction_at_point;
 
           // in the end, all the influences are added up
           out.densities[i] = (reference_rho + composition_dependence + pressure_dependence) * temperature_dependence

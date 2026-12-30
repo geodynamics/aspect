@@ -84,6 +84,16 @@ namespace aspect
 
     template <int dim>
     void
+    Compositing<dim>::update()
+    {
+      for (auto &model : models)
+        model->update();
+    }
+
+
+
+    template <int dim>
+    void
     Compositing<dim>::evaluate(const typename Interface<dim>::MaterialModelInputs &in,
                                typename Interface<dim>::MaterialModelOutputs &out) const
     {

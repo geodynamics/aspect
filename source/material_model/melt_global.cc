@@ -272,8 +272,11 @@ namespace aspect
                                           * thermal_expansivity;
               else
                 temperature_dependence -= (in.temperature[i] - reference_T) * thermal_expansivity;
+
+              // the compressibility decreases with pressure as in the Katz2003MantleMelting model
+              const double fluid_compressibility = melt_compressibility / (1.0 + in.pressure[i] * melt_bulk_modulus_derivative * melt_compressibility);
               melt_out->fluid_densities[i] = reference_rho_f * temperature_dependence
-                                             * std::exp(melt_compressibility * (in.pressure[i] - this->get_surface_pressure()));
+                                             * std::exp(fluid_compressibility * (in.pressure[i] - this->get_surface_pressure()));
 
               melt_out->compaction_viscosities[i] = xi_0 * std::exp(- alpha_phi * porosity);
 
@@ -283,7 +286,7 @@ namespace aspect
                   const double delta_temp = in.temperature[i]-this->get_adiabatic_conditions().temperature(in.position[i]);
                   visc_temperature_dependence = std::clamp(std::exp(-thermal_bulk_viscosity_exponent*delta_temp/this->get_adiabatic_conditions().temperature(in.position[i])), 1e-4, 1e4);
                 }
-              else if (thermal_viscosity_exponent != 0.0)
+              else if (thermal_bulk_viscosity_exponent != 0.0)
                 {
                   const double delta_temp = in.temperature[i]-reference_T;
                   visc_temperature_dependence = std::clamp(std::exp(-thermal_bulk_viscosity_exponent*delta_temp/reference_T), 1e-4, 1e4);
@@ -472,6 +475,7 @@ namespace aspect
           pressure_solidus_change           = prm.get_double ("Pressure solidus change");
           compressibility                   = prm.get_double ("Solid compressibility");
           melt_compressibility              = prm.get_double ("Melt compressibility");
+          melt_bulk_modulus_derivative      = prm.get_double ("Melt bulk modulus derivative");
           include_melting_and_freezing      = prm.get_bool ("Include melting and freezing");
           melting_time_scale                = prm.get_double ("Melting time scale for operator splitting");
           alpha_depletion                   = prm.get_double ("Exponential depletion strengthening factor");
