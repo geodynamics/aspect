@@ -1378,11 +1378,13 @@ namespace aspect
 
   template <int dim>
   void
-  Simulator<dim>::compute_initial_velocity_boundary_constraints (AffineConstraints<double> &constraints)
+  Simulator<dim>::compute_initial_velocity_boundary_constraints (AffineConstraints<double> &constraints,
+                                                                 const bool add_nullspace_constraints)
   {
 
     // This needs to happen after the periodic constraints are added:
-    setup_nullspace_constraints(constraints);
+    if (add_nullspace_constraints)
+      setup_nullspace_constraints(constraints);
 
     // then compute constraints for the velocity. the constraints we compute
     // here are the ones that are the same for all following time steps. in
@@ -2492,7 +2494,7 @@ namespace aspect
   \
   template \
   void \
-  Simulator<dim>::compute_initial_velocity_boundary_constraints (AffineConstraints<double> &constraints); \
+  Simulator<dim>::compute_initial_velocity_boundary_constraints (AffineConstraints<double> &constraints, const bool); \
   \
   template \
   void \

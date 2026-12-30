@@ -994,6 +994,24 @@ namespace aspect
   {
     simulator->remove_nullspace(solution, distributed_stokes_solution);
   }
+
+
+
+  template <int dim>
+  void
+  SimulatorAccess<dim>::apply_nullspace_constraints_to_velocity(LinearAlgebra::BlockVector &vector) const
+  {
+    simulator->apply_nullspace_constraints_to_velocity(vector);
+  }
+
+
+
+  template <int dim>
+  const std::array<types::global_dof_index,dim> &
+  SimulatorAccess<dim>::get_nullspace_constrained_velocity_dofs() const
+  {
+    return simulator->nullspace_constrained_velocity_dofs;
+  }
 }
 
 

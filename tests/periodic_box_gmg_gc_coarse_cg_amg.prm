@@ -1,0 +1,104 @@
+# MPI: 2
+
+# Test the global coarsening GMG Stokes solver with CG and AMG as velocity
+# coarse solver in a 3d box that is periodic in x and y direction, with
+# tangential velocity boundary conditions at the top and bottom. Translations
+# in x and y direction are then in the nullspace of the velocity block, and
+# the assembled coarse matrix is singular. The coarsest level has 64 cells;
+# with 16 cells, CG converges even without a special treatment of the
+# translations. The initial temperature is not symmetric, so that the
+# translations do not vanish by symmetry.
+
+set Dimension                              = 3
+set End time                               = 0
+set Use years instead of seconds           = false
+set Nonlinear solver scheme                = single Advection, single Stokes
+set Pressure normalization                 = surface
+set Surface pressure                       = 0
+
+subsection Geometry model
+  set Model name = box
+
+  subsection Box
+    set X extent   = 1
+    set Y extent   = 1
+    set X periodic = true
+    set Y periodic = true
+    set Z extent   = 1
+  end
+end
+
+subsection Mesh refinement
+  set Initial global refinement = 3
+  set Initial adaptive refinement = 0
+end
+
+subsection Boundary velocity model
+  set Tangential velocity boundary indicators = bottom, top
+end
+
+subsection Nullspace removal
+  set Remove nullspace = net x translation, net y translation
+end
+
+subsection Boundary temperature model
+  set Fixed temperature boundary indicators = bottom, top
+  set List of model names = box
+
+  subsection Box
+    set Bottom temperature = 1
+    set Top temperature    = 0
+  end
+end
+
+subsection Initial temperature model
+  set List of model names = function
+
+  subsection Function
+    set Variable names = x,y,z
+    set Function constants  = pi=3.1415926536
+    set Function expression = (1-z) + 0.2*sin(pi*z)*(cos(pi*x-2*z)+0.5*sin(2*pi*y+3*z))
+  end
+end
+
+subsection Gravity model
+  set Model name = vertical
+
+  subsection Vertical
+    set Magnitude = 1
+  end
+end
+
+subsection Material model
+  set Model name = simple
+  set Material averaging = harmonic average only viscosity
+
+  subsection Simple model
+    set Reference density             = 1
+    set Reference specific heat       = 1
+    set Reference temperature         = 1
+    set Thermal conductivity          = 1
+    set Thermal expansion coefficient = 1
+    set Thermal viscosity exponent    = 7
+    set Viscosity                     = 1
+  end
+end
+
+subsection Solver parameters
+  subsection Stokes solver parameters
+    set Stokes solver type = block GMG
+    set Stokes GMG type = global coarsening
+    set Linear solver tolerance             = 1e-8
+    set Number of cheap Stokes solver steps = 200
+  end
+
+  subsection Matrix Free
+    set Output details = true
+    set Velocity coarse solver = Solve CG with AMG
+    set Minimum number of cells on coarsest level = 32
+  end
+end
+
+subsection Postprocess
+  set List of postprocessors = velocity statistics, pressure statistics
+end

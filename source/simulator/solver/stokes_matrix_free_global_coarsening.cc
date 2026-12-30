@@ -46,6 +46,24 @@ namespace aspect
 
   namespace
   {
+    /**
+     * Coarse solver for the velocity block that uses AMG for the assembled
+     * matrix $A$, either as a single cycle or as preconditioner for CG.
+     *
+     * If translations $t$ are in the nullspace of $A$, the level operator is
+     * $A + w w^T$ (see ABlockOperator::set_translation_nullspace()). The
+     * second term would make the matrix dense, so $A$ does not contain it
+     * and is singular. The solution of $(A + w w^T) x = b$ is
+     * $x = x_0 + t \, (t^T b) / (w^T t)^2$, where $x_0$ is the solution of the
+     * consistent system $A x_0 = b - w \, (t^T b) / (w^T t)$ with
+     * $w^T x_0 = 0$. This class therefore computes $x_0$ with AMG or CG, and
+     * then adds the translation.
+     *
+     * The AMG cycle strongly amplifies translations, because its own coarse
+     * matrix is singular as well. To keep round-off errors from growing in
+     * CG, the translations are removed before and after each AMG cycle. This
+     * keeps the preconditioner symmetric.
+     */
     template <typename VectorType>
     class MGCoarseGridApplyAMG : public MGCoarseGridBase<VectorType>
     {
@@ -54,8 +72,12 @@ namespace aspect
                              const LinearAlgebra::PreconditionAMG &amg,
                              const IndexSet &locally_owned_dofs,
                              const MPI_Comm communicator,
-                             const bool solve)
-          : matrix(matrix), amg(amg), solve(solve)
+                             const bool solve,
+                             const std::vector<VectorType> &nullspace_modes,
+                             const std::vector<VectorType> &weighted_nullspace_modes)
+          : matrix(matrix),
+            preconditioner(amg, nullspace_modes, weighted_nullspace_modes, locally_owned_dofs, communicator),
+            solve(solve)
         {
           amg_src.reinit(locally_owned_dofs, communicator);
           amg_dst.reinit(locally_owned_dofs, communicator);
@@ -68,6 +90,8 @@ namespace aspect
                         const VectorType &src) const override
         {
           internal::ChangeVectorTypes::copy(amg_src, src);
+          const std::vector<double> translation_coefficients = preconditioner.make_consistent(amg_src);
+
           if (solve)
             {
               amg_dst = 0;
@@ -80,17 +104,95 @@ namespace aspect
                   // "expensive solve" is helpful:
                   ReductionControl control(1000, 1e-50, 1e-10);
                   SolverCG<LinearAlgebra::Vector> solver(control);
-                  solver.solve(matrix, amg_dst, amg_src, amg);
+                  solver.solve(matrix, amg_dst, amg_src, preconditioner);
                 }
             }
           else
-            amg.vmult(amg_dst, amg_src);
+            preconditioner.vmult(amg_dst, amg_src);
+
+          preconditioner.add_translations(amg_dst, translation_coefficients);
           internal::ChangeVectorTypes::copy(dst, amg_dst);
         }
 
       private:
+        /**
+         * The AMG cycle with translations removed before and after it.
+         */
+        class ProjectedAMG
+        {
+          public:
+            ProjectedAMG(const LinearAlgebra::PreconditionAMG &amg,
+                         const std::vector<VectorType> &nullspace_modes,
+                         const std::vector<VectorType> &weighted_nullspace_modes,
+                         const IndexSet &locally_owned_dofs,
+                         const MPI_Comm communicator)
+              : amg(amg)
+            {
+              AssertDimension(nullspace_modes.size(), weighted_nullspace_modes.size());
+              for (unsigned int k=0; k<nullspace_modes.size(); ++k)
+                {
+                  t.emplace_back(locally_owned_dofs, communicator);
+                  w.emplace_back(locally_owned_dofs, communicator);
+                  internal::ChangeVectorTypes::copy(t[k], nullspace_modes[k]);
+                  internal::ChangeVectorTypes::copy(w[k], weighted_nullspace_modes[k]);
+                  w_t.push_back(w[k] * t[k]);
+                }
+            }
+
+            /**
+             * Subtract $w \, (t^T b) / (w^T t)$ from the right-hand side
+             * @p b for each translation, so that $t^T b = 0$. Return
+             * $(t^T b) / (w^T t)^2$ for the original @p b. Translations in
+             * different directions have disjoint support, so they do not
+             * interact.
+             */
+            std::vector<double> make_consistent(LinearAlgebra::Vector &b) const
+            {
+              std::vector<double> coefficients(t.size());
+              for (unsigned int k=0; k<t.size(); ++k)
+                {
+                  const double t_b = t[k] * b;
+                  b.add(-t_b / w_t[k], w[k]);
+                  coefficients[k] = t_b / (w_t[k] * w_t[k]);
+                }
+              return coefficients;
+            }
+
+            /**
+             * Add the translations multiplied by @p coefficients to @p x.
+             */
+            void add_translations(LinearAlgebra::Vector &x,
+                                  const std::vector<double> &coefficients) const
+            {
+              for (unsigned int k=0; k<t.size(); ++k)
+                x.add(coefficients[k], t[k]);
+            }
+
+            void vmult(LinearAlgebra::Vector &dst,
+                       const LinearAlgebra::Vector &src) const
+            {
+              if (t.empty())
+                {
+                  amg.vmult(dst, src);
+                  return;
+                }
+
+              LinearAlgebra::Vector consistent_src(src);
+              make_consistent(consistent_src);
+              amg.vmult(dst, consistent_src);
+              for (unsigned int k=0; k<t.size(); ++k)
+                dst.add(-(w[k] * dst) / w_t[k], t[k]);
+            }
+
+          private:
+            const LinearAlgebra::PreconditionAMG &amg;
+            std::vector<LinearAlgebra::Vector> t;
+            std::vector<LinearAlgebra::Vector> w;
+            std::vector<double> w_t;
+        };
+
         const LinearAlgebra::SparseMatrix &matrix;
-        const LinearAlgebra::PreconditionAMG &amg;
+        const ProjectedAMG preconditioner;
         const bool solve;
         mutable LinearAlgebra::Vector amg_src;
         mutable LinearAlgebra::Vector amg_dst;
@@ -614,7 +716,9 @@ namespace aspect
         amg_A.initialize(coarse_matrix_A, amg_data);
         coarse_amg_A = std::make_unique<MGCoarseGridApplyAMG<VectorType>>(
                          coarse_matrix_A, amg_A, dofhandlers_v[min_level].locally_owned_dofs(),
-                         this->get_mpi_communicator(), velocity_coarse_solver == VelocityCoarseSolver::cg_amg);
+                         this->get_mpi_communicator(), velocity_coarse_solver == VelocityCoarseSolver::cg_amg,
+                         mg_matrices_A_block[min_level].get_nullspace_modes(),
+                         mg_matrices_A_block[min_level].get_weighted_nullspace_modes());
         mg_coarse_A = coarse_amg_A.get();
       }
 
@@ -681,6 +785,15 @@ namespace aspect
     Assert(!this->get_parameters().include_melt_transport
            || this->introspection().variable("compaction pressure").block_index == 1, ExcNotImplemented());
 
+    // The translations in the nullspace of the velocity block of the
+    // preconditioner, and the degrees of freedom that
+    // setup_nullspace_constraints() constrained for them:
+    const std::vector<dealii::LinearAlgebra::distributed::Vector<double>> &translation_modes
+      = A_block_matrix.get_nullspace_modes();
+    std::vector<types::global_dof_index> translation_pinned_dofs;
+    for (const unsigned int component : A_block_matrix.get_nullspace_components())
+      translation_pinned_dofs.push_back(this->get_nullspace_constrained_velocity_dofs()[component]);
+
     // create a completely distributed vector that will be used for
     // the scaled and denormalized solution and later used as a
     // starting guess for the linear solver
@@ -699,6 +812,10 @@ namespace aspect
 
         this->denormalize_pressure (last_pressure_normalization_adjustment,
                                     linearized_stokes_initial_guess);
+
+        // Shift the velocity by a translation so that it satisfies the
+        // nullspace constraints:
+        this->apply_nullspace_constraints_to_velocity(linearized_stokes_initial_guess);
       }
     else
       {
@@ -820,6 +937,18 @@ namespace aspect
                                      this->stokes_A_block_is_symmetric(),
                                      this->get_parameters().linear_solver_A_block_tolerance
                                     );
+    // The velocity block of the preconditioner does not contain the
+    // constraints from setup_nullspace_constraints(), see
+    // MatrixFreeStokesOperators::NullspaceTranslations:
+    using ConstrainedInverseVelocityBlockType
+      = MatrixFreeStokesOperators::NullspaceTranslations::ConstrainedInverseVelocityBlock<internal::InverseVelocityBlock<GMGPreconditioner,VectorType,ABlockMatrixType>>;
+    const ConstrainedInverseVelocityBlockType constrained_inverse_velocity_block_cheap(inverse_velocity_block_cheap,
+        translation_modes,
+        translation_pinned_dofs);
+    const ConstrainedInverseVelocityBlockType constrained_inverse_velocity_block_expensive(inverse_velocity_block_expensive,
+        translation_modes,
+        translation_pinned_dofs);
+
     using SchurApproximationType=internal::SchurApproximation<GMGPreconditioner, StokesMatrixType, SchurComplementMatrixType, VectorType>;
 
     internal::SchurApproximation<GMGPreconditioner, StokesMatrixType, SchurComplementMatrixType, VectorType>
@@ -835,15 +964,15 @@ namespace aspect
                                   Schur_complement_block_matrix,
                                   /*do_solve_Schur*/ true,
                                   this->get_parameters().linear_solver_S_block_tolerance);
-    const internal::BlockSchurPreconditioner<internal::InverseVelocityBlock<GMGPreconditioner,VectorType,ABlockMatrixType>,
+    const internal::BlockSchurPreconditioner<ConstrainedInverseVelocityBlockType,
           SchurApproximationType,BTBlockOperatorType, dealii::LinearAlgebra::distributed::BlockVector<double>>
-          preconditioner_cheap (inverse_velocity_block_cheap,
+          preconditioner_cheap (constrained_inverse_velocity_block_cheap,
                                 schur_approximation_cheap,
                                 BT_block);
 
-    const internal::BlockSchurPreconditioner<internal::InverseVelocityBlock<GMGPreconditioner,VectorType,ABlockMatrixType>,
+    const internal::BlockSchurPreconditioner<ConstrainedInverseVelocityBlockType,
           SchurApproximationType, BTBlockOperatorType, dealii::LinearAlgebra::distributed::BlockVector<double>>
-          preconditioner_expensive (inverse_velocity_block_expensive,
+          preconditioner_expensive (constrained_inverse_velocity_block_expensive,
                                     schur_approximation_expensive,
                                     BT_block);
 
@@ -1233,6 +1362,7 @@ namespace aspect
            trias[min_level]->n_global_active_cells() < minimum_coarse_cells)
       ++min_level;
     constraints_v.resize(min_level, max_level);
+    level_translations_in_nullspace.resize(min_level, max_level);
     constraints_p.resize(min_level, max_level);
     dofhandlers_v.resize(min_level, max_level);
     dofhandlers_p.resize(min_level, max_level);
@@ -1347,6 +1477,11 @@ namespace aspect
           this->get_signals().post_constraints_creation(*this, constraint);
 
           constraint.close();
+
+          level_translations_in_nullspace[l]
+            = MatrixFreeStokesOperators::NullspaceTranslations::find_translations_in_nullspace(dof_handler,
+                constraint,
+                this->get_mpi_communicator());
         }
 
         // pressure:
@@ -1486,11 +1621,33 @@ namespace aspect
   {
     this->get_computing_timer().enter_subsection("Build Stokes preconditioner");
 
+    // Regularize the A block operators for translations in their nullspace:
     for (auto l = min_level; l <= max_level; ++l)
       {
         mg_matrices_Schur_complement[l].compute_diagonal();
         mg_matrices_A_block[l].compute_diagonal();
+        mg_matrices_A_block[l].set_translation_nullspace(level_translations_in_nullspace[l]);
       }
+
+    // Find the translations in the nullspace of the velocity block that
+    // setup_nullspace_constraints() removes. Unless the matrix-free
+    // constraints already prevent them, add the constraints for them to the
+    // Stokes operator, but not to the velocity block of the preconditioner,
+    // see MatrixFreeStokesOperators::NullspaceTranslations.
+    const std::array<types::global_dof_index,dim> &nullspace_dofs = this->get_nullspace_constrained_velocity_dofs();
+    std::vector<unsigned int> removed_components;
+    std::vector<types::global_dof_index> pinned_dofs;
+    for (const unsigned int d : level_translations_in_nullspace[max_level])
+      if (nullspace_dofs[d] != numbers::invalid_dof_index)
+        {
+          removed_components.push_back(d);
+          pinned_dofs.push_back(nullspace_dofs[d]);
+        }
+
+    if (!removed_components.empty())
+      A_block_matrix.compute_diagonal();
+    A_block_matrix.set_translation_nullspace(removed_components);
+    stokes_matrix.set_pinned_velocity_dofs(pinned_dofs);
     this->get_computing_timer().leave_subsection("Build Stokes preconditioner");
   }
 
