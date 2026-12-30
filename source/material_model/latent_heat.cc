@@ -298,7 +298,7 @@ namespace aspect
                              "List must have the same number of entries as Phase transition depths. "
                              "Units: \\si{\\kilogram\\per\\meter\\cubed}.");
           prm.declare_entry ("Corresponding phase for density jump", "",
-                             Patterns::List (Patterns::Integer(0)),
+                             Patterns::List (Patterns::Integer(-1)),
                              "A list of phases, which correspond to the Phase transition density jumps. "
                              "The density jumps occur only in the phase that is given by this phase value. "
                              "0 stands for the 1st compositional fields, 1 for the second compositional field "

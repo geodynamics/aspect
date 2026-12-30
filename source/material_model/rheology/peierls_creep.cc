@@ -209,7 +209,7 @@ namespace aspect
 
         // Create a starting guess for the stress using
         // the approximate form of the viscosity expression
-        double viscosity = compute_approximate_viscosity(strain_rate, pressure, temperature, composition);
+        double viscosity = compute_approximate_viscosity(strain_rate, pressure, temperature, composition, phase_function_values, n_phase_transitions_per_composition);
         double log_stress_ii = std::log(2.*viscosity*strain_rate);
 
         // Before the first iteration, compute the residual

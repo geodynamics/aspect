@@ -236,8 +236,9 @@ namespace aspect
                   }
 
                 // remove melt that gets close to the surface
-                if (this->get_geometry_model().depth(in.position[i]) < extraction_depth)
-                  porosity_change = -old_porosity * (in.position[i](1) - (this->get_geometry_model().maximal_depth() - extraction_depth))/extraction_depth;
+                const double depth = this->get_geometry_model().depth(in.position[i]);
+                if (depth < extraction_depth)
+                  porosity_change = -old_porosity * (extraction_depth - depth)/extraction_depth;
 
                 // do not allow negative porosity
                 porosity_change = std::max(porosity_change, -old_porosity);
@@ -253,7 +254,8 @@ namespace aspect
                           reaction_rate_out->reaction_rates[i][c] = porosity_change / melting_time_scale * (1 - maximum_melt_fraction) / (1 - old_porosity);
                         else if (c == porosity_idx && this->get_timestep_number() > 0)
                           reaction_rate_out->reaction_rates[i][c] = porosity_change / melting_time_scale;
-                        else
+                        else if (this->introspection().get_composition_descriptions()[c].type != CompositionalFieldDescription::stress)
+                          // The reaction rates of elastic stresses were set by the base model.
                           reaction_rate_out->reaction_rates[i][c] = 0.0;
                       }
                   }
@@ -262,7 +264,8 @@ namespace aspect
               {
                 // no melting/freezing is used in the model --> set all reactions to zero
                 for (unsigned int c=0; c<in.composition[i].size(); ++c)
-                  if (reaction_rate_out != nullptr)
+                  if (reaction_rate_out != nullptr
+                      && this->introspection().get_composition_descriptions()[c].type != CompositionalFieldDescription::stress)
                     reaction_rate_out->reaction_rates[i][c] = 0.0;
               }
 

@@ -223,13 +223,13 @@ namespace aspect
 
         // Check that phase transitions have explicitly been enabled if the number of phases
         // for any compositional field is greater than 0
-        if (!enable_phase_transitions)
+        if (!enable_phase_transitions && expected_n_phases_per_composition)
           {
             for (unsigned int n=0; n < (*expected_n_phases_per_composition).size(); ++n)
               {
                 AssertThrow((*expected_n_phases_per_composition)[n] == 1,
                             ExcMessage("The number of expected phases per composition for the compositional "
-                                       "field named (" + compositional_field_names[n] + ") is equal to "
+                                       "field named (" + chemical_field_names[n] + ") is equal to "
                                        "(" + Utilities::to_string((*expected_n_phases_per_composition)[n]) + "). "
                                        "Use of phase transitions with the multicomponent compressible equation of "
                                        "state model is currently implemented in a thermodynamically inconsistent manner "

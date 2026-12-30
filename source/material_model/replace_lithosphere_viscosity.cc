@@ -13,6 +13,7 @@
 // ------------------------------------------------------
 
 #include <aspect/material_model/replace_lithosphere_viscosity.h>
+#include <aspect/newton.h>
 #include <aspect/initial_temperature/lithosphere_mask.h>
 #include <aspect/utilities.h>
 #include <aspect/geometry_model/interface.h>
@@ -39,10 +40,22 @@ namespace aspect
 
     template <int dim>
     void
+    ReplaceLithosphereViscosity<dim>::update()
+    {
+      base_model->update();
+    }
+
+
+
+    template <int dim>
+    void
     ReplaceLithosphereViscosity<dim>::evaluate(const typename Interface<dim>::MaterialModelInputs &in,
                                                typename Interface<dim>::MaterialModelOutputs &out) const
     {
       base_model->evaluate(in,out);
+
+      const std::shared_ptr<MaterialModelDerivatives<dim>> derivatives
+        = out.template get_additional_output_object<MaterialModelDerivatives<dim>>();
 
       for (unsigned int i=0; i < in.n_evaluation_points(); ++i)
         {
@@ -50,7 +63,15 @@ namespace aspect
           const double lab_depth = lab_depth_lookup.get_lab_depth(in.position[i]);
 
           if (depth <= lab_depth)
-            out.viscosities[i] = lithosphere_viscosity;
+            {
+              out.viscosities[i] = lithosphere_viscosity;
+              // The prescribed viscosity is constant.
+              if (derivatives != nullptr)
+                {
+                  derivatives->viscosity_derivative_wrt_strain_rate[i] = SymmetricTensor<2,dim>();
+                  derivatives->viscosity_derivative_wrt_pressure[i] = 0.0;
+                }
+            }
         }
 
     }

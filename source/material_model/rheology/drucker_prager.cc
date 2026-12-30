@@ -229,25 +229,33 @@ namespace aspect
                                                                    const double effective_strain_rate) const
       {
         const double sin_phi = std::sin(drucker_prager_parameters.angle_internal_friction);
+        const double cos_phi = std::cos(drucker_prager_parameters.angle_internal_friction);
         const double sin_psi = std::sin(drucker_prager_parameters.angle_dilation);
 
+        // The yield stress is k + alpha * pressure, see compute_yield_stress().
+        double k;
         double alpha;
         double alpha_bar;
         if (dim == 2)
           {
+            k         = drucker_prager_parameters.cohesion * cos_phi;
             alpha     = sin_phi;
             alpha_bar = sin_psi;
           }
         else if (dim == 3)
           {
+            k         = 6.0 * drucker_prager_parameters.cohesion * cos_phi / (std::sqrt(3.0) * (3.0 + sin_phi));
             alpha     = 6.0 * sin_phi / (std::sqrt(3.0) * (3.0 + sin_phi));
             alpha_bar = 6.0 * sin_psi / (std::sqrt(3.0) * (3.0 + sin_psi));
           }
         else
           AssertThrow(false,ExcNotImplemented());
 
+        k     *= drucker_prager_parameters.yield_stress_prefactor;
+        alpha *= drucker_prager_parameters.yield_stress_prefactor;
+
         const double dilation_lhs_term = alpha_bar * alpha / non_yielding_viscosity;
-        const double dilation_rhs_term = alpha_bar * (2. * effective_strain_rate - drucker_prager_parameters.cohesion / non_yielding_viscosity);
+        const double dilation_rhs_term = alpha_bar * (2. * effective_strain_rate - k / non_yielding_viscosity);
 
         return std::make_pair(dilation_lhs_term, dilation_rhs_term);
       }

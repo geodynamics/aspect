@@ -260,8 +260,9 @@ namespace aspect
               eos_outputs.thermal_expansion_coefficients[j] = entropy_reader[j]->thermal_expansivity(component_entropy[j],pressure);
               eos_outputs.specific_heat_capacities[j] = entropy_reader[j]->specific_heat(component_entropy[j],pressure);
 
+              // The pressure in the table is in bar, so convert the pressure derivative from 1/bar to 1/Pa.
               const Tensor<1, 2> pressure_unit_vector({0.0, 1.0});
-              eos_outputs.compressibilities[j] = ((entropy_reader[j]->density_gradient(component_entropy[j],pressure)) * pressure_unit_vector) / eos_outputs.densities[j];
+              eos_outputs.compressibilities[j] = ((entropy_reader[j]->density_gradient(component_entropy[j],pressure)) * pressure_unit_vector) / eos_outputs.densities[j] / 1.e5;
             }
 
           // Calculate volume fractions from mass fractions
@@ -294,12 +295,14 @@ namespace aspect
 
           if (c_p < max_exact_specific_heat)
             out.specific_heat[i] = c_p;
+          else if (max_limit_specific_heat == max_exact_specific_heat)
+            out.specific_heat[i] = max_limit_specific_heat;
           else
             {
               const double fraction_max_c_p = std::exp(ln_ratio_max_exact_max_limit_specific_heat * std::exp((std::log(c_p/max_exact_specific_heat))/ln_ratio_max_exact_max_limit_specific_heat));
               out.specific_heat[i] = max_limit_specific_heat * fraction_max_c_p;
             }
-          out.compressibilities[i] = MaterialUtilities::average_value (mass_fractions, eos_outputs.compressibilities, MaterialUtilities::arithmetic);
+          out.compressibilities[i] = MaterialUtilities::average_value (volume_fractions, eos_outputs.compressibilities, MaterialUtilities::arithmetic);
 
           // The component_equilibrated_S will be updated while we are looking for the equilibrated temperature.
           // It is used to calculate the reaction terms later.

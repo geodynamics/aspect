@@ -207,7 +207,11 @@ namespace aspect
       prm.leave_subsection();
 
       // Declare dependencies on solution variables
-      this->model_dependence.viscosity = NonlinearDependence::none;
+      this->model_dependence.viscosity = (thermal_viscosity_exponent != 0.0
+                                          ?
+                                          NonlinearDependence::temperature
+                                          :
+                                          NonlinearDependence::none);
       this->model_dependence.density = NonlinearDependence::pressure | NonlinearDependence::temperature;
       this->model_dependence.compressibility = NonlinearDependence::none;
       this->model_dependence.specific_heat = NonlinearDependence::none;

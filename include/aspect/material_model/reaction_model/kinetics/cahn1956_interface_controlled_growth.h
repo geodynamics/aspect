@@ -37,7 +37,7 @@ namespace aspect
        *
        *                  ┌  Z * T * exp(-(Ha+(P*Va))/(R*T)) * (1-exp(dG/(R*T))) * (1-X_B) if dG < 0 (dX_B/dt is positive, A -> B)
        *      dX_B/dt =  ─┤
-       *                  └  Z * T * exp(-(Ha+(P*Va))/(R*T)) * (1-exp(dG/(R*T))) * X_B if dG > 0 (dX_B/dt is negative, B -> A)
+       *                  └  Z * T * exp(-(Ha+(P*Va))/(R*T)) * (exp(-dG/(R*T))-1) * X_B if dG > 0 (dX_B/dt is negative, B -> A)
        *
        * where X_B is the cumulative reaction progress (volume fraction of B; V_B / (V_A + V_B)), Z is a kinetic prefactor, Ha and Va are the
        * activation enthalpy and volume of the reaction, and dG is the Gibbs energy change of the forward reaction (dG < 0 favors product B;

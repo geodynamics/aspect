@@ -64,6 +64,11 @@ namespace aspect
         initialize () override;
 
         /**
+         * Update the base models at the beginning of each time step.
+         */
+        void update() override;
+
+        /**
          * @copydoc MaterialModel::Interface::evaluate()
          */
         void

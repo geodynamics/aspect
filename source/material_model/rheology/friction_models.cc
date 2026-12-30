@@ -65,8 +65,8 @@ namespace aspect
                                  / (1. + std::pow((current_edot_ii / dynamic_characteristic_strain_rate),
                                                   dynamic_friction_smoothness_exponent)));
               const double dynamic_friction_angle = std::atan (mu);
-              Assert((mu < 1) && (0 < dynamic_friction_angle) && (dynamic_friction_angle <= 1.6), ExcMessage(
-                       "The friction coefficient should be larger than zero and smaller than 1. "
+              Assert((0 < dynamic_friction_angle) && (dynamic_friction_angle <= 1.6), ExcMessage(
+                       "The friction coefficient should be larger than zero. "
                        "The friction angle should be smaller than 1.6 rad."));
               return dynamic_friction_angle;
             }

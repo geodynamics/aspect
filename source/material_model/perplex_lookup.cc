@@ -114,7 +114,7 @@ namespace aspect
           out.densities[i] = sysprop[9];
           out.specific_heat[i] = sysprop[11]*(1000./sysprop[16]); // molar Cp * (1000/molar mass) (g)
           out.thermal_expansion_coefficients[i] = sysprop[12];
-          out.compressibilities[i] = sysprop[13]*1.e5;
+          out.compressibilities[i] = sysprop[13]/1.e5; // convert from 1/bar to 1/Pa
         }
 #else
       (void)in;

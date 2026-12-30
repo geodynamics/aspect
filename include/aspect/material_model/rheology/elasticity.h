@@ -254,6 +254,15 @@ namespace aspect
 
         private:
           /**
+           * Return the viscosities in @p out, averaged over the evaluation points
+           * if a material averaging scheme is used that does not require
+           * a specific quadrature formula.
+           */
+          std::vector<double>
+          compute_averaged_viscosities (const MaterialModel::MaterialModelInputs<dim> &in,
+                                        const MaterialModel::MaterialModelOutputs<dim> &out) const;
+
+          /**
            * Get the stored stress of the previous timestep. For fields, use a
            * composition evaluator of the old solution. For particles, get the
            * stress directly from the particles, which is available from in.composition

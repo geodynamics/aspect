@@ -302,6 +302,13 @@ namespace aspect
         {
           /* Initializing variables */
           interpolation = interpol;
+          // If an entry can not be read, use the one before it in the file.
+          const auto previous_entry = [this](const dealii::Table<2,double> &values, const unsigned int i)
+          {
+            AssertThrow(i > 0, ExcMessage("Can not read the first line of the material data file."));
+            return values[(i-1)/n_pressure][(i-1)%n_pressure];
+          };
+
           delta_press=numbers::signaling_nan<double>();
           min_press=std::numeric_limits<double>::max();
           max_press=std::numeric_limits<double>::lowest();
@@ -378,16 +385,11 @@ namespace aspect
                 // conversion from [GPa] to [Pa]
                 P *= 1e9;
 
-                min_press=std::min(P,min_press);
-                min_temp=std::min(T,min_temp);
-                max_temp = std::max(T,max_temp);
-                max_press = std::max(P,max_press);
-
                 in >> rho;
                 if (in.fail())
                   {
                     in.clear();
-                    rho = density_values[(i-1)%n_temperature][(i-1)/n_temperature];
+                    rho = previous_entry(density_values, i);
                   }
                 else
                   rho *= 1e3; // conversion from [g/cm^3] to [kg/m^3]
@@ -400,13 +402,13 @@ namespace aspect
                 if (in.fail())
                   {
                     in.clear();
-                    vs = vs_values[(i-1)%n_temperature][(i-1)/n_temperature];
+                    vs = previous_entry(vs_values, i);
                   }
                 in >> vp;
                 if (in.fail())
                   {
                     in.clear();
-                    vp = vp_values[(i-1)%n_temperature][(i-1)/n_temperature];
+                    vp = previous_entry(vp_values, i);
                   }
                 in >> vsq >> vpq;
 
@@ -414,7 +416,7 @@ namespace aspect
                 if (in.fail())
                   {
                     in.clear();
-                    h = enthalpy_values[(i-1)%n_temperature][(i-1)/n_temperature];
+                    h = previous_entry(enthalpy_values, i);
                   }
                 else
                   h *= 1e6; // conversion from [kJ/g] to [J/kg]
@@ -422,6 +424,12 @@ namespace aspect
                 std::getline(in, temp);
                 if (in.eof())
                   break;
+
+                // Only do this now, because there is no data after the end of the last line.
+                min_press=std::min(P,min_press);
+                min_temp=std::min(T,min_temp);
+                max_temp = std::max(T,max_temp);
+                max_press = std::max(P,max_press);
 
                 density_values[i/n_pressure][i%n_pressure]=rho;
                 thermal_expansivity_values[i/n_pressure][i%n_pressure]=alpha;
@@ -468,7 +476,7 @@ namespace aspect
                   if (in.fail() || (cp <= std::numeric_limits<double>::min()))
                     {
                       in.clear();
-                      cp = specific_heat_values[(i-1)%n_temperature][(i-1)/n_temperature];
+                      cp = previous_entry(specific_heat_values, i);
                     }
                   else
                     cp *= 1e3; // conversion from [J/g/K] to [J/kg/K]
@@ -477,7 +485,7 @@ namespace aspect
                   if (in.fail() || (alpha_eff <= std::numeric_limits<double>::min()))
                     {
                       in.clear();
-                      alpha_eff = thermal_expansivity_values[(i-1)%n_temperature][(i-1)/n_temperature];
+                      alpha_eff = previous_entry(thermal_expansivity_values, i);
                     }
                   else
                     {
@@ -1135,16 +1143,21 @@ namespace aspect
                 if (operation == PhaseUtilities::logarithmic)
                   current_parameter = std::log(current_parameter);
 
-                // Modify the parameter according to reaction progress.
+                // Modify the parameter according to reaction progress. The mapping refers to phase
+                // transitions, of which there is one less than phases for each composition.
                 for (unsigned int previous_phase_index=start_phase_index; previous_phase_index<=phase_index; previous_phase_index++)
                   {
                     auto [reaction_progress_active, reaction_progress_value]  = get_reaction_progress_for_phase_transition(reaction_progress_values,
                                                                                 reaction_progress_mapping,
-                                                                                previous_phase_index);
+                                                                                previous_phase_index-composition_index);
 
                     if (reaction_progress_active)
                       {
-                        const double start_parameter = parameter_values[previous_phase_index];
+                        const double start_parameter = (operation == PhaseUtilities::logarithmic
+                                                        ?
+                                                        std::log(parameter_values[previous_phase_index])
+                                                        :
+                                                        parameter_values[previous_phase_index]);
                         current_parameter = start_parameter + (current_parameter-start_parameter) * reaction_progress_value;
                       }
                   }
@@ -1479,16 +1492,10 @@ namespace aspect
             n_phases_total += n+1;
           }
 
-        // The background field is always the first composition
-        n_phases_per_chemical_composition = {n_phases_per_composition[0]};
-        n_phase_transitions_per_chemical_composition = {n_phases_per_composition[0] - 1};
-        n_phases_total_chemical_compositions = n_phases_per_composition[0];
-        for (auto i : this->introspection().chemical_composition_field_indices())
-          {
-            n_phases_per_chemical_composition.push_back(n_phases_per_composition[i+1]);
-            n_phase_transitions_per_chemical_composition.push_back(n_phases_per_composition[i+1] - 1);
-            n_phases_total_chemical_compositions += n_phases_per_composition[i+1];
-          }
+        // The phase transitions were only read for the background and the chemical compositions.
+        n_phases_per_chemical_composition = n_phases_per_composition;
+        n_phase_transitions_per_chemical_composition = *n_phase_transitions_per_composition;
+        n_phases_total_chemical_compositions = n_phases_total;
       }
 
 

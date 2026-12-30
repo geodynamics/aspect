@@ -81,7 +81,7 @@ namespace aspect
                                 ?
                                 edot_ii/prefactor_stress_diffusion
                                 :
-                                0.5 / maximum_viscosity);
+                                2.0 * maximum_viscosity * edot_ii);
             double log_stress_ii = std::log(stress_ii);
             double log_strain_rate_residual = 2 * log_strain_rate_residual_threshold;
             double log_strain_rate_deriv = 0;

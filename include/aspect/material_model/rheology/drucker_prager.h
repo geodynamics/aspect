@@ -179,7 +179,8 @@ namespace aspect
            * LHS: $\bar\alpha\alpha / \eta^{ve}$;
            * RHS: $\bar\alpha(2\eta^{ve}\varepsilon^{eff} - k) / \eta^{ve}$.
            * Here $\alpha$ and $\bar\alpha$ correspond to the sine of the friction angle
-           * and the dilation angle, respectively, $k$ is cohesion,
+           * and the dilation angle, respectively, $k$ is the yield stress at
+           * zero pressure (the cohesion times the cosine of the friction angle in 2d),
            * $\eta^{ve}$ is the non-yielding viscosity, and $\varepsilon^{eff}$
            * is the effective strain rate.
            */

@@ -198,7 +198,7 @@ namespace aspect
 
       // If the strain rate is zero, the dislocation viscosity is infinity.
       if (second_strain_rate_invariant <= std::numeric_limits<double>::min())
-        return std::numeric_limits<double>::min();
+        return std::numeric_limits<double>::max();
 
       // Start the iteration with the full strain rate
       double dis_viscosity;
@@ -720,7 +720,10 @@ namespace aspect
                     }
                   else
                     {
-                      ExcNotImplemented();
+                      AssertThrow (false,
+                                   ExcMessage("Computing material properties from the enthalpy is only implemented for "
+                                              "one material table. Set 'Use enthalpy for material properties' to false "
+                                              "to use several tables."));
                     }
                 }
             }

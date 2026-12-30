@@ -110,17 +110,17 @@ namespace aspect
           }
           case geometric_average:
           {
-            double prod = 1;
+            // Take the root of each factor, because the product of all values can overflow.
+            double average = 1;
             for (unsigned int i=0; i<N; ++i)
               {
                 Assert (values_out[i] >= 0,
                         ExcMessage ("Computing the geometric average "
                                     "only makes sense for non-negative "
                                     "quantities."));
-                prod *= values_out[i];
+                average *= std::pow (values_out[i], 1./N);
               }
 
-            const double average = std::pow (prod, 1./N);
             for (unsigned int i=0; i<N; ++i)
               values_out[i] = average;
             break;
@@ -250,6 +250,15 @@ namespace aspect
           }
           case nwd_geometric_average:
           {
+            // if one of the values is zero, the average is 0.0
+            for (unsigned int i=0; i<N; ++i)
+              if (values_out[i] == 0.0)
+                {
+                  for (unsigned int j=0; j<N; ++j)
+                    values_out[j] = 0.0;
+                  return;
+                }
+
             // initialize variables
             double sum_value = 0;
             double sum_weights = 0;
@@ -286,15 +295,7 @@ namespace aspect
                     if (distance > bell_shape_limit )
                       weight = 0;
 
-                    /**
-                     * If the value is zero to begin with the log of that value will return nan.
-                     * To prevent this from happening nothing is added to sum_value in this case.
-                     */
-                    if (values_out[j] != 0)
-                      {
-                        sum_value += weight*std::log(values_out[j]);
-                      }
-
+                    sum_value += weight*std::log(values_out[j]);
                     sum_weights += weight;
 
                   }
@@ -316,6 +317,24 @@ namespace aspect
           }
         }
     }
+
+    template <int dim>
+    void
+    Averaging<dim>::initialize()
+    {
+      base_model->initialize();
+    }
+
+
+
+    template <int dim>
+    void
+    Averaging<dim>::update()
+    {
+      base_model->update();
+    }
+
+
 
     template <int dim>
     void
@@ -393,6 +412,8 @@ namespace aspect
 
           averaging_operation = Averaging<dim>::parse_averaging_operation_name(prm.get ("Averaging operation"));
           bell_shape_limit = prm.get_double ("Bell shape limit");
+          AssertThrow (bell_shape_limit > 0,
+                       ExcMessage ("The parameter 'Bell shape limit' has to be larger than zero."));
         }
         prm.leave_subsection();
       }
