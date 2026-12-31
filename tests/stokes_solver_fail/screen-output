@@ -36,8 +36,7 @@ Additional information:
     dealii::TrilinosWrappers::MPI::Vector,
     dealii::TrilinosWrappers::SparseMatrix>,
     dealii::TrilinosWrappers::SparseMatrix,
-    dealii::TrilinosWrappers::MPI::BlockVector,
-    dealii::TrilinosWrappers::MPI::Vector>}; VectorType =
+    dealii::TrilinosWrappers::MPI::BlockVector>}; VectorType =
     dealii::TrilinosWrappers::MPI::BlockVector]
     Additional information:
     Iterative method reported convergence failure in step 10. The residual

@@ -41,8 +41,6 @@ Additional information:
     aspect::MatrixFreeStokesOperators::ABlockOperator<2, 2, double> >,
     aspect::MatrixFreeStokesOperators::BTBlockOperator<2, 2, double>,
     dealii::LinearAlgebra::distributed::BlockVector<double,
-    dealii::MemorySpace::Host>,
-    dealii::LinearAlgebra::distributed::Vector<double,
     dealii::MemorySpace::Host> >}; VectorType =
     dealii::LinearAlgebra::distributed::BlockVector<double>]
     Additional information:

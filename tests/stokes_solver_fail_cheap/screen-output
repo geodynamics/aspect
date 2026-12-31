@@ -37,9 +37,8 @@ Additional information:
     dealii::LinearAlgebra::distributed::Vector<double>,
     aspect::MatrixFreeStokesOperators::ABlockOperator<2, 2, double> >,
     aspect::MatrixFreeStokesOperators::BTBlockOperator<2, 2, double>,
-    dealii::LinearAlgebra::distributed::BlockVector<double>,
-    dealii::LinearAlgebra::distributed::Vector<double> >; VectorType =
-    dealii::LinearAlgebra::distributed::BlockVector<double>]
+    dealii::LinearAlgebra::distributed::BlockVector<double> >; VectorType
+    = dealii::LinearAlgebra::distributed::BlockVector<double>]
     The violated condition was:
     iteration_state == SolverControl::success
     Additional information:
