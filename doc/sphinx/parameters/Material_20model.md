@@ -135,9 +135,21 @@ Note the required format of the input data file: The first lines may contain any
 
 &lsquo;simple&rsquo;: A material model that has constant values for all coefficients but the density and viscosity. The defaults for all coefficients are chosen to be similar to what is believed to be correct for Earth&rsquo;s mantle. All of the values that define this model are read from a section &ldquo;Material model/Simple model&rdquo; in the input file, see {ref}`parameters:Material_20model/Simple_20model`.
 
-This model uses the following set of equations for the two coefficients that are non-constant: \begin{align}  \eta(p,T,\mathfrak c) &= \tau(T) \zeta(\mathfrak c) \eta_0, \\  \rho(p,T,\mathfrak c) &= \left(1-\alpha (T-T_0)\right)\rho_0 + \Delta\rho \; c_0,\end{align}where $c_0$ is the first component of the compositional vector $\mathfrak c$ if the model uses compositional fields, or zero otherwise.
+This model uses the following set of equations for the two coefficients that are non-constant:
 
-The temperature pre-factor for the viscosity formula above is defined as \begin{align}  \tau(T) &= H\left(e^{-\beta (T-T_0)/T_0}\right),\intertext{with}   \qquad\qquad H(x) &= \begin{cases}                            \tau_{\text{min}} & \text{if}\; x<\tau_{\text{min}}, \\                            x & \text{if}\; 10^{-2}\le x \le 10^2, \\                            \tau_{\text{max}} & \text{if}\; x>\tau_{\text{max}}, \\                         \end{cases}\end{align} where $x=e^{-\beta (T-T_0)/T_0}$, $\beta$ corresponds to the input parameter &ldquo;Thermal viscosity exponent&rdquo;, and $T_0$ to the parameter &ldquo;Reference temperature&rdquo;. If you set $T_0=0$ in the input file, the thermal pre-factor $\tau(T)=1$. The parameters $\tau_{\text{min}}$ and $\tau_{\text{max}}$ set the minimum and maximum values of the temperature pre-factor and are set using &ldquo;Maximum thermal prefactor&rdquo; and &ldquo;Minimum thermal prefactor&rdquo;. Specifying a value of 0.0 for the minimum or maximum values will disable pre-factor limiting.
+\begin{align}  \eta(p,T,\mathfrak c) &= \tau(T) \zeta(\mathfrak c) \eta_0, \\  \rho(p,T,\mathfrak c) &= \left(1-\alpha (T-T_0)\right)\rho_0 + \Delta\rho \; c_0,\end{align}
+
+where $c_0$ is the first component of the compositional vector $\mathfrak c$ if the model uses compositional fields, or zero otherwise.
+
+The temperature pre-factor for the viscosity formula above is defined as
+
+\begin{align}  \tau(T) &= H\left(e^{-\beta (T-T_0)/T_0}\right),\end{align}
+
+with
+
+\begin{align}  H(x) &= \begin{cases}                            \tau_{\text{min}} & \text{if}\; x<\tau_{\text{min}}, \\                            x & \text{if}\; 10^{-2}\le x \le 10^2, \\                            \tau_{\text{max}} & \text{if}\; x>\tau_{\text{max}}, \\                         \end{cases}\end{align}
+
+where $x=e^{-\beta (T-T_0)/T_0}$, $\beta$ corresponds to the input parameter &ldquo;Thermal viscosity exponent&rdquo;, and $T_0$ to the parameter &ldquo;Reference temperature&rdquo;. If you set $T_0=0$ in the input file, the thermal pre-factor $\tau(T)=1$. The parameters $\tau_{\text{min}}$ and $\tau_{\text{max}}$ set the minimum and maximum values of the temperature pre-factor and are set using &ldquo;Maximum thermal prefactor&rdquo; and &ldquo;Minimum thermal prefactor&rdquo;. Specifying a value of 0.0 for the minimum or maximum values will disable pre-factor limiting.
 
 The compositional pre-factor for the viscosity is defined as $ \zeta(\mathfrak c) = \xi^{c_0}$ if the model has compositional fields and equals one otherwise. $\xi$ corresponds to the parameter &ldquo;Composition viscosity prefactor&rdquo; in the input file.
 
