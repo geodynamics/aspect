@@ -1,0 +1,70 @@
+# Test that the Steinberger material model compares the temperature to
+# the lateral average of the correct depth band.
+#
+# The temperature only depends on depth, and the radial viscosity profile
+# is constant (1e21 Pa s). The temperature therefore only deviates from the
+# lateral average because it varies linearly within each of the 8 depth
+# bands, and these deviations almost cancel in the average of the
+# logarithm of the viscosity over a band. The log viscosity in the depth
+# average output, which uses the same 8 bands, should therefore be close
+# to 21 at all depths. If the average of a neighboring band is used
+# instead, the temperature is off by 250 K.
+
+set Dimension                     = 2
+set End time                      = 0
+set Adiabatic surface temperature = 1600
+set Nonlinear solver scheme       = no Advection, no Stokes
+
+subsection Geometry model
+  set Model name = box
+
+  subsection Box
+    set X extent = 2890000
+    set Y extent = 2890000
+  end
+end
+
+# One layer of cells per depth band
+subsection Mesh refinement
+  set Initial global refinement          = 3
+  set Initial adaptive refinement        = 0
+  set Time steps between mesh refinement = 0
+end
+
+subsection Gravity model
+  set Model name = vertical
+
+  subsection Vertical
+    set Magnitude = 10
+  end
+end
+
+subsection Initial temperature model
+  set List of model names = function
+
+  subsection Function
+    set Function expression = 1000+2000*(1-y/2890000)
+  end
+end
+
+subsection Material model
+  set Model name = Steinberger
+
+  subsection Steinberger model
+    set Data directory                                = $ASPECT_SOURCE_DIR/data/material-model/steinberger/
+    set Material file names                           = test-steinberger-compressible/testdata.txt
+    set Radial viscosity file name                    = test-steinberger-compressible/test-radial-visc.txt
+    set Use lateral average temperature for viscosity = true
+    set Number lateral average bands                  = 8
+  end
+end
+
+subsection Postprocess
+  set List of postprocessors = depth average
+
+  subsection Depth average
+    set List of output variables = temperature, log viscosity
+    set Number of zones          = 8
+    set Output format            = txt
+  end
+end

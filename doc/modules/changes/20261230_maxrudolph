@@ -1,0 +1,6 @@
+Fixed: The 'Steinberger' material model now computes the temperature
+deviation for the viscosity from the lateral average of the depth band
+that contains the point. Previously, it used the average of the band
+above for about half of all points, and increasingly so with depth.
+<br>
+(Max Rudolph, 2026/12/30)
