@@ -177,7 +177,9 @@ namespace aspect
       double delta_temperature;
       if (use_lateral_average_temperature)
         {
-          const unsigned int idx = static_cast<unsigned int>((average_temperature.size()-1) * depth / this->get_geometry_model().maximal_depth());
+          // The averages are computed in bands of equal thickness.
+          const unsigned int idx = std::min(static_cast<unsigned int>(average_temperature.size() * depth / this->get_geometry_model().maximal_depth()),
+                                            static_cast<unsigned int>(average_temperature.size()-1));
           delta_temperature = in.temperature[q]-average_temperature[idx];
         }
       else

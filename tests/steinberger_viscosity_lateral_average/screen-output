@@ -1,0 +1,13 @@
+
+Number of active cells: 64 (on 4 levels)
+Number of degrees of freedom: 948 (578+81+289)
+
+*** Timestep 0:  t=0 years, dt=0 years
+
+   Postprocessing:
+     Writing depth average: output-steinberger_viscosity_lateral_average/depth_average
+
+Termination requested by criterion: end time
+
+
+
