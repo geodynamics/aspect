@@ -531,8 +531,9 @@ namespace aspect
     };
 
     /**
-     * The triple product BC^{-1}B^T where C is the inverse viscosity weighted
-     * lumped velocity mass matrix. This triple product is used
+     * The triple product BC^{-1}B^T where C is the
+     * lumped velocity mass matrix weighted by the
+     * square root of viscosity. This triple product is used
      * in the Weighted BFBT implementation, but only ever
      * on the finest level of the GMG v cycle, and
      * only if a part of the boundary does not prescribe a normal velocity.
