@@ -384,5 +384,5 @@ The default value should be good for relatively simple models, but in particular
 
 **Pattern:** [Bool]
 
-**Documentation:** If set to true, the Schur complement approximation in the Block preconditioner uses the weighted BFBT preconditioner, otherwise a weighted mass matrix will be used. The BFBT preconditioner is more expensive, but works better for large viscosity variations.
+**Documentation:** If set to true, the Schur complement approximation in the Block preconditioner uses the weighted BFBT preconditioner, otherwise a weighted mass matrix will be used. The BFBT preconditioner is more expensive, but works better for large viscosity variations. In the global coarsening implementation, Linear Solver S block tolerance has no impact on how the Weighted BFBT Schur complement approximation behaves.
 ::::

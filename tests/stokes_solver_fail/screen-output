@@ -35,7 +35,6 @@ Additional information:
     {aspect::internal::BlockSchurPreconditioner<aspect::internal::InverseVelocityBlock<dealii::TrilinosWrappers::PreconditionAMG,
     dealii::TrilinosWrappers::MPI::Vector,
     dealii::TrilinosWrappers::SparseMatrix>,
-    aspect::StokesSolver::internal::SchurComplementOperator,
     dealii::TrilinosWrappers::SparseMatrix,
     dealii::TrilinosWrappers::MPI::BlockVector>}; VectorType =
     dealii::TrilinosWrappers::MPI::BlockVector]

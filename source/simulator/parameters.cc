@@ -458,7 +458,9 @@ namespace aspect
                            "If set to true, the Schur complement approximation in the Block preconditioner "
                            "uses the weighted BFBT preconditioner, otherwise a weighted mass matrix will "
                            "be used. The BFBT preconditioner is more expensive, but works better for large "
-                           "viscosity variations.");
+                           "viscosity variations. In the global coarsening implementation, Linear Solver S block "
+                           "tolerance has no impact on how the Weighted BFBT Schur complement approximation "
+                           "behaves.");
 
         prm.declare_entry ("Krylov method for cheap solver steps", "GMRES",
                            Patterns::Selection(StokesKrylovType::pattern()),
